@@ -321,3 +321,41 @@ class WarehouseConfigUpdate(_StrictModel):
                 if minutes <= 0:
                     raise ValueError(f"task_sla_minutes.{task_type.value} phải lớn hơn 0")
         return self
+
+
+# --------------------------------------------------------------------------- users
+UserRoleLiteral = Literal[
+    "nv-nhan", "nv-cat", "nv-soan", "nv-dongoi", "nv-kiemke", "thukho", "quanly", "bgd", "admin"
+]
+EMAIL_PATTERN = r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$"
+USERNAME_PATTERN = r"^[a-z0-9][a-z0-9_.-]{2,99}$"
+TEMP_PASSWORD_MIN = 8
+
+
+class UserCreate(_StrictModel):
+    """Tạo tài khoản đăng nhập nội bộ; khâu làm việc suy từ vai trò, buộc đổi mật khẩu lần đầu."""
+
+    username: str = Field(min_length=3, max_length=100, pattern=USERNAME_PATTERN)
+    full_name: str = Field(min_length=1, max_length=150)
+    email: str | None = Field(None, max_length=150, pattern=EMAIL_PATTERN)
+    phone: str | None = Field(None, max_length=30)
+    role_code: UserRoleLiteral
+    primary_warehouse_id: uuid.UUID
+    temp_password: str = Field(min_length=TEMP_PASSWORD_MIN, max_length=128)
+
+
+class UserUpdate(_StrictModel):
+    """Sửa tài khoản (không đổi `username`); `status` dùng để mở khóa hoặc khóa lại."""
+
+    full_name: str | None = Field(None, min_length=1, max_length=150)
+    email: str | None = Field(None, max_length=150, pattern=EMAIL_PATTERN)
+    phone: str | None = Field(None, max_length=30)
+    role_code: UserRoleLiteral | None = None
+    primary_warehouse_id: uuid.UUID | None = None
+    status: Literal["ACTIVE", "LOCKED", "INACTIVE"] | None = None
+
+
+class UserResetPassword(_StrictModel):
+    """Admin đặt mật khẩu tạm; người dùng phải đổi ở lần đăng nhập sau."""
+
+    temp_password: str = Field(min_length=TEMP_PASSWORD_MIN, max_length=128)
