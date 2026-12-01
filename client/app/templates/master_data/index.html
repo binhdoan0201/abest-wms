@@ -4,11 +4,16 @@
 
 {% block content %}
 <div class="space-y-4">
-    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <h1 class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">Dữ Liệu Nguồn</h1>
-        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Danh mục kho, vị trí, SKU, đối tác và người dùng (chỉ xem). Thêm, sửa qua API <code>/api/v1/{danh-mục}</code>.
-        </p>
+    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">Dữ Liệu Nguồn</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Danh mục kho, vị trí, SKU, đối tác và người dùng. Thêm, sửa, ngừng dùng ngay trên trang; không xóa hẳn để giữ chứng từ cũ.
+            </p>
+        </div>
+        {% if editable and not form %}
+        <a href="/master-data?res={{ resource }}&new=1" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-sm whitespace-nowrap">+ Thêm {{ label_lc }}</a>
+        {% endif %}
     </div>
 
     <nav class="flex gap-1 overflow-x-auto pb-1 text-xs sm:text-sm" aria-label="Danh mục">
@@ -17,6 +22,74 @@
            class="whitespace-nowrap px-3 py-2 rounded-xl font-semibold {% if key == resource %}bg-indigo-600 text-white{% else %}bg-white border border-slate-200 text-slate-600 hover:bg-slate-50{% endif %}">{{ name }}</a>
         {% endfor %}
     </nav>
+
+    {% if form %}
+    {% set is_create = form.mode == 'create' %}
+    <section class="bg-white p-4 sm:p-5 rounded-2xl border border-indigo-200 shadow-sm space-y-3" aria-labelledby="md-form-title">
+        <h2 id="md-form-title" class="text-base font-bold text-slate-800">
+            {% if is_create %}Thêm {{ label_lc }}{% else %}Sửa {{ label_lc }} <span class="font-mono text-indigo-700">{{ form.code }}</span>{% endif %}
+        </h2>
+        {% if form.errors %}
+        <div class="bg-rose-50 border-l-4 border-rose-500 p-3 rounded-r-xl text-sm text-rose-700" role="alert">
+            <ul class="list-disc pl-4 space-y-0.5">{% for e in form.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+        <form method="post" action="/master-data/{{ resource }}/{% if is_create %}create{% else %}{{ form.item_id | urlencode }}/update{% endif %}" class="space-y-3">
+            {% if not is_create %}<input type="hidden" name="_code" value="{{ form.code }}">{% endif %}
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {% for f in form.fields if not (f.update_only and is_create) and not (f.kind == 'password' and not is_create) %}
+                {% set val = form['values'].get(f.name, '') %}
+                {% set locked = f.create_only and not is_create %}
+                {% set fid = 'md-' ~ f.name %}
+                {% if f.kind == 'bool' %}
+                <label for="{{ fid }}" class="flex items-center gap-2 text-sm text-slate-700 sm:pt-6">
+                    <input id="{{ fid }}" type="checkbox" name="{{ f.name }}" {% if val %}checked{% endif %} class="h-4 w-4 rounded border-slate-300">
+                    {{ f.label }}
+                </label>
+                {% else %}
+                <div class="{% if f.kind == 'textarea' %}sm:col-span-2 lg:col-span-3{% endif %}">
+                    <label for="{{ fid }}" class="block text-xs font-semibold text-slate-600 mb-1">{{ f.label }}{% if f.required and not locked %} <span class="text-rose-600">*</span>{% endif %}</label>
+                    {% if locked %}
+                    <input id="{{ fid }}" type="text" value="{% if f.kind == 'ref' %}{% for oid, olabel in form.refs.get(f.name, []) %}{% if oid == val %}{{ olabel }}{% endif %}{% endfor %}{% else %}{{ val }}{% endif %}" disabled class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-500">
+                    {% elif f.kind == 'textarea' %}
+                    <textarea id="{{ fid }}" name="{{ f.name }}" rows="2" {% if f.required %}required{% endif %} class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">{{ val }}</textarea>
+                    {% elif f.kind == 'select' or f.kind == 'ref' %}
+                    <select id="{{ fid }}" name="{{ f.name }}" {% if f.required %}required{% endif %} class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                        {% if not f.default %}<option value="">-- Chọn {{ f.label if f.label.isupper() else f.label | lower }} --</option>{% endif %}
+                        {% for oid, olabel in (f.options if f.kind == 'select' else form.refs.get(f.name, [])) %}
+                        <option value="{{ oid }}" {% if oid == val %}selected{% endif %}>{{ olabel }}</option>
+                        {% endfor %}
+                    </select>
+                    {% elif f.kind == 'password' %}
+                    <input id="{{ fid }}" type="password" name="{{ f.name }}" value="" required minlength="8" autocomplete="new-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    {% elif f.kind == 'decimal' or f.kind == 'int' %}
+                    <input id="{{ fid }}" type="number" name="{{ f.name }}" value="{{ val }}" min="0" step="{{ '1' if f.kind == 'int' else 'any' }}" {% if f.required %}required{% endif %} class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    {% else %}
+                    <input id="{{ fid }}" type="text" name="{{ f.name }}" value="{{ val }}" {% if f.required %}required{% endif %} class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    {% endif %}
+                    {% if f.hint and not locked %}<p class="text-[11px] text-slate-500 mt-1">{{ f.hint }}</p>{% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-sm">{% if is_create %}Thêm{% else %}Lưu thay đổi{% endif %}</button>
+                <a href="/master-data?res={{ resource }}" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50">Hủy</a>
+            </div>
+        </form>
+        {% if resource == 'users' and not is_create %}
+        <form method="post" action="/master-data/users/{{ form.item_id | urlencode }}/reset-password" class="border-t border-slate-200 pt-3 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="_code" value="{{ form.code }}">
+            <div class="flex-1 min-w-[220px]">
+                <label for="md-reset-password" class="block text-xs font-semibold text-slate-600 mb-1">Đặt lại mật khẩu</label>
+                <input id="md-reset-password" type="password" name="temp_password" required minlength="8" autocomplete="new-password" placeholder="Mật khẩu tạm mới (tối thiểu 8 ký tự)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                <p class="text-[11px] text-slate-500 mt-1">Người dùng phải đổi mật khẩu ở lần đăng nhập sau; số lần nhập sai được xóa.</p>
+            </div>
+            <button type="submit" class="mb-5 bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl text-sm">Đặt lại mật khẩu</button>
+        </form>
+        {% endif %}
+    </section>
+    {% endif %}
 
     <form method="get" action="/master-data" class="flex gap-2">
         <input type="hidden" name="res" value="{{ resource }}">
@@ -39,6 +112,7 @@
                 <tr>
                     {% for h in headers %}<th scope="col" class="px-3 py-3">{{ h }}</th>{% endfor %}
                     {% if has_active %}<th scope="col" class="px-3 py-3 text-center">Sử dụng</th>{% endif %}
+                    {% if editable %}<th scope="col" class="px-3 py-3 text-right">Thao tác</th>{% endif %}
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -53,9 +127,23 @@
                         {% else %}<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Ngừng</span>{% endif %}
                     </td>
                     {% endif %}
+                    {% if editable %}
+                    <td class="px-3 py-2 text-right whitespace-nowrap">
+                        {% if row.id %}
+                        <a href="/master-data?res={{ resource }}&edit={{ row.id | urlencode }}" class="text-xs font-semibold text-indigo-700 hover:underline">Sửa</a>
+                        {% if can_deactivate and row.active is not false and row.id != (user.user_id | string) %}
+                        <form method="post" action="/master-data/{{ resource }}/{{ row.id | urlencode }}/deactivate" class="inline"
+                              data-confirm="Ngừng dùng {{ label_lc }} {{ row.code }}? Bản ghi vẫn được giữ cho chứng từ cũ." onsubmit="return confirm(this.dataset.confirm);">
+                            <input type="hidden" name="_code" value="{{ row.code }}">
+                            <button type="submit" class="ml-2 text-xs font-semibold text-rose-700 hover:underline">Ngừng dùng</button>
+                        </form>
+                        {% endif %}
+                        {% endif %}
+                    </td>
+                    {% endif %}
                 </tr>
                 {% else %}
-                <tr><td colspan="{{ headers|length + 1 }}" class="px-4 py-8 text-center text-slate-400">Không có bản ghi phù hợp.</td></tr>
+                <tr><td colspan="{{ headers|length + 2 }}" class="px-4 py-8 text-center text-slate-400">Không có bản ghi phù hợp.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
