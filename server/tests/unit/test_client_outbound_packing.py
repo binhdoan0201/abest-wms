@@ -1097,7 +1097,7 @@ def test_confirm_pick_line_keeps_lot_code_and_expiry(
         headers=ORIGIN,
     )
     assert resp.status_code == 200
-    assert "DEMO-SUA-A" in resp.text
-    assert "07/12/2026" in resp.text
+    assert "Lô DEMO-SUA-A" in resp.text
+    assert "HSD 07/12/2026" in resp.text
     assert "LOC-A02-01" in resp.text
     assert "b71217ef" not in resp.text

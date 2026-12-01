@@ -4,7 +4,7 @@
   {% if api_error %}<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><strong>[{{ api_error.code }}]</strong> {{ api_error.message }}</div>{% endif %}
   {% if gi_info %}
     <div class="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900 space-y-1">
-      <div><strong>Phiếu GI:</strong> {{ gi_info.gi_number }} — Trạng thái đơn: <strong>{{ gi_info.order_status }}</strong></div>
+      <div><strong>Phiếu GI:</strong> {{ gi_info.gi_number }} — Trạng thái đơn: <strong>{{ gi_info.order_status | vi_label }}</strong></div>
       <div><strong>Mã vận đơn TMS:</strong> {{ gi_info.waybill_text }}</div>
     </div>
   {% endif %}
@@ -15,7 +15,7 @@
       <select name="order_id" aria-label="Đơn xuất kho (Bước 1)" required class="pack-step-order w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
         <option value="">-- Chọn đơn xuất kho --</option>
         {% for o in packing_orders or [] %}
-          <option value="{{ o.id }}" {% if selected_order_id == o.id %}selected{% endif %}>{{ o.label }}{% if o.status %} ({{ o.status }}){% endif %}</option>
+          <option value="{{ o.id }}" {% if selected_order_id == o.id %}selected{% endif %}>{{ o.label }}{% if o.status %} ({{ o.status | vi_label }}){% endif %}</option>
         {% endfor %}
       </select>
       <select name="box_type_id" aria-label="Loại thùng" class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
@@ -33,7 +33,7 @@
       <select name="order_id" aria-label="Đơn xuất kho (Bước 2)" required class="pack-step-order w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
         <option value="">-- Chọn đơn xuất kho --</option>
         {% for o in packing_orders or [] %}
-          <option value="{{ o.id }}" {% if selected_order_id == o.id %}selected{% endif %}>{{ o.label }}{% if o.status %} ({{ o.status }}){% endif %}</option>
+          <option value="{{ o.id }}" {% if selected_order_id == o.id %}selected{% endif %}>{{ o.label }}{% if o.status %} ({{ o.status | vi_label }}){% endif %}</option>
         {% endfor %}
       </select>
       <select name="vehicle_id" aria-label="Xe và tài xế" class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs bg-white">

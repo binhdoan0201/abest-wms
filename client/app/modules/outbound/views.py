@@ -59,7 +59,7 @@ def _format_pick_session_option(row: dict[str, Any]) -> dict[str, str]:
         or row.get("session_code")
         or row.get("pick_number")
         or row.get("order_number")
-        or sid[:8]
+        or "–"
     ).strip()
     status = str(row.get("status") or row.get("session_status") or "").strip()
     label = f"{code} ({status})" if status else code
@@ -79,7 +79,7 @@ def _pick_session_label_from_detail(detail: dict[str, Any] | None, fallback_id: 
             val = str(detail.get(key) or "").strip()
             if val:
                 return f"Soạn đơn {val}" if key == "erp_order_number" else val
-    return f"Phiên {fallback_id[:8]}" if fallback_id else "Phiên soạn"
+    return "Phiên soạn"
 
 
 def _format_expiry_date(raw_val: Any) -> str:
@@ -115,7 +115,7 @@ def _load_lot_and_location_maps(api: ApiClient) -> tuple[dict[str, dict[str, str
                     lid = str(row.get("lot_id") or row.get("id") or "").strip()
                     if not lid:
                         continue
-                    code = str(row.get("lot_code") or row.get("lot_number") or lid[:8]).strip()
+                    code = str(row.get("lot_code") or row.get("lot_number") or "").strip()
                     exp_raw = (
                         row.get("expiry_date")
                         or row.get("exp_date")
@@ -161,7 +161,7 @@ def _enrich_pick_session(
             loc_code = str(item.get("source_location_code") or "").strip()
             if not loc_code:
                 loc_id = str(item.get("source_location_id") or "").strip()
-                loc_code = c_map.get(loc_id, loc_id[:8] if loc_id else "")
+                loc_code = c_map.get(loc_id, "–" if loc_id else "")
             item["source_location_code"] = loc_code
 
             lot_id = str(item.get("actual_lot_id") or item.get("suggested_lot_id") or "").strip()
@@ -170,7 +170,7 @@ def _enrich_pick_session(
                 item.get("lot_code")
                 or item.get("lot_number")
                 or lot_info.get("code")
-                or (lot_id[:8] if lot_id else "")
+                or ("–" if lot_id else "")
             ).strip()
             exp_text = _format_expiry_date(
                 item.get("expiry_date") or item.get("exp_date") or lot_info.get("expiry") or ""
@@ -245,7 +245,7 @@ def _load_pick_session_pickers(api: ApiClient) -> list[dict[str, str]]:
             label = (
                 f"{full_name} ({username})"
                 if full_name and username
-                else (full_name or username or uid[:8])
+                else (full_name or username or "–")
             )
             seen.add(uid)
             pickers.append({"id": uid, "label": label})
@@ -463,10 +463,7 @@ def outbound_picking_page(
 def _format_packing_order_option(order: dict[str, Any]) -> dict[str, str]:
     order_id = str(order.get("order_id") or order.get("outbound_order_id") or order.get("id") or "")
     order_no = str(
-        order.get("erp_order_number")
-        or order.get("order_number")
-        or order.get("order_code")
-        or order_id[:8]
+        order.get("erp_order_number") or order.get("order_number") or order.get("order_code") or "–"
     )
     customer = str(
         order.get("customer_name")
@@ -483,7 +480,7 @@ def _format_packing_order_option(order: dict[str, Any]) -> dict[str, str]:
 def _format_gi_option(gi: dict[str, Any]) -> dict[str, str]:
     gi_id = str(gi.get("gi_id") or gi.get("goods_issue_id") or gi.get("id") or "").strip()
     gi_no = str(
-        gi.get("gi_number") or gi.get("gi_code") or gi.get("document_number") or gi_id[:8]
+        gi.get("gi_number") or gi.get("gi_code") or gi.get("document_number") or "–"
     ).strip()
     status = str(gi.get("status") or gi.get("gi_status") or "").strip()
     waybill = str(gi.get("tms_waybill_code") or "").strip()
@@ -517,7 +514,7 @@ def _load_gi_options(
                         gid = str(pkg.get("gi_id") or "").strip()
                         if not gid or gid in seen:
                             continue
-                        gi_no = str(pkg.get("gi_number") or gid[:8]).strip()
+                        gi_no = str(pkg.get("gi_number") or "–").strip()
                         seen.add(gid)
                         options.append({"id": gid, "label": gi_no})
         except ClientApiError:
@@ -526,7 +523,7 @@ def _load_gi_options(
     if isinstance(gi_info, dict):
         gid = str(gi_info.get("gi_id") or "").strip()
         if gid:
-            gi_no = str(gi_info.get("gi_number") or gid[:8]).strip()
+            gi_no = str(gi_info.get("gi_number") or "–").strip()
             if gid not in seen:
                 seen.add(gid)
                 options.insert(0, {"id": gid, "label": gi_no})
@@ -534,7 +531,7 @@ def _load_gi_options(
     sel_gid = selected_gi_id.strip()
     if sel_gid and sel_gid not in seen:
         seen.add(sel_gid)
-        options.insert(0, {"id": sel_gid, "label": f"GI {sel_gid[:8]}"})
+        options.insert(0, {"id": sel_gid, "label": "Phiếu GI"})
 
     return options
 
@@ -677,9 +674,13 @@ def outbound_allocate_htmx(
                 )
                 loc_id = str(a.get("location_id") or "").strip()
                 lot_id = str(a.get("lot_id") or "").strip()
-                loc_label = str(a.get("location_code") or loc_map.get(loc_id) or loc_id[:8]).strip()
+                loc_label = str(
+                    a.get("location_code") or loc_map.get(loc_id) or ("–" if loc_id else "")
+                ).strip()
                 lot_label = str(
-                    a.get("lot_code") or lot_map.get(lot_id, {}).get("code") or lot_id[:8]
+                    a.get("lot_code")
+                    or lot_map.get(lot_id, {}).get("code")
+                    or ("–" if lot_id else "")
                 ).strip()
                 piece = f"Giữ {qty_a}" if qty_a else "Đã giữ"
                 if loc_label:
@@ -788,9 +789,12 @@ def outbound_confirm_pick_htmx(
     except ClientApiError as exc:
         api_error = {"code": exc.code, "message": exc.message}
     try:
+        lot_map, loc_map = _load_lot_and_location_maps(api)
         ps = _enrich_pick_session(
             api.get(f"/pick-sessions/{pick_session_id}").get("data"),
             pick_session_id,
+            lot_map,
+            loc_map,
         )
     except ClientApiError:
         pass
@@ -841,9 +845,12 @@ def outbound_exception_pick_htmx(
     except ClientApiError as exc:
         api_error = {"code": exc.code, "message": exc.message}
     try:
+        lot_map, loc_map = _load_lot_and_location_maps(api)
         ps = _enrich_pick_session(
             api.get(f"/pick-sessions/{pick_session_id}").get("data"),
             pick_session_id,
+            lot_map,
+            loc_map,
         )
     except ClientApiError:
         pass
@@ -923,9 +930,7 @@ def outbound_pack_ship_htmx(
                 if not isinstance(res, dict):
                     res = {}
                 confirmed_gi_id = str(res.get("gi_id") or selected_gi_id).strip()
-                confirmed_gi_no = str(
-                    res.get("gi_number") or (confirmed_gi_id[:8] if confirmed_gi_id else "")
-                ).strip()
+                confirmed_gi_no = str(res.get("gi_number") or "–").strip()
                 final_status = str(res.get("order_status") or "SHIPPED").strip() or "SHIPPED"
                 wb_text = str(res.get("tms_waybill_code") or "").strip() or "chờ vận đơn"
                 if confirmed_gi_id:
@@ -951,7 +956,7 @@ def outbound_pack_ship_htmx(
     if gi_info is None and selected_gi_id:
         gi_info = {
             "gi_id": selected_gi_id,
-            "gi_number": selected_gi_id[:8],
+            "gi_number": "–",
             "order_status": "",
             "waybill_text": "chờ vận đơn",
         }
