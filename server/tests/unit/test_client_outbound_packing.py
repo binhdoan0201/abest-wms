@@ -1016,3 +1016,88 @@ def test_outbound_h2_allocate_shortage_on_hold_warning_banner(
     assert resp.status_code == 200
     assert "tạm dừng chờ hàng" in resp.text
     assert "ON_HOLD" not in resp.text
+
+
+def test_confirm_pick_line_keeps_lot_code_and_expiry(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from client.app.modules.outbound import views as out_views
+
+    orig_get = ApiClient.get
+    orig_post = ApiClient.post
+    confirmed = False
+
+    base_line: dict[str, object] = {
+        "pick_line_id": "pl-1",
+        "sku_code": "SKU-SUA",
+        "sku_name": "Sữa tươi",
+        "status": "PENDING",
+        "qty_to_pick": 10,
+        "qty_picked": 0,
+        "source_location_id": "loc-1",
+        "actual_lot_id": "lot-1",
+    }
+    session_data: dict[str, object] = {
+        "pick_session_id": "ps-1",
+        "pick_session_code": "PS-001",
+        "status": "IN_PROGRESS",
+        "version_no": 1,
+        "lines": [base_line],
+    }
+
+    def fake_post(
+        self: ApiClient,
+        path: str,
+        *,
+        json_data: dict[str, object] | None = None,
+    ) -> dict[str, object]:
+        nonlocal confirmed
+        if path == "/pick-sessions/ps-1/lines/pl-1/confirm":
+            confirmed = True
+            return {"data": {"ok": True}}
+        return orig_post(self, path, json_data=json_data)
+
+    def fake_get(
+        self: ApiClient,
+        path: str,
+        params: dict[str, object] | None = None,
+    ) -> dict[str, object]:
+        if path == "/pick-sessions/ps-1":
+            updated_lines = [
+                {
+                    **base_line,
+                    "status": "PICKED" if confirmed else "PENDING",
+                    "qty_picked": 10 if confirmed else 0,
+                }
+            ]
+            return {"data": {**session_data, "lines": updated_lines}}
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "post", fake_post)
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    monkeypatch.setattr(
+        out_views,
+        "_load_lot_and_location_maps",
+        lambda *a, **kw: (
+            {"lot-1": {"code": "DEMO-SUA-A", "expiry": "07/12/2026"}},
+            {"loc-1": "LOC-A02-01"},
+        ),
+    )
+
+    cookies = _login(web, "nv_soan")
+    resp = web.post(
+        "/outbound/pick-sessions/ps-1/lines/pl-1/confirm",
+        data={
+            "version_no": "1",
+            "qty_picked": "10",
+            "target_tote_barcode": "TOTE-01",
+            "pick_action_url": "/outbound/picking",
+        },
+        cookies=cookies,
+        headers=ORIGIN,
+    )
+    assert resp.status_code == 200
+    assert "DEMO-SUA-A" in resp.text
+    assert "07/12/2026" in resp.text
+    assert "LOC-A02-01" in resp.text
+    assert "b71217ef" not in resp.text
