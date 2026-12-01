@@ -25,15 +25,15 @@
   </div>
 
   {% if "QL-2.1" in perms %}
-  <div id="outbound-orders-container">{% include "outbound/_orders_table.html" %}</div>
+  <div id="outbound-orders-container">{% with api_error=orders_api_error %}{% include "outbound/_orders_table.html" %}{% endwith %}</div>
   {% endif %}
 
   {% if "SO-1" in perms %}
-  <div id="outbound-pick-container">{% include "outbound/_pick_panel.html" %}</div>
+  <div id="outbound-pick-container">{% with api_error=pick_api_error %}{% include "outbound/_pick_panel.html" %}{% endwith %}</div>
   {% endif %}
 
   {% if "DG-1" in perms %}
-  <div id="outbound-pack-container">{% include "outbound/_pack_ship_panel.html" %}</div>
+  <div id="outbound-pack-container">{% with api_error=pack_api_error %}{% include "outbound/_pack_ship_panel.html" %}{% endwith %}</div>
   {% endif %}
 </div>
 {% endblock %}
