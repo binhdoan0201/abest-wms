@@ -982,7 +982,7 @@ class InboundService:
         open_app = InboundRepository.get_open_approval_for_grn(db, grn_id)
         if open_app is None:
             raise BusinessError(
-                code="APPROVAL_NOT_FOUND",
+                code="INVALID_STATE",
                 message="Không tìm thấy hồ sơ phê duyệt đang mở cho phiếu nhập kho",
                 http_status=409,
             )
