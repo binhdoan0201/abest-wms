@@ -52,10 +52,10 @@
          hx-trigger="approvalsUpdated from:body"
          hx-swap="innerHTML"
          class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      {% include "approvals/_list_panel.html" %}
+      {% with api_error=None %}{% include "approvals/_list_panel.html" %}{% endwith %}
     </div>
     <div id="approval-detail-panel" class="lg:col-span-5">
-      {% include "approvals/_detail_panel.html" %}
+      {% with api_error=None %}{% include "approvals/_detail_panel.html" %}{% endwith %}
     </div>
   </div>
 </div>

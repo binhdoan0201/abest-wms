@@ -556,6 +556,9 @@ def test_approvals_tier_validation_and_list_panel_errors(
     )
     assert err_panel.status_code == 200
     assert "VALIDATION_ERROR" in err_panel.text
+    full_err_page = web.get("/approvals?tier=D9", cookies={"abest_session": thukho_cookie})
+    assert full_err_page.status_code == 200
+    assert full_err_page.text.count("VALIDATION_ERROR") == 1
     assert "Cấp duyệt không hợp lệ." in err_panel.text
 
     # 4. Server list_approvals_queue ném BusinessError 422 VALIDATION_ERROR khi tier sai enum
