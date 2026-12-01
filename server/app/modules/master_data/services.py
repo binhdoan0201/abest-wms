@@ -24,6 +24,7 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 from server.app.core.audit import create_audit_log
 from server.app.core.exceptions import BusinessError, translate_db_error
 from server.app.core.rbac import UserContext
+from server.app.core.security import hash_password
 from server.app.modules.inventory import has_stock
 from server.app.modules.master_data.models import (
     BoxType,
@@ -39,7 +40,12 @@ from server.app.modules.master_data.models import (
     Zone,
 )
 from server.app.modules.master_data.repositories import MasterDataRepository
-from server.app.modules.master_data.schemas import WarehouseConfigUpdate
+from server.app.modules.master_data.schemas import (
+    UserCreate,
+    UserResetPassword,
+    UserUpdate,
+    WarehouseConfigUpdate,
+)
 from server.app.shared.enums import LocationStatusType
 
 MAX_PAGE_SIZE = 100
@@ -738,7 +744,7 @@ USER_ROLE_CODES = (
 MAX_USER_PAGE_SIZE = 100
 USER_ADMIN_PERMISSION = "AD-1"
 # Trường chỉ admin thấy; thukho, quanly chỉ cần biết ai làm được việc gì để giao task.
-ADMIN_ONLY_USER_FIELDS = ("email", "phone", "last_login_at")
+ADMIN_ONLY_USER_FIELDS = ("email", "phone", "last_login_at", "must_change_password")
 
 
 def _can_receive_tasks(row: dict[str, Any], now: datetime) -> bool:
@@ -790,17 +796,210 @@ def list_users(
     rows, total = MasterDataRepository.list_users(
         db, warehouse_id, role_code, status, params.get("q") or None, page, page_size
     )
-    now = datetime.now(timezone.utc)
-    items = []
-    for row in rows:
-        item = {key: _json_value(value) for key, value in row.items()}
-        item["is_active"] = row["status"] == "ACTIVE"
-        item["can_receive_tasks"] = _can_receive_tasks(row, now)
-        if not is_admin:
-            for key in ADMIN_ONLY_USER_FIELDS:
-                item.pop(key, None)
-        items.append(item)
+    items = [_user_item(row, include_private=is_admin) for row in rows]
     return items, total, page, page_size
+
+
+def _user_item(row: dict[str, Any], include_private: bool = True) -> dict[str, Any]:
+    """Dòng `users` + vai trò → dữ liệu API (không bao giờ có `password_hash`)."""
+    item = {key: _json_value(value) for key, value in row.items()}
+    item["is_active"] = row["status"] == "ACTIVE"
+    item["can_receive_tasks"] = _can_receive_tasks(row, datetime.now(timezone.utc))
+    if not include_private:
+        for key in ADMIN_ONLY_USER_FIELDS:
+            item.pop(key, None)
+    return item
+
+
+# Vai trò → khâu làm việc (`primary_stage`), khớp 9 tài khoản seed. Khâu suy từ vai trò để admin
+# không phải chọn và hai giá trị không lệch nhau (nhân viên chỉ nhận task đúng khâu của mình).
+ROLE_STAGE: dict[str, str] = {
+    "nv-nhan": "NHAN_HANG",
+    "nv-cat": "CAT_HANG",
+    "nv-soan": "SOAN_HANG",
+    "nv-dongoi": "DONG_GOI_XUAT",
+    "nv-kiemke": "KIEM_KE",
+    "thukho": "QUAN_LY_CHUNG",
+    "quanly": "QUAN_LY_CHUNG",
+    "bgd": "QUAN_LY_CHUNG",
+    "admin": "QUAN_LY_CHUNG",
+}
+USER_AUDIT_FIELDS = (
+    "username",
+    "full_name",
+    "email",
+    "phone",
+    "role_code",
+    "primary_warehouse_id",
+    "status",
+)
+
+
+def _self_change_forbidden(message: str) -> BusinessError:
+    return BusinessError(code="MASTER_DATA_SELF_CHANGE_FORBIDDEN", message=message, http_status=409)
+
+
+def _user_audit_values(row: dict[str, Any]) -> dict[str, Any]:
+    return {k: _json_value(row.get(k)) for k in USER_AUDIT_FIELDS}
+
+
+class UserAdminService:
+    """Quản lý tài khoản cho admin (AD-1): tạo, sửa, khóa, mở khóa, đặt lại mật khẩu.
+
+    Không xóa hẳn người dùng (chứng từ, nhật ký còn tham chiếu); ngừng dùng là `INACTIVE`.
+    Admin không tự khóa, tự đổi vai trò của chính mình để tránh mất quyền quản trị.
+    """
+
+    @staticmethod
+    def _load(db: Session, raw_id: str, for_update: bool = False) -> dict[str, Any]:
+        try:
+            user_id = uuid.UUID(raw_id)
+        except ValueError:
+            raise _not_found("người dùng") from None
+        row = MasterDataRepository.get_user(db, user_id, for_update=for_update)
+        if row is None:
+            raise _not_found("người dùng")
+        return row
+
+    @staticmethod
+    def _check_warehouse(db: Session, warehouse_id: uuid.UUID) -> None:
+        warehouse = MasterDataRepository.get_warehouse(db, warehouse_id)
+        if warehouse is None or not warehouse.is_active:
+            raise _not_found("kho (primary_warehouse_id) đang hoạt động")
+
+    @staticmethod
+    def _check_unique(
+        db: Session, username: str | None, email: str | None, exclude_id: uuid.UUID | None
+    ) -> None:
+        fields = MasterDataRepository.find_user_conflicts(db, username, email, exclude_id)
+        if fields:
+            names = ", ".join("tài khoản" if f == "username" else "email" for f in fields)
+            raise BusinessError(
+                code="MASTER_DATA_DUPLICATE",
+                message=f"Trùng {names} của người dùng khác",
+                http_status=409,
+                details={"fields": fields},
+            )
+
+    @staticmethod
+    def get_user(db: Session, raw_id: str) -> dict[str, Any]:
+        return _user_item(UserAdminService._load(db, raw_id))
+
+    @staticmethod
+    def list_roles(db: Session) -> list[dict[str, Any]]:
+        return [
+            {k: _json_value(v) for k, v in row.items()}
+            for row in MasterDataRepository.list_roles(db)
+        ]
+
+    @staticmethod
+    def create_user(db: Session, actor: UserContext, req: UserCreate) -> dict[str, Any]:
+        email = req.email or None
+        UserAdminService._check_unique(db, req.username, email, None)
+        UserAdminService._check_warehouse(db, req.primary_warehouse_id)
+        role_id = MasterDataRepository.get_role_id(db, req.role_code)
+        if role_id is None:
+            raise _not_found("vai trò")
+        user_id = MasterDataRepository.insert_user(
+            db,
+            {
+                "username": req.username,
+                "full_name": req.full_name,
+                "email": email,
+                "phone": req.phone or None,
+                "password_hash": hash_password(req.temp_password),
+                "primary_warehouse_id": req.primary_warehouse_id,
+                "primary_role_id": role_id,
+                "primary_stage": ROLE_STAGE[req.role_code],
+            },
+        )
+        row = UserAdminService._load(db, str(user_id))
+        _audit(db, "USER_CREATE", "users", actor, user_id, None, _user_audit_values(row))
+        return _user_item(row)
+
+    @staticmethod
+    def update_user(
+        db: Session, actor: UserContext, raw_id: str, req: UserUpdate
+    ) -> dict[str, Any]:
+        data = req.model_dump(exclude_unset=True)
+        if not data:
+            raise _validation_error("Không có trường nào để cập nhật")
+        for name in ("full_name", "role_code", "primary_warehouse_id", "status"):
+            if name in data and data[name] is None:
+                raise _validation_error(f"Trường `{name}` không nhận giá trị null")
+        row = UserAdminService._load(db, raw_id, for_update=True)
+        user_id: uuid.UUID = row["user_id"]
+        if user_id == actor.user_id:
+            if data.get("role_code", row["role_code"]) != row["role_code"]:
+                raise _self_change_forbidden("Không thể tự đổi vai trò của chính mình")
+            if data.get("status", "ACTIVE") != "ACTIVE":
+                raise _self_change_forbidden("Không thể tự khóa hoặc ngừng dùng tài khoản mình")
+        if "email" in data:
+            data["email"] = data["email"] or None
+            UserAdminService._check_unique(db, None, data["email"], user_id)
+        if "phone" in data:
+            data["phone"] = data["phone"] or None
+        if "primary_warehouse_id" in data:
+            UserAdminService._check_warehouse(db, data["primary_warehouse_id"])
+
+        values = {k: v for k, v in data.items() if k != "role_code"}
+        if "role_code" in data and data["role_code"] != row["role_code"]:
+            role_id = MasterDataRepository.get_role_id(db, data["role_code"])
+            if role_id is None:
+                raise _not_found("vai trò")
+            values["primary_role_id"] = role_id
+            values["primary_stage"] = ROLE_STAGE[data["role_code"]]
+        MasterDataRepository.update_user(db, user_id, values)
+
+        new_row = UserAdminService._load(db, str(user_id))
+        _audit(
+            db,
+            "USER_UPDATE",
+            "users",
+            actor,
+            user_id,
+            _user_audit_values(row),
+            _user_audit_values(new_row),
+        )
+        return _user_item(new_row)
+
+    @staticmethod
+    def deactivate_user(db: Session, actor: UserContext, raw_id: str) -> dict[str, Any]:
+        row = UserAdminService._load(db, raw_id, for_update=True)
+        user_id: uuid.UUID = row["user_id"]
+        if user_id == actor.user_id:
+            raise _self_change_forbidden("Không thể tự ngừng dùng tài khoản của mình")
+        MasterDataRepository.update_user(db, user_id, {"status": "INACTIVE"})
+        new_row = UserAdminService._load(db, str(user_id))
+        _audit(
+            db,
+            "USER_DEACTIVATE",
+            "users",
+            actor,
+            user_id,
+            {"status": row["status"]},
+            {"status": new_row["status"]},
+        )
+        return _user_item(new_row)
+
+    @staticmethod
+    def reset_password(
+        db: Session, actor: UserContext, raw_id: str, req: UserResetPassword
+    ) -> dict[str, Any]:
+        row = UserAdminService._load(db, raw_id, for_update=True)
+        user_id: uuid.UUID = row["user_id"]
+        MasterDataRepository.set_user_password(db, user_id, hash_password(req.temp_password))
+        # chỉ ghi việc đặt lại, không bao giờ ghi mật khẩu hay mã băm
+        _audit(
+            db,
+            "USER_RESET_PASSWORD",
+            "users",
+            actor,
+            user_id,
+            None,
+            {"must_change_password": True},
+        )
+        return _user_item(UserAdminService._load(db, str(user_id)))
 
 
 def find_by_code(

@@ -198,14 +198,14 @@ Quy trình thực hiện tuần tự:
 1. `make lint`: Kiểm tra định dạng chuẩn với Black và Ruff (`black --check .`, `ruff check .`).
 2. `make typecheck`: Kiểm tra kiểu tĩnh với MyPy (`mypy server client scripts`).
 3. `make db-test` (hoặc `.\make.bat db-test` trên Windows): Kiểm thử CSDL với script `scripts/run_db_tests.sh` (CSDL tạm, smoke test, idempotent patch lần 2, test seed).
-4. `make test`: Chạy toàn bộ 63 bài kiểm thử tự động với Pytest (kiểm thử đơn vị, kiểm thử tích hợp, kiểm thử kiến trúc AST).
+4. `make test` (hoặc `bash scripts/test_local.sh`): Chạy toàn bộ Pytest (đơn vị, tích hợp, kiến trúc AST) trên CSDL riêng `abest_wms_test`, được reset từ schema + seed trước mỗi lần chạy. Không chạy `pytest` thẳng trên CSDL demo `abest_wms`: test tạo và xóa phiếu, nhiệm vụ, người dùng nên dữ liệu trên app đang mở sẽ lúc hiện lúc mất.
 
 Bạn cũng có thể chạy riêng lẻ từng bước:
 ```bash
 make lint       # Định dạng mã nguồn
 make typecheck  # Kiểu tĩnh MyPy
 make db-test    # Kiểm thử CSDL (Windows: .\make.bat db-test)
-make test       # Kiểm thử Pytest (server/tests)
+make test       # Kiểm thử Pytest trên CSDL abest_wms_test
 ```
 
 ### 5.2. Pipeline Tích hợp liên tục trên GitHub Actions

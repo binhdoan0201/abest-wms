@@ -49,11 +49,17 @@ def get_templates(request: Request) -> Jinja2Templates:
 
 
 def _safe_get(api: ApiClient, path: str, params: dict[str, Any] | None = None) -> list[Any]:
-    """Danh sách từ API; lỗi quyền hoặc lỗi khác thì trả rỗng (trang vẫn hiển thị)."""
+    """Danh sách từ API; thiếu quyền (403) thì trả rỗng để trang vẫn hiển thị.
+
+    Lỗi khác (máy chủ lỗi, mất kết nối) ném tiếp để trang hiện khung lỗi, không giả làm
+    «không có dữ liệu».
+    """
     try:
         data = api.get(path, params=params).get("data")
-    except ClientApiError:
-        return []
+    except ClientApiError as exc:
+        if exc.http_status == 403:
+            return []
+        raise
     return data if isinstance(data, list) else []
 
 
@@ -240,12 +246,14 @@ def inventory_refresh_htmx(
     """HTMX: làm mới bảng số dư theo bộ lọc hiện tại."""
     templates = get_templates(request)
     filters = _filters({"sku_id": sku_id, "location_id": location_id, "lot_id": lot_id})
+    api_error = None
     try:
         view = _load(get_session_token(request), user, filters, "balances")
-    except ClientApiError:
+    except ClientApiError as exc:
         view = {"balances": []}
+        api_error = {"code": exc.code, "message": exc.message}
     return templates.TemplateResponse(
         request=request,
         name="inventory/_table.html",
-        context={"request": request, "balances": view["balances"]},
+        context={"request": request, "balances": view["balances"], "api_error": api_error},
     )

@@ -8,10 +8,20 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from client.app.core.api_client import ClientApiError
-from client.app.core.auth_guard import NeedAuthException, get_optional_user, home_path
+from client.app.core.auth_guard import (
+    CHANGE_PASSWORD_PATH,
+    NeedAuthException,
+    NeedPasswordChangeException,
+    get_optional_user,
+    home_path,
+)
 from client.app.core.config import get_client_settings
 from client.app.core.formatting import register_filters
-from client.app.core.middleware import CompactCsrfMiddleware, SessionRefreshMiddleware
+from client.app.core.middleware import (
+    BoostedErrorNoPushMiddleware,
+    CompactCsrfMiddleware,
+    SessionRefreshMiddleware,
+)
 from client.app.modules.approvals import router as approvals_router
 from client.app.modules.auth import router as auth_router
 from client.app.modules.cycle_count import router as cycle_count_router
@@ -49,12 +59,21 @@ def create_client_app() -> FastAPI:
     # 2. Đăng ký Middleware An ninh & CSRF bản gọn
     app.add_middleware(CompactCsrfMiddleware)
     app.add_middleware(SessionRefreshMiddleware)
+    app.add_middleware(BoostedErrorNoPushMiddleware)
 
     # 3. Đăng ký Exception Handlers
     @app.exception_handler(NeedAuthException)
     def handle_need_auth(request: Request, exc: NeedAuthException) -> Response:
         """Chưa đăng nhập thì chuyển hướng 303 sang /login."""
         return RedirectResponse(url="/login", status_code=303)
+
+    @app.exception_handler(NeedPasswordChangeException)
+    def handle_need_password_change(request: Request, exc: NeedPasswordChangeException) -> Response:
+        """Đang dùng mật khẩu tạm thì mọi trang đều chuyển sang trang đổi mật khẩu."""
+        resp = RedirectResponse(url=CHANGE_PASSWORD_PATH, status_code=303)
+        if request.headers.get("HX-Request"):
+            resp.headers["HX-Redirect"] = CHANGE_PASSWORD_PATH
+        return resp
 
     @app.exception_handler(ClientApiError)
     def handle_client_api_error(request: Request, exc: ClientApiError) -> Response:

@@ -31,7 +31,7 @@ help:
 	@echo "  make db-test      - Chay kiem thu CSDL (chay scripts/run_db_tests.sh)"
 	@echo "  make lint         - Kiem tra dinh dang ma nguon (Black & Ruff)"
 	@echo "  make typecheck    - Kiem tra kieu tinh voi MyPy"
-	@echo "  make test         - Chay cac bai kiem thu Pytest"
+	@echo "  make test         - Chay Pytest tren CSDL rieng abest_wms_test (khong dung CSDL demo)"
 	@echo "  make ci           - Chay toan bo kiem tra CI (lint + typecheck + db-test + test)"
 	@echo "  make run-server   - Khoi chay FastAPI server backend"
 	@echo "  make run-client   - Khoi chay FastAPI client web"
@@ -56,7 +56,7 @@ typecheck:
 	$(MYPY) server client scripts
 
 test:
-	$(PYTEST) server/tests
+	$(BASH) scripts/test_local.sh
 
 ci: lint typecheck db-test test
 

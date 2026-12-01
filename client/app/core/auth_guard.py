@@ -12,6 +12,13 @@ class NeedAuthException(Exception):
     """Ngoại lệ phát sinh khi người dùng chưa đăng nhập hoặc token không hợp lệ."""
 
 
+class NeedPasswordChangeException(Exception):
+    """Tài khoản đang dùng mật khẩu tạm (must_change_password): phải đổi trước khi làm việc."""
+
+
+CHANGE_PASSWORD_PATH = "/change-password"
+
+
 def get_current_user(request: Request) -> dict[str, Any]:
     """Dependency trích xuất và xác thực thông tin người dùng từ Backend qua cookie phiên."""
     token = get_session_token(request)
@@ -24,6 +31,8 @@ def get_current_user(request: Request) -> dict[str, Any]:
         user_data = response.get("data", {})
         if not isinstance(user_data, dict) or not user_data:
             raise NeedAuthException()
+        if user_data.get("must_change_password") and request.url.path != CHANGE_PASSWORD_PATH:
+            raise NeedPasswordChangeException()
         return user_data
     except ClientApiError as exc:
         if exc.http_status == 401:

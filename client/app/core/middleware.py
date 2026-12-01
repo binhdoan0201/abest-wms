@@ -111,3 +111,17 @@ class SessionRefreshMiddleware(BaseHTTPMiddleware):
         if new_token:
             set_session_cookie(response, new_token)
         return response
+
+
+class BoostedErrorNoPushMiddleware(BaseHTTPMiddleware):
+    """Form gửi qua hx-boost mà server trả lỗi (4xx/5xx): giữ nguyên URL trên thanh địa chỉ.
+
+    htmx đẩy URL của request boost vào lịch sử; với POST lỗi (ví dụ `/master-data/x/create`)
+    người dùng bấm F5 sẽ gọi GET vào route chỉ nhận POST. `HX-Push-Url: false` ngăn việc đó.
+    """
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        response = await call_next(request)
+        if response.status_code >= 400 and request.headers.get("HX-Boosted") == "true":
+            response.headers["HX-Push-Url"] = "false"
+        return response

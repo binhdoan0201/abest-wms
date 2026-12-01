@@ -21,6 +21,24 @@ from server.app.modules.master_data.models import (
     Zone,
 )
 
+# Cột người dùng trả ra API: không bao giờ có `password_hash`
+USER_COLUMNS = """
+    u.user_id, u.username, u.full_name, u.email, u.phone,
+    r.role_code, r.role_name, u.primary_stage::text AS primary_stage,
+    u.primary_warehouse_id, u.status::text AS status, u.is_seasonal,
+    u.valid_until, u.is_safety_checked, u.last_login_at, u.must_change_password
+"""
+# Cột được phép ghi qua `update_user` (tên cột cố định, không lấy từ dữ liệu người dùng)
+USER_WRITABLE_COLUMNS = (
+    "full_name",
+    "email",
+    "phone",
+    "primary_role_id",
+    "primary_stage",
+    "primary_warehouse_id",
+    "status",
+)
+
 
 class MasterDataRepository:
     """Repository truy vấn các bảng danh mục nguồn."""
@@ -170,10 +188,7 @@ class MasterDataRepository:
         rows = db.execute(
             text(
                 f"""
-                SELECT u.user_id, u.username, u.full_name, u.email, u.phone,
-                       r.role_code, r.role_name, u.primary_stage::text AS primary_stage,
-                       u.primary_warehouse_id, u.status::text AS status, u.is_seasonal,
-                       u.valid_until, u.is_safety_checked, u.last_login_at
+                SELECT {USER_COLUMNS}
                 {base}
                 ORDER BY r.role_code, u.username
                 LIMIT :limit OFFSET :offset
@@ -182,3 +197,119 @@ class MasterDataRepository:
             params,
         ).mappings()
         return [dict(r) for r in rows], int(total)
+
+    @staticmethod
+    def get_user(
+        db: Session, user_id: uuid.UUID, for_update: bool = False
+    ) -> dict[str, Any] | None:
+        """Một người dùng kèm vai trò (không có `password_hash`)."""
+        lock = " FOR UPDATE OF u" if for_update else ""
+        row = (
+            db.execute(
+                text(
+                    f"SELECT {USER_COLUMNS} FROM users u "
+                    f"JOIN roles r ON r.role_id = u.primary_role_id WHERE u.user_id = :uid{lock}"
+                ),
+                {"uid": user_id},
+            )
+            .mappings()
+            .first()
+        )
+        return dict(row) if row else None
+
+    @staticmethod
+    def get_role_id(db: Session, role_code: str) -> uuid.UUID | None:
+        value = db.execute(
+            text("SELECT role_id FROM roles WHERE role_code = :code"), {"code": role_code}
+        ).scalar_one_or_none()
+        return value if value is None else uuid.UUID(str(value))
+
+    @staticmethod
+    def list_roles(db: Session) -> list[dict[str, Any]]:
+        rows = db.execute(
+            text(
+                "SELECT role_id, role_code, role_name, actor_group, default_channel "
+                "FROM roles ORDER BY role_code"
+            )
+        ).mappings()
+        return [dict(r) for r in rows]
+
+    @staticmethod
+    def find_user_conflicts(
+        db: Session, username: str | None, email: str | None, exclude_id: uuid.UUID | None
+    ) -> list[str]:
+        """Cột bị trùng (`username`, `email`) với người dùng khác."""
+        conflicts: list[str] = []
+        checks = (("username", username), ("email", email))
+        for column, value in checks:
+            if not value:
+                continue
+            hit = db.execute(
+                text(
+                    f"SELECT 1 FROM users WHERE lower({column}) = lower(:v) "
+                    "AND (CAST(:ex AS uuid) IS NULL OR user_id <> CAST(:ex AS uuid)) LIMIT 1"
+                ),
+                {"v": value, "ex": str(exclude_id) if exclude_id else None},
+            ).first()
+            if hit:
+                conflicts.append(column)
+        return conflicts
+
+    @staticmethod
+    def insert_user(db: Session, values: dict[str, Any]) -> uuid.UUID:
+        """Tạo tài khoản nội bộ (`LOCAL_SEASONAL`, có mật khẩu băm, buộc đổi lần đầu)."""
+        user_id = db.execute(
+            text(
+                """
+                INSERT INTO users (
+                    username, full_name, email, phone, auth_provider, password_hash,
+                    must_change_password, primary_warehouse_id, primary_role_id, primary_stage,
+                    status
+                )
+                VALUES (
+                    :username, :full_name, :email, :phone, 'LOCAL_SEASONAL', :password_hash,
+                    TRUE, :primary_warehouse_id, :primary_role_id,
+                    CAST(:primary_stage AS work_stage_type), 'ACTIVE'
+                )
+                RETURNING user_id
+                """
+            ),
+            values,
+        ).scalar_one()
+        db.flush()
+        return uuid.UUID(str(user_id))
+
+    @staticmethod
+    def update_user(db: Session, user_id: uuid.UUID, values: dict[str, Any]) -> None:
+        """Ghi các cột trong `USER_WRITABLE_COLUMNS`; cột enum ép kiểu tường minh."""
+        casts = {"primary_stage": "work_stage_type", "status": "user_status_type"}
+        sets = []
+        for column in values:
+            if column not in USER_WRITABLE_COLUMNS:
+                raise ValueError(f"Cột {column} không được ghi")
+            cast = casts.get(column)
+            sets.append(
+                f"{column} = CAST(:{column} AS {cast})" if cast else f"{column} = :{column}"
+            )
+        if column_list := ", ".join(sets):
+            db.execute(
+                text(f"UPDATE users SET {column_list}, updated_at = now() WHERE user_id = :uid"),
+                {**values, "uid": user_id},
+            )
+            db.flush()
+
+    @staticmethod
+    def set_user_password(db: Session, user_id: uuid.UUID, password_hash: str) -> None:
+        """Đặt mật khẩu tạm: buộc đổi ở lần đăng nhập sau, xóa đếm sai mật khẩu."""
+        db.execute(
+            text(
+                """
+                UPDATE users
+                SET password_hash = :h, auth_provider = 'LOCAL_SEASONAL',
+                    must_change_password = TRUE, failed_login_attempts = 0, updated_at = now()
+                WHERE user_id = :uid
+                """
+            ),
+            {"h": password_hash, "uid": user_id},
+        )
+        db.flush()
