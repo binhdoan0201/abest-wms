@@ -151,18 +151,21 @@ def approvals_list_panel_htmx(
     user: dict[str, Any] = Depends(get_current_user),
 ) -> Response:
     """HTMX: tải lại danh sách hồ sơ phê duyệt bên trái sau khi quyết định."""
+    perms = _extract_perms(user)
+    if not _has_approval_access(perms):
+        return _render_403(request, user, build_user_menu(user))
     api = ApiClient(token=get_session_token(request))
     expired_bool: bool | None = True if expired == "true" else None
     try:
-        items, meta, _ = _fetch_queue(
+        items, meta, api_error = _fetch_queue(
             api,
             status=status or None,
             tier=tier or None,
             object_type=object_type or None,
             expired=expired_bool,
         )
-    except ClientApiError:
-        items, meta = [], {}
+    except ClientApiError as exc:
+        return _render_403(request, user, build_user_menu(user), exc.message, exc.code)
     return get_templates(request).TemplateResponse(
         request=request,
         name="approvals/_list_panel.html",
@@ -171,6 +174,7 @@ def approvals_list_panel_htmx(
             "user": user,
             "items": items,
             "meta": meta,
+            "api_error": api_error,
         },
     )
 

@@ -20,9 +20,9 @@
       </select>
       <select name="tier" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
         <option value="" {% if not filters.tier %}selected{% endif %}>Tất cả cấp duyệt</option>
-        <option value="D1" {% if filters.tier == 'D1' %}selected{% endif %}>Cấp thủ kho</option>
-        <option value="D2" {% if filters.tier == 'D2' %}selected{% endif %}>Cấp quản lý</option>
-        <option value="D3" {% if filters.tier == 'D3' %}selected{% endif %}>Cấp ban giám đốc</option>
+        <option value="D1_THUKHO" {% if filters.tier == 'D1_THUKHO' %}selected{% endif %}>Cấp thủ kho</option>
+        <option value="D2_QUANLY" {% if filters.tier == 'D2_QUANLY' %}selected{% endif %}>Cấp quản lý</option>
+        <option value="D3_BGD" {% if filters.tier == 'D3_BGD' %}selected{% endif %}>Cấp ban giám đốc</option>
       </select>
       <select name="object_type" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
         <option value="" {% if not filters.object_type %}selected{% endif %}>Mọi loại chứng từ</option>

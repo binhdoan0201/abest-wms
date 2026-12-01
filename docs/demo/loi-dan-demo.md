@@ -25,7 +25,7 @@ Tài liệu này phân vai người thuyết trình, người thao tác và lờ
   1. **Nhận đơn mua hàng từ ERP (`admin` – Swagger):**
      > "Đầu tiên, hệ thống ERP đẩy đơn mua hàng gồm 10 bộ sản phẩm `SKU-GEN-008` sang WMS qua API tích hợp. Nhật ký đồng bộ ghi nhận trạng thái thành công."
   2. **Đếm mù tại cửa nhận (`nv_nhan`):**
-     > "Nhân viên nhận hàng (`nv_nhan`) mở phiếu nhập từ đơn mua hàng này. Để đảm bảo tính khách quan, hệ thống áp dụng cơ chế **đếm mù** — không hiển thị số lượng đặt trên đơn. Nhân viên đếm thực tế được 8 bộ đạt chuẩn và 1 bộ hư hỏng kèm mã lý do, sau đó nộp phiếu. Vì phát sinh chênh lệch thiếu 1 bộ, hệ thống tự động đưa hàng hư vào pallet cách ly và chuyển phiếu sang trạng thái chờ Thủ kho phê duyệt."
+     > "Nhân viên nhận hàng (`nv_nhan`) mở phiếu nhập từ đơn mua hàng này. Để đảm bảo tính khách quan, hệ thống áp dụng cơ chế **đếm mù** — không hiển thị số lượng đặt trên đơn. Nhân viên đếm thực tế được 8 bộ, trong đó có 1 bộ hư hỏng kèm mã lý do, sau đó nộp phiếu. Vì phát sinh chênh lệch thiếu 2 bộ so với đơn đặt 10 bộ, hệ thống tự động đưa hàng hư vào pallet cách ly và chuyển phiếu sang trạng thái chờ Thủ kho phê duyệt."
   3. **Thẩm định & Yêu cầu đếm lại (`thukho` — Hiếu nói & bấm):**
      > "Chuyển sang giao diện **Phê duyệt** của Thủ kho (`thukho`), các hồ sơ đang chờ xử lý luôn được ưu tiên xếp trên đầu danh sách. Khi mở hồ sơ, Thủ kho xem được trực tiếp bảng đối chiếu chi tiết từng dòng chênh lệch từ phiếu nhập mà không cần mở sang phân hệ khác. Nhận thấy có chênh lệch, Thủ kho nhập ghi chú và bấm **Yêu cầu đếm lại** — danh sách bên trái lập tức cập nhật trạng thái sang chờ bổ sung/đếm lại."
   4. **Kiểm soát chéo & Đếm lại lần 2 (`nv_nhan` → `nv_nhan2`):**

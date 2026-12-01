@@ -388,6 +388,13 @@ def list_approvals_queue(
             http_status=403,
         )
 
+    if tier is not None and tier not in TIER_TO_PENDING_STATUS:
+        raise BusinessError(
+            code="VALIDATION_ERROR",
+            message=f"Cấp duyệt `{tier}` không hợp lệ.",
+            http_status=422,
+            details={"allowed": sorted(TIER_TO_PENDING_STATUS)},
+        )
     effective_tier = tier
     if effective_tier is None and status is None:
         effective_tier = ROLE_TO_TIER[user_ctx.role_code]

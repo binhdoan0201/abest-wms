@@ -30,25 +30,25 @@
           <tr class="hover:bg-slate-50 align-top">
             <td class="px-3 py-3 space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-bold text-slate-800">{{ t.task_type }} <span class="text-slate-400 font-normal">(v{{ t.version_no }})</span></span>
+                <span class="font-bold text-slate-800">{{ t.task_type|vi_label }} <span class="text-slate-400 font-normal">(v{{ t.version_no }})</span></span>
                 {% if t.open_url %}
                 <a href="{{ t.open_url }}" class="inline-flex items-center gap-1 rounded bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-sky-700">
                   Mở ↗
                 </a>
                 {% endif %}
               </div>
-              <div class="text-indigo-700 font-medium">Khâu: {{ t.stage }}</div>
-              <div class="text-slate-500 text-[11px]">Chứng từ: <span class="font-semibold">{{ t.ref_doc_type }}</span></div>
+              <div class="text-indigo-700 font-medium">{{ t.stage|vi_label }}</div>
+              <div class="text-slate-500 text-[11px]">Chứng từ: <span class="font-semibold">{{ t.ref_doc_type|vi_label }}</span></div>
             </td>
             <td class="px-3 py-3 space-y-1">
               <div>
                 <span class="inline-flex px-2 py-0.5 rounded font-bold {% if t.priority == 'URGENT' %}bg-rose-100 text-rose-800{% elif t.priority == 'HIGH' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-700{% endif %}">
-                  {{ t.priority }}
+                  {{ t.priority|vi_label }}
                 </span>
               </div>
               <div>
                 <span class="inline-flex px-2 py-0.5 rounded font-semibold {% if t.status == 'COMPLETED' %}bg-emerald-100 text-emerald-800{% elif t.status == 'CANCELLED' or t.status == 'REJECTED' %}bg-rose-100 text-rose-800{% elif t.status == 'IN_PROGRESS' %}bg-blue-100 text-blue-800{% else %}bg-indigo-100 text-indigo-800{% endif %}">
-                  {{ t.status }}
+                  {{ t.status|vi_label }}
                 </span>
               </div>
               {% if t.rejection_reason %}
@@ -99,9 +99,9 @@
               <form hx-post="/tasks/{{ t.task_id }}/dispatch" hx-target="#tasks-board-panel" hx-swap="innerHTML" class="flex flex-wrap items-center gap-1.5">
                 <input type="hidden" name="version_no" value="{{ t.version_no }}">
                 <select name="priority" class="rounded border border-slate-300 px-2 py-1 text-xs bg-white">
-                  <option value="NORMAL" {% if t.priority == 'NORMAL' %}selected{% endif %}>NORMAL</option>
-                  <option value="HIGH" {% if t.priority == 'HIGH' %}selected{% endif %}>HIGH</option>
-                  <option value="URGENT" {% if t.priority == 'URGENT' %}selected{% endif %}>URGENT</option>
+                  <option value="NORMAL" {% if t.priority == 'NORMAL' %}selected{% endif %}>Thường</option>
+                  <option value="HIGH" {% if t.priority == 'HIGH' %}selected{% endif %}>Cao</option>
+                  <option value="URGENT" {% if t.priority == 'URGENT' %}selected{% endif %}>Khẩn cấp</option>
                 </select>
                 <button type="submit" name="action" value="priority" class="rounded bg-slate-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800">
                   Đổi ưu tiên

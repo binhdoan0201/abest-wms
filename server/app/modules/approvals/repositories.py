@@ -190,6 +190,7 @@ def list_approvals(
                     cast("PENDING_D2", PG_APPROVAL_STATUS),
                     cast("PENDING_D3", PG_APPROVAL_STATUS),
                     cast("NEED_INFO", PG_APPROVAL_STATUS),
+                    cast("EXPIRED", PG_APPROVAL_STATUS),
                 ]
             ),
             0,

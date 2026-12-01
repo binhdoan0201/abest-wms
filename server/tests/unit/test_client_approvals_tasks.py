@@ -111,6 +111,8 @@ def test_approvals_htmx_panel_and_decisions(
         ],
     }
 
+    from client.app.core.api_client import ClientApiError
+
     orig_get = ApiClient.get
 
     def fake_get(
@@ -254,6 +256,8 @@ def test_tasks_access_and_supervisor_dispatch_htmx(
     worker_id = str(uuid.uuid4())
     ref_id = str(uuid.uuid4())
     posted: list[tuple[str, dict[str, object] | None]] = []
+    from client.app.core.api_client import ClientApiError
+
     orig_get = ApiClient.get
 
     def fake_get(
@@ -412,6 +416,8 @@ def test_resolve_task_open_url_and_worker_no_uuid(
 
     nv_cookie = _login(web, "nv_cat")
     worker_uuid = "c0000000-0000-0000-0000-000000000004"
+    from client.app.core.api_client import ClientApiError
+
     orig_get = ApiClient.get
 
     def fake_get(
@@ -450,6 +456,8 @@ def test_approvals_filter_labels_and_list_panel_reload(
 ) -> None:
     thukho_cookie = _login(web, "thukho")
     approval_id = str(uuid.uuid4())
+    from client.app.core.api_client import ClientApiError
+
     orig_get = ApiClient.get
 
     sample_item = {
@@ -505,3 +513,66 @@ def test_approvals_filter_labels_and_list_panel_reload(
     )
     assert list_panel.status_code == 200
     assert "GRN-20261128-001" in list_panel.text
+
+
+def test_approvals_tier_validation_and_list_panel_errors(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    thukho_cookie = _login(web, "thukho")
+    nv_nhan_cookie = _login(web, "nv_nhan")
+    from client.app.core.api_client import ClientApiError
+
+    orig_get = ApiClient.get
+
+    # 1. Bộ lọc HTML gửi đúng enum D1_THUKHO thay vì D1
+    page = web.get("/approvals", cookies={"abest_session": thukho_cookie})
+    assert page.status_code == 200
+    assert 'value="D1_THUKHO"' in page.text
+    assert 'value="D1"' not in page.text
+
+    # 2. /approvals/list-panel chặn user không có quyền (403)
+    forbidden_panel = web.get(
+        "/approvals/list-panel",
+        headers={"HX-Request": "true"},
+        cookies={"abest_session": nv_nhan_cookie},
+    )
+    assert forbidden_panel.status_code == 403
+
+    # 3. /approvals/list-panel hiển thị khung lỗi khi API trả lỗi
+    def fake_get_err(
+        self: ApiClient, path: str, params: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        if path.startswith("/auth"):
+            return orig_get(self, path, params=params)
+        raise ClientApiError(
+            http_status=422, code="VALIDATION_ERROR", message="Cấp duyệt không hợp lệ."
+        )
+
+    monkeypatch.setattr(ApiClient, "get", fake_get_err)
+    err_panel = web.get(
+        "/approvals/list-panel?tier=D1",
+        headers={"HX-Request": "true"},
+        cookies={"abest_session": thukho_cookie},
+    )
+    assert err_panel.status_code == 200
+    assert "VALIDATION_ERROR" in err_panel.text
+    assert "Cấp duyệt không hợp lệ." in err_panel.text
+
+    # 4. Server list_approvals_queue ném BusinessError 422 VALIDATION_ERROR khi tier sai enum
+    import uuid
+    from unittest.mock import MagicMock
+    from server.app.core.exceptions import BusinessError
+    from server.app.core.rbac import UserContext
+    from server.app.modules.approvals.services import list_approvals_queue
+
+    ctx = UserContext(
+        user_id=uuid.uuid4(),
+        username="thukho",
+        role_code="thukho",
+        warehouse_id=uuid.uuid4(),
+        permissions={"TK-3.2": "ALL"},
+    )
+    with pytest.raises(BusinessError) as exc_info:
+        list_approvals_queue(MagicMock(), ctx, tier="D1")
+    assert exc_info.value.http_status == 422
+    assert exc_info.value.code == "VALIDATION_ERROR"
