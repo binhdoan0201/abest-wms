@@ -8,6 +8,18 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- HTMX CDN -->
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script>
+        // body có hx-boost: mọi form, liên kết do htmx gửi. htmx mặc định bỏ phản hồi 4xx/5xx,
+        // nên đăng nhập sai (401) hay form báo lỗi (400) đứng yên, không hiện thông báo.
+        // Với request boost, vẫn hiển thị trang lỗi server trả về.
+        document.addEventListener("htmx:beforeSwap", function (evt) {
+            var boosted = evt.detail.boosted || (evt.detail.requestConfig && evt.detail.requestConfig.boosted);
+            if (boosted && evt.detail.xhr.status >= 400) {
+                evt.detail.shouldSwap = true;
+                evt.detail.isError = false;
+            }
+        });
+    </script>
     <style>
         /* Mobile-first touch enhancements */
         button, a, input, select {

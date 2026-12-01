@@ -63,7 +63,7 @@ def login_action(
                 name="auth/login.html",
                 context={
                     "request": request,
-                    "error_msg": "Máy chủ không cấp phát token xác thực.",
+                    "login_error": "Máy chủ không cấp phát token xác thực.",
                     "username": username,
                 },
                 status_code=400,
@@ -86,8 +86,8 @@ def login_action(
             name="auth/login.html",
             context={
                 "request": request,
-                "error_msg": exc.message,
-                "error_code": exc.code,
+                "login_error": exc.message,
+                "login_error_code": exc.code,
                 "username": username,
             },
             status_code=exc.http_status if exc.http_status < 500 else 400,

@@ -4,10 +4,17 @@ set -euo pipefail
 # Chuyển về thư mục gốc của repository
 cd "$(dirname "$0")/.."
 
+# Tên CSDL người gọi truyền vào (ví dụ scripts/test_local.sh dùng abest_wms_test) được ưu tiên
+# hơn DB_NAME trong .env, để chạy test không xóa dữ liệu demo.
+CALLER_DB_NAME="${DB_NAME:-}"
+
 # Nạp biến môi trường từ .env nếu tồn tại
 if [ -f .env ]; then
   # export các biến không chứa dấu # comment
   export $(grep -v '^#' .env | xargs)
+fi
+if [ -n "$CALLER_DB_NAME" ]; then
+  DB_NAME="$CALLER_DB_NAME"
 fi
 
 DB_HOST="${DB_HOST:-localhost}"

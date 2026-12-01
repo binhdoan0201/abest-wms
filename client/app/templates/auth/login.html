@@ -15,12 +15,12 @@
         </div>
 
         <!-- Error Message Banner -->
-        {% if error_msg %}
+        {% if login_error %}
         <div class="bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-xl mb-5 text-xs sm:text-sm flex items-start gap-2 animate-shake" role="alert">
             <span class="text-rose-500 font-bold">⚠️</span>
             <div class="flex-1">
-                <p class="font-semibold">{{ error_msg }}</p>
-                {% if error_code %}<p class="text-[11px] font-mono text-rose-500 mt-0.5">{{ error_code }}</p>{% endif %}
+                <p class="font-semibold">{{ login_error }}</p>
+                {% if login_error_code %}<p class="text-[11px] font-mono text-rose-500 mt-0.5">{{ login_error_code }}</p>{% endif %}
             </div>
         </div>
         {% endif %}

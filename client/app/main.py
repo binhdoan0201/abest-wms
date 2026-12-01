@@ -17,7 +17,11 @@ from client.app.core.auth_guard import (
 )
 from client.app.core.config import get_client_settings
 from client.app.core.formatting import register_filters
-from client.app.core.middleware import CompactCsrfMiddleware, SessionRefreshMiddleware
+from client.app.core.middleware import (
+    BoostedErrorNoPushMiddleware,
+    CompactCsrfMiddleware,
+    SessionRefreshMiddleware,
+)
 from client.app.modules.approvals import router as approvals_router
 from client.app.modules.auth import router as auth_router
 from client.app.modules.cycle_count import router as cycle_count_router
@@ -55,6 +59,7 @@ def create_client_app() -> FastAPI:
     # 2. Đăng ký Middleware An ninh & CSRF bản gọn
     app.add_middleware(CompactCsrfMiddleware)
     app.add_middleware(SessionRefreshMiddleware)
+    app.add_middleware(BoostedErrorNoPushMiddleware)
 
     # 3. Đăng ký Exception Handlers
     @app.exception_handler(NeedAuthException)
