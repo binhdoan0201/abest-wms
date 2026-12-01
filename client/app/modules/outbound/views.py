@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 
 from client.app.core.api_client import ApiClient, ClientApiError
 from client.app.core.auth_guard import build_user_menu, get_current_user
+from client.app.core.formatting import format_qty, vi_label
 from client.app.core.session import get_session_token
 
 router = APIRouter(tags=["Outbound Views"])
@@ -58,7 +59,7 @@ def _format_pick_session_option(row: dict[str, Any]) -> dict[str, str]:
         or row.get("session_code")
         or row.get("pick_number")
         or row.get("order_number")
-        or sid[:8]
+        or "–"
     ).strip()
     status = str(row.get("status") or row.get("session_status") or "").strip()
     label = f"{code} ({status})" if status else code
@@ -78,10 +79,66 @@ def _pick_session_label_from_detail(detail: dict[str, Any] | None, fallback_id: 
             val = str(detail.get(key) or "").strip()
             if val:
                 return f"Soạn đơn {val}" if key == "erp_order_number" else val
-    return f"Phiên {fallback_id[:8]}" if fallback_id else "Phiên soạn"
+    return "Phiên soạn"
 
 
-def _enrich_pick_session(session_data: Any, fallback_id: str = "") -> Any:
+def _format_expiry_date(raw_val: Any) -> str:
+    if not raw_val:
+        return ""
+    s = str(raw_val).strip()
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        yyyy, mm, dd = s[:4], s[5:7], s[8:10]
+        return f"{dd}/{mm}/{yyyy}"
+    return s
+
+
+def _load_lot_and_location_maps(api: ApiClient) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
+    lot_map: dict[str, dict[str, str]] = {}
+    loc_map: dict[str, str] = {}
+    page_size = 100
+    max_pages = 50
+    for endpoint, target in (("/lots", "lot"), ("/locations", "loc")):
+        for page in range(1, max_pages + 1):
+            try:
+                raw = api.get(endpoint, params={"page": page, "page_size": page_size}).get(
+                    "data", []
+                )
+            except ClientApiError:
+                break
+            rows = raw.get("items", []) if isinstance(raw, dict) else raw
+            if not isinstance(rows, list) or not rows:
+                break
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                if target == "lot":
+                    lid = str(row.get("lot_id") or row.get("id") or "").strip()
+                    if not lid:
+                        continue
+                    code = str(row.get("lot_code") or row.get("lot_number") or "").strip()
+                    exp_raw = (
+                        row.get("expiry_date")
+                        or row.get("exp_date")
+                        or row.get("expiration_date")
+                        or ""
+                    )
+                    lot_map[lid] = {"code": code, "expiry": _format_expiry_date(exp_raw)}
+                else:
+                    loc_id = str(row.get("location_id") or row.get("id") or "").strip()
+                    loc_code = str(row.get("location_code") or row.get("code") or "").strip()
+                    if loc_id and loc_code:
+                        loc_map[loc_id] = loc_code
+            if len(rows) < page_size:
+                break
+    return lot_map, loc_map
+
+
+def _enrich_pick_session(
+    session_data: Any,
+    fallback_id: str = "",
+    lot_map: dict[str, dict[str, str]] | None = None,
+    loc_map: dict[str, str] | None = None,
+) -> Any:
     if not isinstance(session_data, dict):
         return session_data
     sid = str(session_data.get("pick_session_id") or fallback_id or "").strip()
@@ -90,6 +147,50 @@ def _enrich_pick_session(session_data: Any, fallback_id: str = "") -> Any:
     enriched["display_label"] = label
     if not str(enriched.get("pick_session_code") or "").strip():
         enriched["pick_session_code"] = label
+
+    l_map = lot_map or {}
+    c_map = loc_map or {}
+    raw_lines = enriched.get("lines")
+    if isinstance(raw_lines, list):
+        new_lines = []
+        for line in raw_lines:
+            if not isinstance(line, dict):
+                new_lines.append(line)
+                continue
+            item = dict(line)
+            loc_code = str(item.get("source_location_code") or "").strip()
+            if not loc_code:
+                loc_id = str(item.get("source_location_id") or "").strip()
+                loc_code = c_map.get(loc_id, "–" if loc_id else "")
+            item["source_location_code"] = loc_code
+
+            lot_id = str(item.get("actual_lot_id") or item.get("suggested_lot_id") or "").strip()
+            lot_info = l_map.get(lot_id, {})
+            lot_code = str(
+                item.get("lot_code")
+                or item.get("lot_number")
+                or lot_info.get("code")
+                or ("–" if lot_id else "")
+            ).strip()
+            exp_text = _format_expiry_date(
+                item.get("expiry_date") or item.get("exp_date") or lot_info.get("expiry") or ""
+            )
+            item["lot_code"] = lot_code
+            item["expiry_display"] = exp_text
+
+            parts = []
+            if loc_code:
+                parts.append(loc_code)
+            if lot_code:
+                parts.append(f"Lô {lot_code}")
+            if exp_text:
+                parts.append(f"HSD {exp_text}")
+            sku_name = str(item.get("sku_name") or "").strip()
+            if sku_name:
+                parts.append(sku_name)
+            item["fefo_summary"] = " · ".join(parts)
+            new_lines.append(item)
+        enriched["lines"] = new_lines
     return enriched
 
 
@@ -144,7 +245,7 @@ def _load_pick_session_pickers(api: ApiClient) -> list[dict[str, str]]:
             label = (
                 f"{full_name} ({username})"
                 if full_name and username
-                else (full_name or username or uid[:8])
+                else (full_name or username or "–")
             )
             seen.add(uid)
             pickers.append({"id": uid, "label": label})
@@ -265,6 +366,9 @@ def outbound_page(
         return _render_403(request, user, menu, "Không có quyền truy cập phân hệ Xuất kho")
     orders, pick_session, api_error = [], None, None
     selected_session_id = (session_id or "").strip()
+    lot_map, loc_map = (
+        _load_lot_and_location_maps(api) if ("SO-1" in perms and selected_session_id) else ({}, {})
+    )
     if "QL-2.1" in perms:
         try:
             q = f"/outbound-orders?status={status}" if status else "/outbound-orders"
@@ -278,6 +382,8 @@ def outbound_page(
             pick_session = _enrich_pick_session(
                 api.get(f"/pick-sessions/{selected_session_id}").get("data"),
                 selected_session_id,
+                lot_map,
+                loc_map,
             )
         except ClientApiError as exc:
             api_error = {"code": exc.code, "message": exc.message}
@@ -324,11 +430,14 @@ def outbound_picking_page(
         return _render_403(request, user, menu, "Chỉ nhân viên soạn hàng mới có quyền truy cập")
     pick_session, api_error = None, None
     selected_session_id = (session_id or "").strip()
+    lot_map, loc_map = _load_lot_and_location_maps(api) if selected_session_id else ({}, {})
     if selected_session_id:
         try:
             pick_session = _enrich_pick_session(
                 api.get(f"/pick-sessions/{selected_session_id}").get("data"),
                 selected_session_id,
+                lot_map,
+                loc_map,
             )
         except ClientApiError as exc:
             api_error = {"code": exc.code, "message": exc.message}
@@ -354,10 +463,7 @@ def outbound_picking_page(
 def _format_packing_order_option(order: dict[str, Any]) -> dict[str, str]:
     order_id = str(order.get("order_id") or order.get("outbound_order_id") or order.get("id") or "")
     order_no = str(
-        order.get("erp_order_number")
-        or order.get("order_number")
-        or order.get("order_code")
-        or order_id[:8]
+        order.get("erp_order_number") or order.get("order_number") or order.get("order_code") or "–"
     )
     customer = str(
         order.get("customer_name")
@@ -374,7 +480,7 @@ def _format_packing_order_option(order: dict[str, Any]) -> dict[str, str]:
 def _format_gi_option(gi: dict[str, Any]) -> dict[str, str]:
     gi_id = str(gi.get("gi_id") or gi.get("goods_issue_id") or gi.get("id") or "").strip()
     gi_no = str(
-        gi.get("gi_number") or gi.get("gi_code") or gi.get("document_number") or gi_id[:8]
+        gi.get("gi_number") or gi.get("gi_code") or gi.get("document_number") or "–"
     ).strip()
     status = str(gi.get("status") or gi.get("gi_status") or "").strip()
     waybill = str(gi.get("tms_waybill_code") or "").strip()
@@ -408,7 +514,7 @@ def _load_gi_options(
                         gid = str(pkg.get("gi_id") or "").strip()
                         if not gid or gid in seen:
                             continue
-                        gi_no = str(pkg.get("gi_number") or gid[:8]).strip()
+                        gi_no = str(pkg.get("gi_number") or "–").strip()
                         seen.add(gid)
                         options.append({"id": gid, "label": gi_no})
         except ClientApiError:
@@ -417,7 +523,7 @@ def _load_gi_options(
     if isinstance(gi_info, dict):
         gid = str(gi_info.get("gi_id") or "").strip()
         if gid:
-            gi_no = str(gi_info.get("gi_number") or gid[:8]).strip()
+            gi_no = str(gi_info.get("gi_number") or "–").strip()
             if gid not in seen:
                 seen.add(gid)
                 options.insert(0, {"id": gid, "label": gi_no})
@@ -425,7 +531,7 @@ def _load_gi_options(
     sel_gid = selected_gi_id.strip()
     if sel_gid and sel_gid not in seen:
         seen.add(sel_gid)
-        options.insert(0, {"id": sel_gid, "label": f"GI {sel_gid[:8]}"})
+        options.insert(0, {"id": sel_gid, "label": "Phiếu GI"})
 
     return options
 
@@ -543,12 +649,51 @@ def outbound_allocate_htmx(
 ) -> Response:
     api = ApiClient(token=get_session_token(request))
     flash_msg, api_error = None, None
+    warning_msg: str | None = None
     try:
-        api.post(
+        alloc_res = api.post(
             f"/outbound-orders/{order_id}/allocate",
             json_data={"strategy": strategy, **_v(version_no)},
-        )
-        flash_msg = "Đã cấp phát tồn kho thành công!"
+        ).get("data", {})
+        if not isinstance(alloc_res, dict):
+            alloc_res = {}
+        has_shortage = bool(alloc_res.get("has_shortage"))
+        order_st = str(alloc_res.get("status") or "").strip().upper()
+        allocs = alloc_res.get("allocations") or []
+        lot_map, loc_map = _load_lot_and_location_maps(api)
+        reserved_parts: list[str] = []
+        if isinstance(allocs, list):
+            for a in allocs:
+                if not isinstance(a, dict):
+                    continue
+                qty_raw = a.get("qty_allocated")
+                qty_a = (
+                    format_qty(qty_raw)
+                    if qty_raw is not None and str(qty_raw).strip() != ""
+                    else ""
+                )
+                loc_id = str(a.get("location_id") or "").strip()
+                lot_id = str(a.get("lot_id") or "").strip()
+                loc_label = str(
+                    a.get("location_code") or loc_map.get(loc_id) or ("–" if loc_id else "")
+                ).strip()
+                lot_label = str(
+                    a.get("lot_code")
+                    or lot_map.get(lot_id, {}).get("code")
+                    or ("–" if lot_id else "")
+                ).strip()
+                piece = f"Giữ {qty_a}" if qty_a else "Đã giữ"
+                if loc_label:
+                    piece += f" tại {loc_label}"
+                if lot_label:
+                    piece += f", lô {lot_label}"
+                reserved_parts.append(piece)
+        if has_shortage or order_st == "ON_HOLD":
+            detail_txt = f" ({'; '.join(reserved_parts)})" if reserved_parts else ""
+            warning_msg = f"Cảnh báo thiếu tồn kho — đơn tạm dừng chờ hàng{detail_txt}."
+        else:
+            detail_txt = f": {'; '.join(reserved_parts)}" if reserved_parts else "!"
+            flash_msg = f"Đã cấp phát tồn kho thành công{detail_txt}"
     except ClientApiError as exc:
         api_error = {"code": exc.code, "message": exc.message}
     ctx = _build_orders_table_context(
@@ -558,6 +703,8 @@ def outbound_allocate_htmx(
         flash_msg=flash_msg,
         api_error=api_error,
     )
+    if warning_msg:
+        ctx["warning_msg"] = warning_msg
     return get_templates(request).TemplateResponse(
         request=request, name="outbound/_orders_table.html", context=ctx
     )
@@ -642,9 +789,12 @@ def outbound_confirm_pick_htmx(
     except ClientApiError as exc:
         api_error = {"code": exc.code, "message": exc.message}
     try:
+        lot_map, loc_map = _load_lot_and_location_maps(api)
         ps = _enrich_pick_session(
             api.get(f"/pick-sessions/{pick_session_id}").get("data"),
             pick_session_id,
+            lot_map,
+            loc_map,
         )
     except ClientApiError:
         pass
@@ -695,9 +845,12 @@ def outbound_exception_pick_htmx(
     except ClientApiError as exc:
         api_error = {"code": exc.code, "message": exc.message}
     try:
+        lot_map, loc_map = _load_lot_and_location_maps(api)
         ps = _enrich_pick_session(
             api.get(f"/pick-sessions/{pick_session_id}").get("data"),
             pick_session_id,
+            lot_map,
+            loc_map,
         )
     except ClientApiError:
         pass
@@ -774,8 +927,21 @@ def outbound_pack_ship_htmx(
                     f"/goods-issues/{selected_gi_id}/confirm",
                     json_data={"driver_signature_data": signer, **_v(version_no)},
                 ).get("data", {})
-                final_status = res.get("order_status") or res.get("status") or ""
-                flash_msg = f"Đã xuất kho {res.get('gi_number', '')} ({final_status})"
+                if not isinstance(res, dict):
+                    res = {}
+                confirmed_gi_id = str(res.get("gi_id") or selected_gi_id).strip()
+                confirmed_gi_no = str(res.get("gi_number") or "–").strip()
+                final_status = str(res.get("order_status") or "SHIPPED").strip() or "SHIPPED"
+                wb_text = str(res.get("tms_waybill_code") or "").strip() or "chờ vận đơn"
+                if confirmed_gi_id:
+                    selected_gi_id = confirmed_gi_id
+                gi_info = {
+                    "gi_id": confirmed_gi_id,
+                    "gi_number": confirmed_gi_no,
+                    "order_status": final_status,
+                    "waybill_text": wb_text,
+                }
+                flash_msg = f"Đã xuất kho {confirmed_gi_no} — {vi_label(final_status)} — {wb_text}"
     except ClientApiError as exc:
         if exc.code == "OUTBOUND_WAYBILL_REQUIRED":
             api_error = {
@@ -790,7 +956,7 @@ def outbound_pack_ship_htmx(
     if gi_info is None and selected_gi_id:
         gi_info = {
             "gi_id": selected_gi_id,
-            "gi_number": selected_gi_id[:8],
+            "gi_number": "–",
             "order_status": "",
             "waybill_text": "chờ vận đơn",
         }
