@@ -105,6 +105,22 @@ VI_LABELS: dict[str, str] = {
     "EXECUTION_FAILED": "Thực thi lỗi",
     "NOT_APPLICABLE": "Không áp dụng",
     "PENDING": "Chờ",
+    "PICKED": "Đã soạn",
+    "DELIVERED": "Đã giao",
+    "SHIPPED": "Đã xuất kho",
+    "PACKED": "Đã đóng gói",
+    "PACKING": "Đang đóng gói",
+    "READY_TO_SHIP": "Sẵn sàng giao",
+    "PICKING": "Đang soạn",
+    "ALLOCATED": "Đã giữ hàng",
+    "ON_HOLD": "Tạm dừng chờ hàng",
+    "NEW": "Mới tạo",
+    "CANCELLED": "Đã hủy",
+    "COMPLETED": "Hoàn tất",
+    "IN_PROGRESS": "Đang thực hiện",
+    "ASSIGNED": "Đã phân công",
+    "OPEN": "Đang mở",
+    "DRAFT": "Nháp",
     # Thao tác trong lịch sử
     "SUBMITTED": "Gửi duyệt",
     "APPROVE": "Phê duyệt",
@@ -116,13 +132,32 @@ VI_LABELS: dict[str, str] = {
     "SUPERSEDED_BY_RECOUNT": "Thay bằng lần đếm lại",
     "AUTO_ESCALATE_SLA": "Tự chuyển cấp (quá SLA)",
     "AUTO_APPROVED_Z": "Tự duyệt (trong dung sai)",
-    # Nhiệm vụ kho
-    "PUTAWAY": "Cất hàng",
-    "RECEIVING": "Nhận hàng",
-    "PICKING": "Soạn hàng",
-    "PACKING": "Đóng gói",
-    "SHIPPING": "Xuất kho",
-    "CYCLE_COUNT": "Kiểm kê",
+    # Trạng thái GRN & PO
+    "COUNTING": "Đang kiểm đếm",
+    "DISCREPANCY": "Có chênh lệch",
+    "RECOUNTING": "Đang đếm lại",
+    "CLOSED": "Đã đóng",
+    "SYNCED_ERP": "Đã đồng bộ ERP",
+    "RECEIVING": "Đang nhận hàng",
+    "PARTIAL_RECEIVED": "Nhận một phần",
+    "FULLY_RECEIVED": "Đã nhận đủ",
+    # Nhãn theo ngữ cảnh (context:code)
+    "PO:PENDING": "Chờ nhận hàng",
+    "PICK:IN_PROGRESS": "Đang soạn",
+    "PICK:PENDING": "Chờ soạn",
+    "PO:CLOSED": "Đã đóng",
+    "GRN:CLOSED": "Đã hoàn tất",
+    "CC:CLOSED": "Đã đóng",
+    "CC:OPEN": "Đang mở",
+    "CC:PENDING": "Chờ đếm",
+    # Loại nhiệm vụ kho (ngữ cảnh TASK)
+    "TASK:PUTAWAY": "Cất hàng",
+    "TASK:RECEIVING": "Nhận hàng",
+    "TASK:PICKING": "Soạn hàng",
+    "TASK:PACKING": "Đóng gói",
+    "TASK:SHIPPING": "Xuất kho",
+    "TASK:CYCLE_COUNT": "Kiểm kê",
+    # Khâu, chứng từ & độ ưu tiên nhiệm vụ
     "NHAN_HANG": "Khâu nhận hàng",
     "CAT_HANG": "Khâu cất hàng",
     "SOAN_HANG": "Khâu soạn hàng",
@@ -137,18 +172,23 @@ VI_LABELS: dict[str, str] = {
     "HIGH": "Cao",
     "NORMAL": "Thường",
     "UNASSIGNED": "Chưa giao",
-    "ASSIGNED": "Đã giao",
-    "IN_PROGRESS": "Đang thực hiện",
-    "COMPLETED": "Hoàn tất",
-    "CANCELLED": "Đã hủy",
+    # Trạng thái kiểm kê (Cycle Count)
+    "PENDING_APPROVAL": "Chờ phê duyệt",
+    "RECOUNT_REQUIRED": "Yêu cầu đếm lại",
+    "ADJUSTED": "Đã điều chỉnh tồn",
 }
 
 
-def vi_label(value: Any) -> str:
-    """Nhãn tiếng Việt cho mã; mã chưa có nhãn thì giữ nguyên."""
+def vi_label(value: Any, context: str | None = None) -> str:
+    """Nhãn tiếng Việt cho mã; ưu tiên context:code rồi mới tra mã chung."""
     if value is None:
         return ""
-    return VI_LABELS.get(str(value), str(value))
+    code = str(value)
+    if context:
+        scoped = VI_LABELS.get(f"{context}:{code}")
+        if scoped is not None:
+            return scoped
+    return VI_LABELS.get(code, code)
 
 
 def register_filters(templates: Jinja2Templates) -> None:

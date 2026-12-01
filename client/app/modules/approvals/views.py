@@ -153,7 +153,20 @@ def approvals_list_panel_htmx(
     """HTMX: tải lại danh sách hồ sơ phê duyệt bên trái sau khi quyết định."""
     perms = _extract_perms(user)
     if not _has_approval_access(perms):
-        return _render_403(request, user, build_user_menu(user))
+        return get_templates(request).TemplateResponse(
+            request=request,
+            name="approvals/_list_panel.html",
+            context={
+                "request": request,
+                "user": user,
+                "items": [],
+                "meta": None,
+                "api_error": {
+                    "code": "FORBIDDEN",
+                    "message": "Bạn không có quyền truy cập danh sách phê duyệt.",
+                },
+            },
+        )
     api = ApiClient(token=get_session_token(request))
     expired_bool: bool | None = True if expired == "true" else None
     try:
@@ -165,7 +178,8 @@ def approvals_list_panel_htmx(
             expired=expired_bool,
         )
     except ClientApiError as exc:
-        return _render_403(request, user, build_user_menu(user), exc.message, exc.code)
+        items, meta = [], None
+        api_error = {"code": exc.code, "message": exc.message}
     return get_templates(request).TemplateResponse(
         request=request,
         name="approvals/_list_panel.html",

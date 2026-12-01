@@ -30,7 +30,7 @@
           <tr class="hover:bg-slate-50 align-top">
             <td class="px-3 py-3 space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-bold text-slate-800">{{ t.task_type|vi_label }} <span class="text-slate-400 font-normal">(v{{ t.version_no }})</span></span>
+                <span class="font-bold text-slate-800">{{ t.task_type|vi_label('TASK') }} <span class="text-slate-400 font-normal">(v{{ t.version_no }})</span></span>
                 {% if t.open_url %}
                 <a href="{{ t.open_url }}" class="inline-flex items-center gap-1 rounded bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-sky-700">
                   Mở ↗

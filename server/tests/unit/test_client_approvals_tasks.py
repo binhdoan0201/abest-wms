@@ -111,8 +111,6 @@ def test_approvals_htmx_panel_and_decisions(
         ],
     }
 
-    from client.app.core.api_client import ClientApiError
-
     orig_get = ApiClient.get
 
     def fake_get(
@@ -256,7 +254,6 @@ def test_tasks_access_and_supervisor_dispatch_htmx(
     worker_id = str(uuid.uuid4())
     ref_id = str(uuid.uuid4())
     posted: list[tuple[str, dict[str, object] | None]] = []
-    from client.app.core.api_client import ClientApiError
 
     orig_get = ApiClient.get
 
@@ -416,7 +413,6 @@ def test_resolve_task_open_url_and_worker_no_uuid(
 
     nv_cookie = _login(web, "nv_cat")
     worker_uuid = "c0000000-0000-0000-0000-000000000004"
-    from client.app.core.api_client import ClientApiError
 
     orig_get = ApiClient.get
 
@@ -456,7 +452,6 @@ def test_approvals_filter_labels_and_list_panel_reload(
 ) -> None:
     thukho_cookie = _login(web, "thukho")
     approval_id = str(uuid.uuid4())
-    from client.app.core.api_client import ClientApiError
 
     orig_get = ApiClient.get
 
@@ -536,7 +531,12 @@ def test_approvals_tier_validation_and_list_panel_errors(
         headers={"HX-Request": "true"},
         cookies={"abest_session": nv_nhan_cookie},
     )
-    assert forbidden_panel.status_code == 403
+    assert forbidden_panel.status_code == 200
+    assert (
+        "Không có hồ sơ phê duyệt" in forbidden_panel.text
+        or "FORBIDDEN" in forbidden_panel.text
+        or "quyền" in forbidden_panel.text
+    )
 
     # 3. /approvals/list-panel hiển thị khung lỗi khi API trả lỗi
     def fake_get_err(
@@ -561,6 +561,7 @@ def test_approvals_tier_validation_and_list_panel_errors(
     # 4. Server list_approvals_queue ném BusinessError 422 VALIDATION_ERROR khi tier sai enum
     import uuid
     from unittest.mock import MagicMock
+
     from server.app.core.exceptions import BusinessError
     from server.app.core.rbac import UserContext
     from server.app.modules.approvals.services import list_approvals_queue
