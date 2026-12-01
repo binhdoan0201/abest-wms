@@ -193,7 +193,8 @@ def test_three_step_packing_gi_and_waybill_error(
         data={"action": "confirm_gi", "gi_id": "gi-1", "driver_signature_data": "Nguyen Van A"},
         cookies=cookies,
     )
-    assert r3_ok.status_code == 200 and "SHIPPED" in r3_ok.text
+    assert r3_ok.status_code == 200
+    assert "SHIPPED" not in r3_ok.text
     cfm_payload = [(p, d) for p, d in calls if p == "/goods-issues/gi-1/confirm"][-1][1]
     assert cfm_payload is not None and cfm_payload["driver_signature_data"] == "Nguyen Van A"
 
@@ -305,6 +306,7 @@ def test_picking_route_loads_sessions_from_user_tasks(
     monkeypatch.setattr(ApiClient, "get", fake_get)
     resp = web.get("/outbound/picking?session_id=ps-12345678", cookies=cookies)
     assert resp.status_code == 200
+    assert "SHIPPED" not in resp.text
     assert 'value="ps-12345678"' in resp.text
     assert "Soạn đơn SO-2026-001" in resp.text
     assert "ps-done-999" not in resp.text

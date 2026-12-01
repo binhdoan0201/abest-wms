@@ -48,7 +48,7 @@
     <form hx-post="/outbound/pack-and-ship" hx-target="#outbound-pack-container" hx-swap="innerHTML" class="rounded-lg border border-slate-200 p-3 space-y-2">
       <input type="hidden" name="action" value="confirm_gi" />
       <input type="hidden" name="order_id" value="{{ selected_order_id or '' }}" class="pack-step-order-input" />
-      <div class="font-medium text-sm text-slate-700">3. Xác nhận giao hàng (SHIPPED)</div>
+      <div class="font-medium text-sm text-slate-700">3. Xác nhận giao hàng</div>
       {% set active_gi = selected_gi_id or (gi_info.gi_id if gi_info else '') %}
       <select id="pack-gi-select" name="gi_id" aria-label="Phiếu xuất kho GI" required class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
         <option value="">-- Chọn phiếu GI --</option>

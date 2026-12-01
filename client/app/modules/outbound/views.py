@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 
 from client.app.core.api_client import ApiClient, ClientApiError
 from client.app.core.auth_guard import build_user_menu, get_current_user
-from client.app.core.formatting import format_qty
+from client.app.core.formatting import format_qty, vi_label
 from client.app.core.session import get_session_token
 
 router = APIRouter(tags=["Outbound Views"])
@@ -941,7 +941,7 @@ def outbound_pack_ship_htmx(
                     "order_status": final_status,
                     "waybill_text": wb_text,
                 }
-                flash_msg = f"Đã xuất kho {confirmed_gi_no} — {final_status} — {wb_text}"
+                flash_msg = f"Đã xuất kho {confirmed_gi_no} — {vi_label(final_status)} — {wb_text}"
     except ClientApiError as exc:
         if exc.code == "OUTBOUND_WAYBILL_REQUIRED":
             api_error = {
