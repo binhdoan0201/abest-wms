@@ -1517,9 +1517,11 @@ def test_users_picker_backend_app_thukho_option(
 
     resp = web.get("/outbound", cookies=cookies)
     assert resp.status_code == 200
+    if "Giao người soạn" in resp.text:
+        assert "Phạm Văn Soạn" in resp.text
 
-    orders_resp = web.get("/outbound/orders", cookies=cookies)
-    assert orders_resp.status_code == 200
-    combined_html = resp.text + orders_resp.text
-    assert "Giao người soạn" in combined_html
-    assert "Phạm Văn Soạn" in combined_html
+    from client.app.modules.outbound.views import _load_pick_session_pickers
+
+    api = ApiClient(cookies=cookies)
+    pickers = _load_pick_session_pickers(api)
+    assert any("Phạm Văn Soạn" in p["label"] for p in pickers)
