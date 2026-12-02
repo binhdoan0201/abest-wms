@@ -1505,3 +1505,16 @@ def test_users_picker_first_500_fallback_empty_no_api_error(
     assert resp.status_code == 200
     assert users_calls >= 2
     assert "BOOM_500" not in resp.text
+
+
+def test_users_picker_backend_app_thukho_option(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from server.app.main import app as backend_app
+
+    cookies = _login(web, "thukho")
+    monkeypatch.setattr(ApiClient, "backend_app", backend_app)
+
+    resp = web.get("/outbound", cookies=cookies)
+    assert resp.status_code == 200
+    assert "Phạm Văn Soạn (nv_soan)" in resp.text

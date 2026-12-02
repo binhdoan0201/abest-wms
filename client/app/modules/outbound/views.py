@@ -259,15 +259,19 @@ def _load_pick_session_pickers(
     for row in users_raw:
         if not isinstance(row, dict):
             continue
+        if row.get("is_active") is False or row.get("can_receive_tasks") is False:
+            continue
         uid = str(row.get("user_id") or row.get("id") or row.get("sub") or "").strip()
         if not uid or uid in seen_ids:
             continue
         full_name = str(row.get("full_name") or row.get("name") or "").strip()
         username = str(row.get("username") or "").strip()
-        role_code = str(row.get("role_code") or row.get("role") or "").strip().lower()
-        if role_code and role_code not in {"nv_soan", "picker", "staff", "warehouse_staff"}:
+        role_code = (
+            str(row.get("role_code") or row.get("role") or "").strip().lower().replace("_", "-")
+        )
+        if role_code and role_code != "nv-soan":
             continue
-        label = full_name or username or uid
+        label = full_name or username or "–"
         if username and full_name and username != full_name:
             label = f"{full_name} ({username})"
         seen_ids.add(uid)
