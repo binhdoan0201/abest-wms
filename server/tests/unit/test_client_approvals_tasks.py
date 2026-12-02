@@ -6,7 +6,7 @@ from collections.abc import Generator
 import pytest
 from fastapi.testclient import TestClient
 
-from client.app.core.api_client import ApiClient
+from client.app.core.api_client import ApiClient, ClientApiError
 from client.app.main import app as client_app
 from server.app.main import app as backend_app
 
@@ -580,3 +580,56 @@ def test_approvals_tier_validation_and_list_panel_errors(
         list_approvals_queue(MagicMock(), ctx, tier="D1")
     assert exc_info.value.http_status == 422
     assert exc_info.value.code == "VALIDATION_ERROR"
+
+
+def test_tasks_workers_and_approval_decide_reload_api_errors(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    thukho_cookie = _login(web, "thukho")
+    approval_id = str(uuid.uuid4())
+    orig_get = ApiClient.get
+
+    def fake_get_500(
+        self: ApiClient, path: str, params: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        if path.startswith("/auth"):
+            return orig_get(self, path, params=params)
+        if path == "/tasks":
+            return {"data": []}
+        if path == "/users":
+            raise ClientApiError(
+                http_status=500,
+                code="INTERNAL_ERROR",
+                message="Lỗi máy chủ khi tải danh sách nhân viên.",
+            )
+        if path == f"/approvals/{approval_id}":
+            raise ClientApiError(
+                http_status=500,
+                code="INTERNAL_ERROR",
+                message="Lỗi máy chủ khi tải lại chi tiết hồ sơ.",
+            )
+        return {"data": []}
+
+    def fake_post_ok(
+        self: ApiClient, path: str, json_data: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        return {"data": {"approval_id": approval_id}}
+
+    monkeypatch.setattr(ApiClient, "get", fake_get_500)
+    monkeypatch.setattr(ApiClient, "post", fake_post_ok)
+
+    tasks_resp = web.get("/tasks", cookies={"abest_session": thukho_cookie})
+    assert tasks_resp.status_code == 200
+    assert "INTERNAL_ERROR" in tasks_resp.text
+    assert "Lỗi máy chủ khi tải danh sách nhân viên." in tasks_resp.text
+
+    decide_resp = web.post(
+        f"/approvals/{approval_id}/decide",
+        data={"action": "approve", "version_no": "1", "reason_or_note": "OK"},
+        headers={"HX-Request": "true", **ORIGIN},
+        cookies={"abest_session": thukho_cookie},
+    )
+    assert decide_resp.status_code == 200
+    assert decide_resp.headers.get("HX-Trigger") == "approvalsUpdated"
+    assert "INTERNAL_ERROR" in decide_resp.text
+    assert "Lỗi máy chủ khi tải lại chi tiết hồ sơ." in decide_resp.text
