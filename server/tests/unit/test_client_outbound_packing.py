@@ -175,7 +175,7 @@ def test_three_step_packing_gi_and_waybill_error(
         r2.status_code == 200
         and "GI-001" in r2.text
         and "chờ vận đơn" in r2.text
-        and "WAITING_WAYBILL" in r2.text
+        and "Chờ vận đơn" in r2.text
     )
     assert 'name="gi_id"' in r2.text and ('value="gi-1"' in r2.text and "selected" in r2.text)
     gi_payload = [(p, d) for p, d in calls if p == "/goods-issues"][0][1]
@@ -354,6 +354,7 @@ def test_pack_and_ship_route_confirm_gi_waybill_error_keeps_selected_gi(
     )
     assert resp.status_code == 200
     assert "OUTBOUND_WAYBILL_REQUIRED" in resp.text
+    assert "Chờ vận đơn" in resp.text
     assert '<option value="gi-1" selected>' in resp.text
 
 
@@ -1541,3 +1542,221 @@ def test_users_picker_backend_app_thukho_option(
     api = ApiClient(token=token)
     pickers = _load_pick_session_pickers(api)
     assert any("Phạm Văn Soạn" in p["label"] for p in pickers)
+
+
+def test_confirm_gi_skips_shipped_order_lookup_for_dg1(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sau khi confirm_gi thanh cong (don sang SHIPPED), khong goi lai GET /outbound-orders/{id}."""
+    cookies = _login(web, "nv_dongoi")
+    order_detail_calls: list[str] = []
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {"username": "nv_dongoi", "role_code": "nv_dongoi", "permissions": ["DG-1"]}
+            }
+        if path in ("/box-types", "/vehicles"):
+            return {"data": []}
+        if path == "/outbound-orders" or path.startswith("/outbound-orders?"):
+            return {"data": []}
+        if path == "/outbound-orders/ord-shipped-1":
+            order_detail_calls.append(path)
+            raise ClientApiError(
+                code="NOT_FOUND",
+                message="Không tìm thấy đơn xuất kho",
+                http_status=404,
+            )
+        return {"data": []}
+
+    def fake_post(
+        self: ApiClient,
+        path: str,
+        json_data: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        assert path == "/goods-issues/gi-1/confirm"
+        return {
+            "data": {
+                "gi_id": "gi-1",
+                "gi_number": "GI-2026-009",
+                "order_status": "SHIPPED",
+                "tms_waybill_code": "WB-999",
+            }
+        }
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    monkeypatch.setattr(ApiClient, "post", fake_post)
+
+    resp = web.post(
+        "/outbound/pack-and-ship",
+        data={
+            "action": "confirm_gi",
+            "order_id": "ord-shipped-1",
+            "gi_id": "gi-1",
+            "driver_signature_data": "sig-ok",
+        },
+        headers={**ORIGIN, "HX-Request": "true"},
+        cookies=cookies,
+    )
+    assert resp.status_code == 200
+    assert order_detail_calls == []
+    assert "NOT_FOUND" not in resp.text
+    assert "Không tìm thấy đơn xuất kho" not in resp.text
+    assert "GI-2026-009" in resp.text
+
+
+def test_packing_page_loads_waiting_waybill_orders_and_preserves_gi_on_409(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Trang Dong goi tai duoc don WAITING_WAYBILL va giu nguyen so GI khi gap loi 409."""
+    from client.app.core.formatting import vi_label
+
+    assert vi_label("WAITING_WAYBILL") == "Chờ vận đơn"
+
+    cookies_dg = _login(web, "nv_dongoi")
+
+    def fake_get_dg(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {"username": "nv_dongoi", "role_code": "nv_dongoi", "permissions": ["DG-1"]}
+            }
+        if path in ("/box-types", "/vehicles"):
+            return {"data": []}
+        if path == "/outbound-orders" and (params or {}).get("status") == "WAITING_WAYBILL":
+            return {
+                "data": [
+                    {
+                        "order_id": "ord-wb-1",
+                        "erp_order_number": "SO-2026-WB1",
+                        "customer_name": "Khach Cho Van Don",
+                        "status": "WAITING_WAYBILL",
+                    }
+                ]
+            }
+        if path == "/outbound-orders/ord-wb-1":
+            return {
+                "data": {
+                    "order_id": "ord-wb-1",
+                    "status": "WAITING_WAYBILL",
+                    "packages": [{"gi_id": "gi-wb-1", "gi_number": "GI-2026-WB1"}],
+                }
+            }
+        return {"data": []}
+
+    def fake_post(
+        self: ApiClient,
+        path: str,
+        json_data: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        raise ClientApiError(
+            code="INVALID_STATE",
+            message="Phieu GI dang cho van don, khong the xac nhan",
+            http_status=409,
+        )
+
+    monkeypatch.setattr(ApiClient, "get", fake_get_dg)
+    monkeypatch.setattr(ApiClient, "post", fake_post)
+
+    page_resp = web.get("/outbound/packing", cookies=cookies_dg)
+    assert page_resp.status_code == 200
+    assert (
+        "Đóng gói &amp; Xuất hàng GI - ABEST WMS" in page_resp.text
+        or "Đóng gói & Xuất hàng GI - ABEST WMS" in page_resp.text
+    )
+    assert "SO-2026-WB1" in page_resp.text
+
+    err_resp = web.post(
+        "/outbound/pack-and-ship",
+        data={
+            "action": "confirm_gi",
+            "order_id": "ord-wb-1",
+            "gi_id": "gi-wb-1",
+            "driver_signature_data": "sig-ok",
+        },
+        headers={**ORIGIN, "HX-Request": "true"},
+        cookies=cookies_dg,
+    )
+    assert err_resp.status_code == 200
+    assert "GI-2026-WB1" in err_resp.text
+    assert "Phiếu GI: –" not in err_resp.text
+
+    monkeypatch.undo()
+    cookies_soan = _login(web, "nv_soan")
+    pick_resp = web.get("/outbound/picking", cookies=cookies_soan)
+    assert pick_resp.status_code == 200
+    assert "Soạn hàng - ABEST WMS" in pick_resp.text
+
+
+def test_confirm_gi_shows_lookup_error_when_orders_list_fails(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sau confirm_gi, loi 500 khi tai danh sach don van hien thi."""
+    cookies = _login(web, "nv_dongoi")
+    order_detail_calls: list[str] = []
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {"username": "nv_dongoi", "role_code": "nv_dongoi", "permissions": ["DG-1"]}
+            }
+        if path in ("/box-types", "/vehicles"):
+            return {"data": []}
+        if path == "/outbound-orders" or path.startswith("/outbound-orders?"):
+            raise ClientApiError(
+                code="INTERNAL_ERROR",
+                message="Lỗi máy chủ khi tải danh sách đơn",
+                http_status=500,
+            )
+        if path == "/outbound-orders/ord-shipped-2":
+            order_detail_calls.append(path)
+            raise ClientApiError(
+                code="NOT_FOUND",
+                message="Không tìm thấy đơn xuất kho",
+                http_status=404,
+            )
+        return {"data": []}
+
+    def fake_post(
+        self: ApiClient,
+        path: str,
+        json_data: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        assert path == "/goods-issues/gi-2/confirm"
+        return {
+            "data": {
+                "gi_id": "gi-2",
+                "gi_number": "GI-2026-010",
+                "order_status": "SHIPPED",
+                "tms_waybill_code": "WB-100",
+            }
+        }
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    monkeypatch.setattr(ApiClient, "post", fake_post)
+
+    resp = web.post(
+        "/outbound/pack-and-ship",
+        data={
+            "action": "confirm_gi",
+            "order_id": "ord-shipped-2",
+            "gi_id": "gi-2",
+            "driver_signature_data": "sig-ok",
+        },
+        headers={**ORIGIN, "HX-Request": "true"},
+        cookies=cookies,
+    )
+    assert resp.status_code == 200
+    assert order_detail_calls == []
+    assert "GI-2026-010" in resp.text
+    assert "INTERNAL_ERROR" in resp.text
+    assert "Lỗi máy chủ khi tải danh sách đơn" in resp.text
+    assert "NOT_FOUND" not in resp.text
