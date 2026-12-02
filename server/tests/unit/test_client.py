@@ -50,7 +50,7 @@ def test_client_login_success_and_failure(test_client: TestClient) -> None:
         follow_redirects=False,
     )
     assert resp_success.status_code == 303
-    assert resp_success.headers.get("location") == "/inventory"
+    assert resp_success.headers.get("location") == "/approvals"
     cookie_header = resp_success.headers.get("set-cookie", "")
     assert "abest_session=" in cookie_header
     assert "HttpOnly" in cookie_header

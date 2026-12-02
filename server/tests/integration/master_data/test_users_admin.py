@@ -237,3 +237,25 @@ def test_list_roles_for_admin() -> None:
     assert resp.status_code == 200
     codes = [r["role_code"] for r in resp.json()["data"]]
     assert len(codes) == 9 and "nv-soan" in codes and "admin" in codes
+
+
+def test_locking_account_blocks_existing_token_immediately(new_username: str) -> None:
+    """Khóa, ngừng dùng có hiệu lực ngay với token đã cấp; đổi vai trò đổi quyền ngay."""
+    admin = _hdr("admin")
+    user = _create(admin, new_username, role_code="thukho")
+    uid = user["user_id"]
+    staff = {"Authorization": f"Bearer {_token(new_username, TEMP)}"}
+    assert client.get("/api/v1/auth/me", headers=staff).status_code == 200
+    assert client.get("/api/v1/approvals", headers=staff).status_code == 200
+
+    client.patch(f"/api/v1/users/{uid}", headers=admin, json={"role_code": "nv-cat"})
+    assert (
+        client.get("/api/v1/approvals", headers=staff).status_code == 403
+    ), "quyền theo vai trò mới"
+
+    client.patch(f"/api/v1/users/{uid}", headers=admin, json={"status": "LOCKED"})
+    locked = client.get("/api/v1/auth/me", headers=staff)
+    assert locked.status_code == 401 and locked.json()["error"]["code"] == "AUTH_ACCOUNT_LOCKED"
+
+    client.patch(f"/api/v1/users/{uid}", headers=admin, json={"status": "ACTIVE"})
+    assert client.get("/api/v1/auth/me", headers=staff).status_code == 200

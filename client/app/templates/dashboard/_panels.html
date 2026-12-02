@@ -114,7 +114,7 @@
         {% if inv %}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {{ card("SKU đang có tồn", inv.skus_in_stock, hint=inv.pallets_in_stock ~ " pallet") }}
-            {{ card("Tồn khả dụng", inv.quantities.available|qty, hint="Hư hỏng " ~ inv.quantities.damaged|qty) }}
+            {{ card("Tồn khả dụng", inv.quantities.available|qty, hint="Hết hạn " ~ (inv.quantities.expired or 0)|qty ~ " · Hư hỏng " ~ inv.quantities.damaged|qty) }}
             {{ card("Lấp đầy vị trí", pct(inv.locations.occupancy_rate), hint=inv.locations.occupied ~ "/" ~ inv.locations.total ~ " vị trí, khóa " ~ inv.locations.locked) }}
             {{ card("Lô hết hạn / sắp hết", inv.expired_lots ~ " / " ~ inv.near_expiry_lots, "red" if inv.expired_lots else ("amber" if inv.near_expiry_lots else "slate"), hint="Trong " ~ inv.near_expiry_days ~ " ngày tới") }}
         </div>
