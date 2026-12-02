@@ -111,6 +111,7 @@ VI_LABELS: dict[str, str] = {
     "PACKED": "Đã đóng gói",
     "PACKING": "Đang đóng gói",
     "READY_TO_SHIP": "Sẵn sàng giao",
+    "WAITING_WAYBILL": "Chờ vận đơn",
     "PICKING": "Đang soạn",
     "ALLOCATED": "Đã giữ hàng",
     "ON_HOLD": "Tạm dừng chờ hàng",
