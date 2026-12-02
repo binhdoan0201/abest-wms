@@ -50,7 +50,6 @@ def get_current_user(
 
     sub = payload.get("sub")
     role_code = payload.get("role_code")
-    warehouse_id_str = payload.get("warehouse_id")
     username = payload.get("username", "")
 
     if not sub or not role_code:
@@ -60,8 +59,38 @@ def get_current_user(
             http_status=401,
         )
 
-    user_id = uuid.UUID(str(sub))
-    warehouse_id = uuid.UUID(str(warehouse_id_str)) if warehouse_id_str else None
+    try:
+        user_id = uuid.UUID(str(sub))
+    except ValueError:
+        raise BusinessError(
+            code="AUTH_INVALID_TOKEN",
+            message="Token chứa mã người dùng không hợp lệ",
+            http_status=401,
+        ) from None
+
+    # Đọc lại trạng thái, vai trò, kho từ CSDL: khóa, ngừng dùng hay đổi vai trò có hiệu lực
+    # ngay với token đã cấp, không phải chờ token hết hạn (tối đa 8 giờ).
+    account = db.execute(
+        text(
+            """
+            SELECT u.status::text AS status, r.role_code, u.primary_warehouse_id
+            FROM users u
+            JOIN roles r ON r.role_id = u.primary_role_id
+            WHERE u.user_id = :uid;
+            """
+        ),
+        {"uid": user_id},
+    ).first()
+    if account is None or account.status != "ACTIVE":
+        raise BusinessError(
+            code="AUTH_ACCOUNT_LOCKED",
+            message="Tài khoản đã bị khóa hoặc ngừng hoạt động, vui lòng đăng nhập lại",
+            http_status=401,
+        )
+    role_code = str(account.role_code)
+    warehouse_id = account.primary_warehouse_id
+    if warehouse_id is not None and not isinstance(warehouse_id, uuid.UUID):
+        warehouse_id = uuid.UUID(str(warehouse_id))
 
     # Tải danh sách quyền tương ứng với vai trò của người dùng từ CSDL
     stmt = text(

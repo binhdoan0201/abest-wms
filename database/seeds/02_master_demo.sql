@@ -139,16 +139,16 @@ ON CONFLICT (box_code) DO NOTHING;
 
 -- 7. Ba Khách hàng (Customers)
 INSERT INTO customers (customer_id, erp_customer_code, customer_name, shipping_address, phone, is_active) VALUES
-    ('a5000000-0000-0000-0000-000000000001', 'CUST-001', 'Siêu thị VinMart Central', 'Tầng B1, TTTM Vincom Đồng Khởi, Q.1, TP. HCM', '02838221234', TRUE),
-    ('a5000000-0000-0000-0000-000000000002', 'CUST-002', 'Chuỗi Cửa Hàng Bách Hóa Xanh Khu Tây', '128 Trần Não, P. An Khánh, TP. Thủ Đức, TP. HCM', '02839115678', TRUE),
-    ('a5000000-0000-0000-0000-000000000003', 'CUST-003', 'Đại lý phân phối MegaMarket Bình Phú', 'Khu dân cư Bình Phú, P.11, Q.6, TP. HCM', '02837559999', TRUE)
+    ('a5000000-0000-0000-0000-000000000001', 'CUST-001', 'Siêu thị An Phú Mart (demo)', '12 Đường Số 1, P. Bến Nghé, Q.1, TP. HCM', '02800000001', TRUE),
+    ('a5000000-0000-0000-0000-000000000002', 'CUST-002', 'Chuỗi cửa hàng Tiện Lợi Xanh (demo)', '34 Đường Số 2, P. An Khánh, TP. Thủ Đức, TP. HCM', '02800000002', TRUE),
+    ('a5000000-0000-0000-0000-000000000003', 'CUST-003', 'Đại lý phân phối Bình Phú (demo)', '56 Đường Số 3, P.11, Q.6, TP. HCM', '02800000003', TRUE)
 ON CONFLICT (erp_customer_code) DO NOTHING;
 
 -- 8. Ba Nhà cung cấp (Suppliers)
 INSERT INTO suppliers (supplier_id, erp_supplier_code, supplier_name, contact_person, phone, email, is_active) VALUES
-    ('a6000000-0000-0000-0000-000000000001', 'SUPP-001', 'Công ty Cổ phần Sữa Vinamilk', 'Nguyễn Văn Hùng', '02854155555', 'vinamilk-b2b@vinamilk.vn', TRUE),
-    ('a6000000-0000-0000-0000-000000000002', 'SUPP-002', 'Tập đoàn Điện gia dụng Sunhouse', 'Trần Thị Mai', '02437366666', 'sales-wms@sunhouse.com.vn', TRUE),
-    ('a6000000-0000-0000-0000-000000000003', 'SUPP-003', 'Công ty TNHH Quốc tế Unilever Việt Nam', 'Lê Quốc Bảo', '02854135678', 'order-support@unilever.com', TRUE)
+    ('a6000000-0000-0000-0000-000000000001', 'SUPP-001', 'Công ty CP Sữa Đồng Xanh (demo)', 'Nguyễn Văn Hùng', '02800000101', 'ban-hang@suadongxanh.example', TRUE),
+    ('a6000000-0000-0000-0000-000000000002', 'SUPP-002', 'Công ty Gia dụng Mặt Trời Việt (demo)', 'Trần Thị Mai', '02800000102', 'ban-hang@giadungmattroi.example', TRUE),
+    ('a6000000-0000-0000-0000-000000000003', 'SUPP-003', 'Công ty TNHH Hàng tiêu dùng Phương Nam (demo)', 'Lê Quốc Bảo', '02800000103', 'dat-hang@phuongnam.example', TRUE)
 ON CONFLICT (erp_supplier_code) DO NOTHING;
 
 -- 9. Lý do nghiệp vụ / Ngoại lệ (Reason Codes)

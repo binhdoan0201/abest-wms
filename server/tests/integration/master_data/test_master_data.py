@@ -414,8 +414,15 @@ def test_update_config_threshold_rule_and_permissions(
     assert client.patch(url, headers=worker, json={"picking_rule": "FEFO"}).status_code == 403
 
 
-def test_users_write_and_roles_not_implemented_yet(admin: dict[str, str]) -> None:
-    for method, path in (("get", "/api/v1/roles"), ("post", "/api/v1/users")):
+def test_role_writes_not_implemented_yet(admin: dict[str, str]) -> None:
+    """Người dùng đã có API ghi (test_users_admin.py); sửa vai trò, phân quyền làm sau."""
+    role_id = uuid.uuid4()
+    for method, path in (
+        ("get", f"/api/v1/roles/{role_id}"),
+        ("post", "/api/v1/roles"),
+        ("patch", f"/api/v1/roles/{role_id}"),
+        ("post", f"/api/v1/roles/{role_id}/deactivate"),
+    ):
         resp = getattr(client, method)(path, headers=admin)
         assert resp.status_code == 501, path
         assert _error(resp) == "NOT_IMPLEMENTED"
@@ -425,7 +432,7 @@ def test_users_write_and_roles_not_implemented_yet(admin: dict[str, str]) -> Non
 
 
 def test_list_users_admin_sees_all_fields(admin: dict[str, str]) -> None:
-    resp = client.get("/api/v1/users", headers=admin)
+    resp = client.get("/api/v1/users?page_size=100", headers=admin)
     assert resp.status_code == 200
     body = resp.json()
     users = {u["username"]: u for u in body["data"]}

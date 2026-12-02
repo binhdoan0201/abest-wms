@@ -4,10 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>{% block title %}ABEST WMS{% endblock %}</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- HTMX CDN -->
-    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <!-- Tailwind, htmx phục vụ từ máy (client/app/static/vendor): demo chạy được khi mất mạng -->
+    <script src="/static/vendor/tailwindcss-3.4.16.js"></script>
+    <script src="/static/vendor/htmx-2.0.4.min.js"></script>
+    <script>
+        // body có hx-boost: mọi form, liên kết do htmx gửi. htmx mặc định bỏ phản hồi 4xx/5xx,
+        // nên đăng nhập sai (401) hay form báo lỗi (400) đứng yên, không hiện thông báo.
+        // Với request boost, vẫn hiển thị trang lỗi server trả về.
+        document.addEventListener("htmx:beforeSwap", function (evt) {
+            var boosted = evt.detail.boosted || (evt.detail.requestConfig && evt.detail.requestConfig.boosted);
+            if (boosted && evt.detail.xhr.status >= 400) {
+                evt.detail.shouldSwap = true;
+                evt.detail.isError = false;
+            }
+        });
+    </script>
     <style>
         /* Mobile-first touch enhancements */
         button, a, input, select {
@@ -38,6 +49,7 @@
                         <span class="bg-indigo-600 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider">{{ user.role_code }}</span>
                     </div>
 
+                    <a href="/change-password" class="hidden sm:inline text-xs text-indigo-100 hover:text-white hover:underline">Đổi mật khẩu</a>
                     <form action="/logout" method="POST" class="inline m-0">
                         <button type="submit" class="bg-indigo-800 hover:bg-rose-700 text-white font-medium px-3 py-1.5 rounded-lg border border-indigo-600/50 transition duration-150 flex items-center gap-1 text-xs sm:text-sm">
                             <span>Thoát</span>

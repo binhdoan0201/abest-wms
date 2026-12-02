@@ -6,7 +6,7 @@ from collections.abc import Generator
 import pytest
 from fastapi.testclient import TestClient
 
-from client.app.core.api_client import ApiClient
+from client.app.core.api_client import ApiClient, ClientApiError
 from client.app.main import app as client_app
 from server.app.main import app as backend_app
 
@@ -76,6 +76,31 @@ def test_approvals_htmx_panel_and_decisions(
         "sla_due_at": "2026-11-26T10:00:00Z",
         "locked_by_viewer_id": str(uuid.uuid4()),
         "version_no": 2,
+        "object_ref": "CC-20261125-ABC123 / LOC-A01-01",
+        "source": {
+            "doc_type": "CYCLE_COUNT",
+            "doc_number": "CC-20261125-ABC123",
+            "doc_status": "PENDING_APPROVAL",
+            "recount_count": 0,
+            "parent_doc_number": None,
+            "proposer_name": "Nguyễn Kiểm Kê (nv_kiemke)",
+            "lines": [
+                {
+                    "sku_code": "SKU-ELEC-003",
+                    "sku_name": "Bàn ủi hơi nước",
+                    "uom_code": "PCS",
+                    "lot_number": None,
+                    "location_code": "LOC-A01-01",
+                    "qty_expected": "40.000",
+                    "qty_counted": "37.000",
+                    "qty_damaged": None,
+                    "qty_variance": "-3.000",
+                    "variance_amount": "-1500000.00",
+                    "reason_code": None,
+                    "reason_description": None,
+                }
+            ],
+        },
         "histories": [
             {
                 "tier": "D1_THUKHO",
@@ -111,8 +136,31 @@ def test_approvals_htmx_panel_and_decisions(
         cookies={"abest_session": quanly_cookie},
     )
     assert panel.status_code == 200
-    assert "CYCLE_COUNT_DIFF" in panel.text
+    assert "Chênh lệch kiểm kê" in panel.text
     assert "Mở khóa xem" in panel.text
+    # Bảng lệch của chứng từ nguồn: số phiếu, người đề xuất, sổ sách 40 / đếm 37 / lệch -3
+    assert "CC-20261125-ABC123 / LOC-A01-01" in panel.text
+    assert "Nguyễn Kiểm Kê (nv_kiemke)" in panel.text
+    for text_value in ("Sổ sách", ">40<", ">37<", "-3", "Vị trí LOC-A01-01"):
+        assert text_value in panel.text, text_value
+    assert "26/11/2026 17:00" in panel.text, "SLA theo giờ Việt Nam"
+    # Hồ sơ lệch kiểm kê: nút đếm lại gửi thẳng request_recount, không còn ô tick dễ quên
+    assert 'value="request_recount"' in panel.text
+    assert 'name="request_recount"' not in panel.text
+    assert "1.500.000 ₫" in panel.text
+
+    # Đang NEED_INFO: chỉ còn Từ chối, không còn nút duyệt/đếm lại bấm nhầm
+    sample_detail["status"] = "NEED_INFO"
+    waiting = web.get(
+        f"/approvals/{approval_id}/panel?lock=true",
+        headers={"HX-Request": "true"},
+        cookies={"abest_session": quanly_cookie},
+    )
+    assert "Đang chờ nhân viên khác đếm lại" in waiting.text
+    assert 'value="reject"' in waiting.text
+    assert 'value="approve"' not in waiting.text
+    assert 'value="request_recount"' not in waiting.text
+    sample_detail["status"] = "PENDING_D1"
 
     unlock = web.post(
         f"/approvals/{approval_id}/unlock",
@@ -153,16 +201,19 @@ def test_approvals_htmx_panel_and_decisions(
     recount = web.post(
         f"/approvals/{approval_id}/decide",
         data={
-            "action": "request_info",
+            "action": "request_recount",
             "version_no": "2",
             "reason_or_note": "Đếm lại lô hàng B2",
-            "request_recount": "true",
         },
         headers={"HX-Request": "true", **ORIGIN},
         cookies={"abest_session": quanly_cookie},
     )
     assert recount.status_code == 200
-    assert "Đã gửi yêu cầu đếm lại kiểm kê." in recount.text
+    assert "Đã gửi yêu cầu đếm lại." in recount.text
+    recount_payload = next(
+        c[2] for c in reversed(calls) if c[1] == f"/approvals/{approval_id}/request-info"
+    )
+    assert recount_payload is not None and recount_payload["request_recount"] is True
 
     escalate = web.post(
         f"/approvals/{approval_id}/decide",
@@ -203,6 +254,7 @@ def test_tasks_access_and_supervisor_dispatch_htmx(
     worker_id = str(uuid.uuid4())
     ref_id = str(uuid.uuid4())
     posted: list[tuple[str, dict[str, object] | None]] = []
+
     orig_get = ApiClient.get
 
     def fake_get(
@@ -361,6 +413,7 @@ def test_resolve_task_open_url_and_worker_no_uuid(
 
     nv_cookie = _login(web, "nv_cat")
     worker_uuid = "c0000000-0000-0000-0000-000000000004"
+
     orig_get = ApiClient.get
 
     def fake_get(
@@ -392,3 +445,191 @@ def test_resolve_task_open_url_and_worker_no_uuid(
     assert resp.status_code == 200
     assert worker_uuid not in resp.text
     assert f"/inbound?grn_id={doc_id}" in resp.text
+
+
+def test_approvals_filter_labels_and_list_panel_reload(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    thukho_cookie = _login(web, "thukho")
+    approval_id = str(uuid.uuid4())
+
+    orig_get = ApiClient.get
+
+    sample_item = {
+        "approval_id": approval_id,
+        "object_type": "GRN_DISCREPANCY",
+        "object_id": str(uuid.uuid4()),
+        "object_ref": "GRN-20261128-001",
+        "current_tier": "D1_THUKHO",
+        "status": "PENDING_D1",
+        "discrepancy_value_amount": "500000.00",
+        "version_no": 1,
+        "sla_due_at": "2026-11-28T15:00:00Z",
+    }
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        if path.startswith("/auth"):
+            return orig_get(self, path, params=params)
+        if path == "/approvals":
+            return {"data": [sample_item], "meta": {"total": 1}}
+        return {"data": sample_item}
+
+    def fake_post(
+        self: ApiClient, path: str, json_data: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        return {"data": sample_item}
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    monkeypatch.setattr(ApiClient, "post", fake_post)
+
+    # D4: Bộ lọc không hiển thị mã tiếng Anh thô
+    page = web.get("/approvals", cookies={"abest_session": thukho_cookie})
+    assert page.status_code == 200
+    assert "PENDING_D1 (Chờ Thủ kho)" not in page.text
+    assert ">Chờ thủ kho<" in page.text
+    assert 'hx-trigger="approvalsUpdated from:body"' in page.text
+
+    # D2: Quyết định xong trả header HX-Trigger để tự tải lại danh sách bên trái
+    decide = web.post(
+        f"/approvals/{approval_id}/decide",
+        data={"action": "approve", "version_no": "1", "reason_or_note": "OK"},
+        headers={"HX-Request": "true", **ORIGIN},
+        cookies={"abest_session": thukho_cookie},
+    )
+    assert decide.status_code == 200
+    assert decide.headers.get("HX-Trigger") == "approvalsUpdated"
+
+    list_panel = web.get(
+        "/approvals/list-panel?status=PENDING_D1",
+        headers={"HX-Request": "true"},
+        cookies={"abest_session": thukho_cookie},
+    )
+    assert list_panel.status_code == 200
+    assert "GRN-20261128-001" in list_panel.text
+
+
+def test_approvals_tier_validation_and_list_panel_errors(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    thukho_cookie = _login(web, "thukho")
+    nv_nhan_cookie = _login(web, "nv_nhan")
+    from client.app.core.api_client import ClientApiError
+
+    orig_get = ApiClient.get
+
+    # 1. Bộ lọc HTML gửi đúng enum D1_THUKHO thay vì D1
+    page = web.get("/approvals", cookies={"abest_session": thukho_cookie})
+    assert page.status_code == 200
+    assert 'value="D1_THUKHO"' in page.text
+    assert 'value="D1"' not in page.text
+
+    # 2. /approvals/list-panel chặn user không có quyền (403)
+    forbidden_panel = web.get(
+        "/approvals/list-panel",
+        headers={"HX-Request": "true"},
+        cookies={"abest_session": nv_nhan_cookie},
+    )
+    assert forbidden_panel.status_code == 200
+    assert (
+        "Không có hồ sơ phê duyệt" in forbidden_panel.text
+        or "FORBIDDEN" in forbidden_panel.text
+        or "quyền" in forbidden_panel.text
+    )
+
+    # 3. /approvals/list-panel hiển thị khung lỗi khi API trả lỗi
+    def fake_get_err(
+        self: ApiClient, path: str, params: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        if path.startswith("/auth"):
+            return orig_get(self, path, params=params)
+        raise ClientApiError(
+            http_status=422, code="VALIDATION_ERROR", message="Cấp duyệt không hợp lệ."
+        )
+
+    monkeypatch.setattr(ApiClient, "get", fake_get_err)
+    err_panel = web.get(
+        "/approvals/list-panel?tier=D1",
+        headers={"HX-Request": "true"},
+        cookies={"abest_session": thukho_cookie},
+    )
+    assert err_panel.status_code == 200
+    assert "VALIDATION_ERROR" in err_panel.text
+    full_err_page = web.get("/approvals?tier=D9", cookies={"abest_session": thukho_cookie})
+    assert full_err_page.status_code == 200
+    assert full_err_page.text.count("VALIDATION_ERROR") == 1
+    assert "Cấp duyệt không hợp lệ." in err_panel.text
+
+    # 4. Server list_approvals_queue ném BusinessError 422 VALIDATION_ERROR khi tier sai enum
+    import uuid
+    from unittest.mock import MagicMock
+
+    from server.app.core.exceptions import BusinessError
+    from server.app.core.rbac import UserContext
+    from server.app.modules.approvals.services import list_approvals_queue
+
+    ctx = UserContext(
+        user_id=uuid.uuid4(),
+        username="thukho",
+        role_code="thukho",
+        warehouse_id=uuid.uuid4(),
+        permissions={"TK-3.2": "ALL"},
+    )
+    with pytest.raises(BusinessError) as exc_info:
+        list_approvals_queue(MagicMock(), ctx, tier="D1")
+    assert exc_info.value.http_status == 422
+    assert exc_info.value.code == "VALIDATION_ERROR"
+
+
+def test_tasks_workers_and_approval_decide_reload_api_errors(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    thukho_cookie = _login(web, "thukho")
+    approval_id = str(uuid.uuid4())
+    orig_get = ApiClient.get
+
+    def fake_get_500(
+        self: ApiClient, path: str, params: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        if path.startswith("/auth"):
+            return orig_get(self, path, params=params)
+        if path == "/tasks":
+            return {"data": []}
+        if path == "/users":
+            raise ClientApiError(
+                http_status=500,
+                code="INTERNAL_ERROR",
+                message="Lỗi máy chủ khi tải danh sách nhân viên.",
+            )
+        if path == f"/approvals/{approval_id}":
+            raise ClientApiError(
+                http_status=500,
+                code="INTERNAL_ERROR",
+                message="Lỗi máy chủ khi tải lại chi tiết hồ sơ.",
+            )
+        return {"data": []}
+
+    def fake_post_ok(
+        self: ApiClient, path: str, json_data: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        return {"data": {"approval_id": approval_id}}
+
+    monkeypatch.setattr(ApiClient, "get", fake_get_500)
+    monkeypatch.setattr(ApiClient, "post", fake_post_ok)
+
+    tasks_resp = web.get("/tasks", cookies={"abest_session": thukho_cookie})
+    assert tasks_resp.status_code == 200
+    assert "INTERNAL_ERROR" in tasks_resp.text
+    assert "Lỗi máy chủ khi tải danh sách nhân viên." in tasks_resp.text
+
+    decide_resp = web.post(
+        f"/approvals/{approval_id}/decide",
+        data={"action": "approve", "version_no": "1", "reason_or_note": "OK"},
+        headers={"HX-Request": "true", **ORIGIN},
+        cookies={"abest_session": thukho_cookie},
+    )
+    assert decide_resp.status_code == 200
+    assert decide_resp.headers.get("HX-Trigger") == "approvalsUpdated"
+    assert "INTERNAL_ERROR" in decide_resp.text
+    assert "Lỗi máy chủ khi tải lại chi tiết hồ sơ." in decide_resp.text

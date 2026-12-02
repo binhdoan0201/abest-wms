@@ -62,7 +62,8 @@ class DashboardTasksResponse(BaseModel):
 
 
 class StockQuantities(BaseModel):
-    available: str
+    available: str  # không gồm lô đã hết hạn
+    expired: str  # còn khả dụng trên sổ nhưng thuộc lô đã hết hạn
     allocated: str
     counting: str
     locked: str

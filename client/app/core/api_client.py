@@ -1,5 +1,6 @@
 """HTTP Client kết nối từ Web Client tới Backend Server API."""
 
+import threading
 from typing import Any
 
 import httpx
@@ -56,7 +57,27 @@ class ApiClient:
             from starlette.testclient import TestClient
 
             return TestClient(self.backend_app, base_url=self.base_url)
-        return httpx.Client(timeout=self.timeout)
+        return _shared_http_client()
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        json_data: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        url = f"{self.base_url}/{path.lstrip('/')}"
+        client = self._get_client()
+        kwargs: dict[str, Any] = {"params": params, "headers": self._get_headers()}
+        if json_data is not None:
+            kwargs["json"] = json_data
+        if client is not _SHARED["client"]:
+            try:
+                return self._handle_response(client.request(method, url, **kwargs))
+            finally:
+                client.close()
+        resp = client.request(method, url, timeout=self.timeout, **kwargs)
+        return self._handle_response(resp)
 
     def _handle_response(self, response: httpx.Response) -> dict[str, Any]:
         try:
@@ -81,14 +102,7 @@ class ApiClient:
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         """Gửi GET request tới Backend Server."""
-        url = f"{self.base_url}/{path.lstrip('/')}"
-        client = self._get_client()
-        try:
-            resp = client.get(url, params=params, headers=self._get_headers())
-            return self._handle_response(resp)
-        finally:
-            if hasattr(client, "close"):
-                client.close()
+        return self._request("GET", path, params=params)
 
     def post(
         self,
@@ -97,14 +111,7 @@ class ApiClient:
         params: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Gửi POST request tới Backend Server."""
-        url = f"{self.base_url}/{path.lstrip('/')}"
-        client = self._get_client()
-        try:
-            resp = client.post(url, json=json_data, params=params, headers=self._get_headers())
-            return self._handle_response(resp)
-        finally:
-            if hasattr(client, "close"):
-                client.close()
+        return self._request("POST", path, json_data=json_data, params=params)
 
     def put(
         self,
@@ -113,14 +120,7 @@ class ApiClient:
         params: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Gửi PUT request tới Backend Server."""
-        url = f"{self.base_url}/{path.lstrip('/')}"
-        client = self._get_client()
-        try:
-            resp = client.put(url, json=json_data, params=params, headers=self._get_headers())
-            return self._handle_response(resp)
-        finally:
-            if hasattr(client, "close"):
-                client.close()
+        return self._request("PUT", path, json_data=json_data, params=params)
 
     def patch(
         self,
@@ -129,22 +129,28 @@ class ApiClient:
         params: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Gửi PATCH request tới Backend Server."""
-        url = f"{self.base_url}/{path.lstrip('/')}"
-        client = self._get_client()
-        try:
-            resp = client.patch(url, json=json_data, params=params, headers=self._get_headers())
-            return self._handle_response(resp)
-        finally:
-            if hasattr(client, "close"):
-                client.close()
+        return self._request("PATCH", path, json_data=json_data, params=params)
 
     def delete(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         """Gửi DELETE request tới Backend Server."""
-        url = f"{self.base_url}/{path.lstrip('/')}"
-        client = self._get_client()
-        try:
-            resp = client.delete(url, params=params, headers=self._get_headers())
-            return self._handle_response(resp)
-        finally:
-            if hasattr(client, "close"):
-                client.close()
+        return self._request("DELETE", path, params=params)
+
+
+# Một kết nối HTTP dùng chung cho cả tiến trình: tạo `httpx.Client` mới mỗi lần gọi tốn
+# 0,16-0,26 giây (nạp chứng chỉ SSL, mở kết nối mới), mỗi trang gọi API 3-5 lần nên chậm rõ.
+# `httpx.Client` an toàn khi dùng từ nhiều luồng; giữ kết nối sống (keep-alive) tới server.
+_SHARED: dict[str, httpx.Client | None] = {"client": None}
+_SHARED_LOCK = threading.Lock()
+
+
+def _shared_http_client() -> httpx.Client:
+    client = _SHARED["client"]
+    if client is None or client.is_closed:
+        with _SHARED_LOCK:
+            client = _SHARED["client"]
+            if client is None or client.is_closed:
+                client = httpx.Client(
+                    limits=httpx.Limits(max_connections=50, max_keepalive_connections=20)
+                )
+                _SHARED["client"] = client
+    return client

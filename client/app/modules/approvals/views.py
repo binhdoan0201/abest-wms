@@ -141,6 +141,58 @@ def approvals_page(
     )
 
 
+@router.get("/list-panel", response_class=HTMLResponse)
+def approvals_list_panel_htmx(
+    request: Request,
+    status: str | None = None,
+    tier: str | None = None,
+    object_type: str | None = None,
+    expired: str | None = None,
+    user: dict[str, Any] = Depends(get_current_user),
+) -> Response:
+    """HTMX: tải lại danh sách hồ sơ phê duyệt bên trái sau khi quyết định."""
+    perms = _extract_perms(user)
+    if not _has_approval_access(perms):
+        return get_templates(request).TemplateResponse(
+            request=request,
+            name="approvals/_list_panel.html",
+            context={
+                "request": request,
+                "user": user,
+                "items": [],
+                "meta": None,
+                "api_error": {
+                    "code": "FORBIDDEN",
+                    "message": "Bạn không có quyền truy cập danh sách phê duyệt.",
+                },
+            },
+        )
+    api = ApiClient(token=get_session_token(request))
+    expired_bool: bool | None = True if expired == "true" else None
+    try:
+        items, meta, api_error = _fetch_queue(
+            api,
+            status=status or None,
+            tier=tier or None,
+            object_type=object_type or None,
+            expired=expired_bool,
+        )
+    except ClientApiError as exc:
+        items, meta = [], None
+        api_error = {"code": exc.code, "message": exc.message}
+    return get_templates(request).TemplateResponse(
+        request=request,
+        name="approvals/_list_panel.html",
+        context={
+            "request": request,
+            "user": user,
+            "items": items,
+            "meta": meta,
+            "api_error": api_error,
+        },
+    )
+
+
 @router.get("/{approval_id}/panel", response_class=HTMLResponse)
 def approval_detail_panel_htmx(
     request: Request,
@@ -235,8 +287,10 @@ def approval_decide_htmx(
                 json_data={"rejection_reason": note, "version_no": version_no},
             )
             flash_msg = "Đã từ chối hồ sơ phê duyệt."
-        elif action == "request_info":
-            is_recount = request_recount == "true"
+        elif action in ("request_recount", "request_info"):
+            # Nút «Yêu cầu đếm lại» (hồ sơ lệch GRN, kiểm kê) luôn ghi REQUEST_RECOUNT: thiếu cờ này
+            # phân hệ nguồn chặn đếm lại và hồ sơ kẹt ở NEED_INFO.
+            is_recount = action == "request_recount" or request_recount == "true"
             api.post(
                 f"/approvals/{approval_id}/request-info",
                 json_data={
@@ -246,9 +300,7 @@ def approval_decide_htmx(
                 },
             )
             flash_msg = (
-                "Đã gửi yêu cầu đếm lại kiểm kê."
-                if is_recount
-                else "Đã gửi yêu cầu bổ sung thông tin."
+                "Đã gửi yêu cầu đếm lại." if is_recount else "Đã gửi yêu cầu bổ sung thông tin."
             )
         elif action == "escalate":
             payload_esc: dict[str, Any] = {"version_no": version_no}
@@ -261,10 +313,11 @@ def approval_decide_htmx(
 
     try:
         detail = api.get(f"/approvals/{approval_id}", params={"lock": "false"}).get("data")
-    except ClientApiError:
-        pass
+    except ClientApiError as exc:
+        if exc.http_status != 403 and api_error is None:
+            api_error = {"code": exc.code, "message": exc.message}
 
-    return get_templates(request).TemplateResponse(
+    resp = get_templates(request).TemplateResponse(
         request=request,
         name="approvals/_detail_panel.html",
         context={
@@ -276,3 +329,6 @@ def approval_decide_htmx(
             "flash_msg": flash_msg,
         },
     )
+    if flash_msg:
+        resp.headers["HX-Trigger"] = "approvalsUpdated"
+    return resp

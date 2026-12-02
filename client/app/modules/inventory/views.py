@@ -17,6 +17,7 @@ from fastapi.templating import Jinja2Templates
 
 from client.app.core.api_client import ApiClient, ClientApiError
 from client.app.core.auth_guard import build_user_menu, get_current_user
+from client.app.core.formatting import format_qty
 from client.app.core.session import get_session_token
 
 router = APIRouter(tags=["Inventory Views"])
@@ -48,11 +49,17 @@ def get_templates(request: Request) -> Jinja2Templates:
 
 
 def _safe_get(api: ApiClient, path: str, params: dict[str, Any] | None = None) -> list[Any]:
-    """Danh sách từ API; lỗi quyền hoặc lỗi khác thì trả rỗng (trang vẫn hiển thị)."""
+    """Danh sách từ API; thiếu quyền (403) thì trả rỗng để trang vẫn hiển thị.
+
+    Lỗi khác (máy chủ lỗi, mất kết nối) ném tiếp để trang hiện khung lỗi, không giả làm
+    «không có dữ liệu».
+    """
     try:
         data = api.get(path, params=params).get("data")
-    except ClientApiError:
-        return []
+    except ClientApiError as exc:
+        if exc.http_status == 403:
+            return []
+        raise
     return data if isinstance(data, list) else []
 
 
@@ -76,7 +83,7 @@ def _qty(value: Any) -> Decimal:
 
 
 def _fmt(value: Decimal) -> str:
-    return f"{value:,.3f}".rstrip("0").rstrip(".") if value % 1 else f"{value:,.0f}"
+    return format_qty(value)
 
 
 def _balance_rows(balances: list[Any], maps: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
@@ -239,12 +246,14 @@ def inventory_refresh_htmx(
     """HTMX: làm mới bảng số dư theo bộ lọc hiện tại."""
     templates = get_templates(request)
     filters = _filters({"sku_id": sku_id, "location_id": location_id, "lot_id": lot_id})
+    api_error = None
     try:
         view = _load(get_session_token(request), user, filters, "balances")
-    except ClientApiError:
+    except ClientApiError as exc:
         view = {"balances": []}
+        api_error = {"code": exc.code, "message": exc.message}
     return templates.TemplateResponse(
         request=request,
         name="inventory/_table.html",
-        context={"request": request, "balances": view["balances"]},
+        context={"request": request, "balances": view["balances"], "api_error": api_error},
     )

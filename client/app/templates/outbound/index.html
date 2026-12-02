@@ -12,12 +12,12 @@
     <form method="get" action="/outbound" class="flex items-center gap-2">
       <select name="status" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
         <option value="" {% if not selected_status %}selected{% endif %}>Tất cả trạng thái</option>
-        <option value="NEW" {% if selected_status == 'NEW' %}selected{% endif %}>NEW</option>
-        <option value="PICKING" {% if selected_status == 'PICKING' %}selected{% endif %}>PICKING</option>
-        <option value="PICKED" {% if selected_status == 'PICKED' %}selected{% endif %}>PICKED</option>
-        <option value="PACKING" {% if selected_status == 'PACKING' %}selected{% endif %}>PACKING</option>
-        <option value="READY_TO_SHIP" {% if selected_status == 'READY_TO_SHIP' %}selected{% endif %}>READY_TO_SHIP</option>
-        <option value="SHIPPED" {% if selected_status == 'SHIPPED' %}selected{% endif %}>SHIPPED</option>
+        <option value="NEW" {% if selected_status == 'NEW' %}selected{% endif %}>{{ "NEW" | vi_label }}</option>
+        <option value="PICKING" {% if selected_status == 'PICKING' %}selected{% endif %}>{{ "PICKING" | vi_label }}</option>
+        <option value="PICKED" {% if selected_status == 'PICKED' %}selected{% endif %}>{{ "PICKED" | vi_label }}</option>
+        <option value="PACKING" {% if selected_status == 'PACKING' %}selected{% endif %}>{{ "PACKING" | vi_label }}</option>
+        <option value="READY_TO_SHIP" {% if selected_status == 'READY_TO_SHIP' %}selected{% endif %}>{{ "READY_TO_SHIP" | vi_label }}</option>
+        <option value="SHIPPED" {% if selected_status == 'SHIPPED' %}selected{% endif %}>{{ "SHIPPED" | vi_label }}</option>
       </select>
       <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Lọc đơn</button>
     </form>
@@ -25,15 +25,15 @@
   </div>
 
   {% if "QL-2.1" in perms %}
-  <div id="outbound-orders-container">{% include "outbound/_orders_table.html" %}</div>
+  <div id="outbound-orders-container">{% with api_error=orders_api_error %}{% include "outbound/_orders_table.html" %}{% endwith %}</div>
   {% endif %}
 
   {% if "SO-1" in perms %}
-  <div id="outbound-pick-container">{% include "outbound/_pick_panel.html" %}</div>
+  <div id="outbound-pick-container">{% with api_error=pick_api_error %}{% include "outbound/_pick_panel.html" %}{% endwith %}</div>
   {% endif %}
 
   {% if "DG-1" in perms %}
-  <div id="outbound-pack-container">{% include "outbound/_pack_ship_panel.html" %}</div>
+  <div id="outbound-pack-container">{% with api_error=pack_api_error %}{% include "outbound/_pack_ship_panel.html" %}{% endwith %}</div>
   {% endif %}
 </div>
 {% endblock %}

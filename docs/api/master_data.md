@@ -21,8 +21,8 @@
 - **Trường lạ**: body có trường không khai báo (kể cả `warehouse_id`, mã định danh, `status` của vị trí) trả `422 VALIDATION_ERROR`.
 - **Mã định danh không đổi**: các cột mã (`*_code`, `barcode` của SKU) chỉ đặt khi tạo, không sửa qua `PATCH`.
 - **Khóa lạc quan**: các bảng danh mục không có cột `version_no`, nên không có `409 VERSION_CONFLICT`; lần ghi sau thắng.
-- **Audit**: mọi thao tác ghi đều ghi `audit_logs` với `action_code` là `MASTER_DATA_CREATE`, `MASTER_DATA_UPDATE`, `MASTER_DATA_DEACTIVATE`, `WAREHOUSE_CONFIG_UPDATE`.
-- **`users`, `roles`**: thuộc module này (chuẩn API 4.2). Đã có `GET /users` chỉ đọc (mục 8) để thủ kho, quản lý giao task. Các endpoint ghi của `users` và mọi endpoint `roles` làm cùng màn hình Admin (A-11), hiện trả `501 NOT_IMPLEMENTED`.
+- **Audit**: mọi thao tác ghi đều ghi `audit_logs` với `action_code` là `MASTER_DATA_CREATE`, `MASTER_DATA_UPDATE`, `MASTER_DATA_DEACTIVATE`, `WAREHOUSE_CONFIG_UPDATE`; người dùng có `USER_CREATE`, `USER_UPDATE`, `USER_DEACTIVATE`, `USER_RESET_PASSWORD`.
+- **`users`, `roles`**: thuộc module này (chuẩn API 4.2). `GET /users` (mục 8) cho admin và người giao task; admin tạo, sửa, khóa, ngừng dùng, đặt lại mật khẩu người dùng (mục 9 đến 13) và xem danh sách vai trò (mục 14). Sửa vai trò, phân quyền (`GET /roles/{id}`, `POST`, `PATCH`, `deactivate` của `roles`) làm ở giai đoạn sau, hiện trả `501 NOT_IMPLEMENTED`.
 
 ### Danh sách: phân trang, sắp xếp, tìm kiếm, lọc
 
@@ -180,14 +180,63 @@ Query: `role_code` (`nv-nhan`, `nv-cat`, `nv-soan`, `nv-dongoi`, `nv-kiemke`, `t
 
 Lỗi: `FORBIDDEN` 403; `VALIDATION_ERROR` 422 (`role_code`, `status`, `warehouse_id`, `page`, `page_size` sai).
 
+### 9. GET /api/v1/users/{user_id}
+
+Chi tiết một tài khoản, chỉ `admin` (`AD-1`). Trả cùng dạng phần tử của mục 8, thêm `must_change_password`; không bao giờ có mật khẩu hay mã băm. `user_id` sai định dạng hoặc không có: `404 NOT_FOUND`.
+
+### 10. POST /api/v1/users
+
+Tạo tài khoản đăng nhập nội bộ (`auth_provider = LOCAL_SEASONAL`), chỉ `admin`.
+
+| Trường | Bắt buộc | Ghi chú |
+|---|---|---|
+| `username` | có | 3–100 ký tự: chữ thường không dấu, số, `_ . -`; không đổi sau khi tạo |
+| `full_name` | có | 1–150 ký tự |
+| `role_code` | có | Một trong 9 vai trò của mục 8 |
+| `primary_warehouse_id` | có | Kho đang hoạt động |
+| `temp_password` | có | 8–128 ký tự; người dùng phải đổi ở lần đăng nhập đầu |
+| `email`, `phone` | không | `email` đúng dạng, duy nhất (không phân biệt hoa thường) |
+
+- `primary_stage` **suy từ vai trò**, admin không gửi: `nv-nhan` → `NHAN_HANG`, `nv-cat` → `CAT_HANG`, `nv-soan` → `SOAN_HANG`, `nv-dongoi` → `DONG_GOI_XUAT`, `nv-kiemke` → `KIEM_KE`, vai trò quản lý và `admin` → `QUAN_LY_CHUNG`.
+- Tài khoản mới ở `ACTIVE`, `must_change_password = true`. Client chuyển mọi trang sang `/change-password` cho đến khi người dùng đổi mật khẩu qua `POST /api/v1/auth/change-password`.
+- **Phản hồi 201:** người dùng vừa tạo (như mục 9).
+- **Lỗi:** `VALIDATION_ERROR` 422 (sai định dạng, trường lạ như `password_hash`), `MASTER_DATA_DUPLICATE` 409 (`details.fields` gồm `username` hoặc `email`), `NOT_FOUND` 404 (kho không có hoặc đã ngừng dùng), `FORBIDDEN` 403.
+
+### 11. PATCH /api/v1/users/{user_id}
+
+Sửa một phần: `full_name`, `email`, `phone`, `role_code`, `primary_warehouse_id`, `status` (`ACTIVE`, `LOCKED`, `INACTIVE`). Không đổi `username`, mật khẩu đổi qua mục 13.
+
+- Đổi `role_code` thì `primary_stage` đổi theo vai trò mới.
+- `email`, `phone` gửi chuỗi rỗng hoặc `null` để xóa. `full_name`, `role_code`, `primary_warehouse_id`, `status` không nhận `null`.
+- `status = ACTIVE` để mở khóa tài khoản bị khóa; `LOCKED`, `INACTIVE` chặn đăng nhập (`AUTH_ACCOUNT_LOCKED` 403).
+- Admin không tự đổi vai trò, không tự khóa hay ngừng dùng chính mình: `MASTER_DATA_SELF_CHANGE_FORBIDDEN` 409.
+- **Lỗi:** như mục 10, thêm `MASTER_DATA_SELF_CHANGE_FORBIDDEN` 409; body rỗng trả `VALIDATION_ERROR` 422.
+
+### 12. POST /api/v1/users/{user_id}/deactivate
+
+Chuyển tài khoản sang `INACTIVE` (không xóa hẳn vì chứng từ, nhật ký còn tham chiếu). Mở lại bằng `PATCH` với `status = ACTIVE`. Tự ngừng dùng chính mình: `MASTER_DATA_SELF_CHANGE_FORBIDDEN` 409.
+
+### 13. POST /api/v1/users/{user_id}/reset-password
+
+Body `{"temp_password": "…"}` (8–128 ký tự). Đặt mật khẩu tạm, bật `must_change_password`, xóa đếm số lần nhập sai. Nhật ký `USER_RESET_PASSWORD` chỉ ghi việc đặt lại, không ghi mật khẩu.
+
+### 14. GET /api/v1/roles
+
+Danh sách 9 vai trò (`role_id`, `role_code`, `role_name`, `actor_group`, `default_channel`) để chọn khi tạo, sửa người dùng. Chỉ `admin`.
+
+Audit của mục 10 đến 13: `USER_CREATE`, `USER_UPDATE`, `USER_DEACTIVATE`, `USER_RESET_PASSWORD` (`entity_name = users`).
+
+Khóa, ngừng dùng hay đổi vai trò có hiệu lực ngay với token đã cấp: mỗi request đọc lại trạng thái, vai trò từ CSDL (xem `docs/api/auth.md`).
+
 ## Mã lỗi riêng của module
 
 | Mã | HTTP | Khi nào |
 | --- | --- | --- |
-| `MASTER_DATA_DUPLICATE` | 409 | Trùng cột duy nhất; `details.fields` nêu cột trùng |
+| `MASTER_DATA_DUPLICATE` | 409 | Trùng cột duy nhất (kể cả `username`, `email` người dùng); `details.fields` nêu cột trùng |
 | `MASTER_DATA_IN_USE` | 409 | Ngừng sử dụng bản ghi còn được dùng (xem endpoint 5) |
 | `MASTER_DATA_NOT_DEACTIVATABLE` | 409 | Danh mục không có cột `is_active` |
 | `MASTER_DATA_INVALID_THRESHOLD` | 422 | Ngưỡng D1 lớn hơn ngưỡng D2 |
+| `MASTER_DATA_SELF_CHANGE_FORBIDDEN` | 409 | Admin tự đổi vai trò, tự khóa hoặc tự ngừng dùng tài khoản của mình |
 | `MASTER_DATA_UOM_NOT_CONVERTIBLE` | 422 | `convert_to_base_uom`: đơn vị chưa có mã vạch quy đổi hoặc có nhiều hệ số khác nhau |
 
 ## Hàm công khai cho module khác
