@@ -36,6 +36,29 @@ def _extract_perms(user: dict[str, Any]) -> set[str]:
     return perms
 
 
+def _extract_api_error(exc: object) -> dict[str, str]:
+    code = getattr(exc, "code", None) or getattr(exc, "error_code", None) or "API_ERROR"
+    message = getattr(exc, "message", None) or str(exc)
+    return {"code": str(code), "message": str(message)}
+
+
+def _is_forbidden_error(exc: object) -> bool:
+    status = getattr(exc, "http_status", None)
+    if status is None:
+        status = getattr(exc, "status_code", None)
+    return status == 403
+
+
+def _record_api_error(errors_out: list[dict[str, str]] | None, exc: object) -> None:
+    if errors_out is None or _is_forbidden_error(exc):
+        return
+    err = _extract_api_error(exc)
+    if not any(
+        e.get("code") == err["code"] and e.get("message") == err["message"] for e in errors_out
+    ):
+        errors_out.append(err)
+
+
 def _load_active_reason_codes(api: ApiClient) -> list[dict[str, Any]]:
     try:
         items = api.get("/reason-codes", params={"is_active": "true", "page_size": 100}).get(
@@ -44,6 +67,7 @@ def _load_active_reason_codes(api: ApiClient) -> list[dict[str, Any]]:
         if isinstance(items, list) and items:
             return items
     except ClientApiError:
+        # Tra cứu phụ danh mục lý do: giữ danh sách mặc định khi lỗi API để không chặn thao tác
         pass
     return [
         {"reason_code": "DISCREPANCY_SHORT", "description": "Giao thiếu số lượng"},
@@ -104,6 +128,7 @@ def _load_lot_and_location_maps(api: ApiClient) -> tuple[dict[str, dict[str, str
                     "data", []
                 )
             except ClientApiError:
+                # Chỉ dùng tra mã lô/vị trí phụ: dừng khi lỗi API
                 break
             rows = raw.get("items", []) if isinstance(raw, dict) else raw
             if not isinstance(rows, list) or not rows:
@@ -194,63 +219,75 @@ def _enrich_pick_session(
     return enriched
 
 
-def _load_pick_session_pickers(api: ApiClient) -> list[dict[str, str]]:
-    pickers: list[dict[str, str]] = []
-    seen: set[str] = set()
-    for params in ({"page_size": 100, "limit": 100}, None):
+def _load_pick_session_pickers(
+    api: ApiClient,
+    errors_out: list[dict[str, str]] | None = None,
+) -> list[dict[str, str]]:
+    users_raw: list[Any] = []
+    local_errors: list[dict[str, str]] = []
+    fallback_ok = False
+
+    def _extract_users(payload: dict[str, Any]) -> list[Any]:
+        data = payload.get("data")
+        if isinstance(data, list):
+            return list(data)
+        if isinstance(data, dict):
+            items = data.get("items")
+            if isinstance(items, list):
+                return list(items)
+        return []
+
+    try:
+        users_raw = _extract_users(api.get("/users", params={"page_size": 100}))
+    except ClientApiError as exc:
+        if exc.http_status != 403:
+            _record_api_error(local_errors, exc)
+
+    if not users_raw:
         try:
-            raw = (
-                api.get("/users", params=params).get("data", [])
-                if params
-                else api.get("/users").get("data", [])
-            )
-        except ClientApiError:
+            fallback_users = _extract_users(api.get("/users"))
+            fallback_ok = True
+            if fallback_users:
+                users_raw = fallback_users
+                local_errors.clear()
+        except ClientApiError as exc2:
+            if exc2.http_status != 403:
+                _record_api_error(local_errors, exc2)
+
+    pickers: list[dict[str, str]] = []
+    seen_ids: set[str] = set()
+    for row in users_raw:
+        if not isinstance(row, dict):
             continue
-        rows = raw.get("items", []) if isinstance(raw, dict) else raw
-        if not isinstance(rows, list) or not rows:
+        if row.get("is_active") is False or row.get("can_receive_tasks") is False:
             continue
-        for row in rows:
-            if not isinstance(row, dict):
-                continue
-            if "can_receive_tasks" in row and row.get("can_receive_tasks") is False:
-                continue
-            if "is_active" in row and row.get("is_active") is False:
-                continue
-            role_tokens: list[str] = []
-            for k in ("role_code", "role", "role_name"):
-                v = str(row.get(k) or "").strip().lower().replace("_", "-")
-                if v:
-                    role_tokens.append(v)
-            roles_val = row.get("roles")
-            if isinstance(roles_val, list):
-                for r in roles_val:
-                    if isinstance(r, dict):
-                        rv = (
-                            str(r.get("code") or r.get("role_code") or r.get("name") or "")
-                            .strip()
-                            .lower()
-                            .replace("_", "-")
-                        )
-                    else:
-                        rv = str(r or "").strip().lower().replace("_", "-")
-                    if rv:
-                        role_tokens.append(rv)
-            if not any(t in {"nv-soan", "nv-soanhang", "picker"} for t in role_tokens):
-                continue
-            uid = str(row.get("user_id") or row.get("id") or row.get("sub") or "").strip()
-            if not uid or uid in seen:
-                continue
-            full_name = str(row.get("full_name") or row.get("name") or "").strip()
-            username = str(row.get("username") or "").strip()
-            label = (
-                f"{full_name} ({username})"
-                if full_name and username
-                else (full_name or username or "–")
+        uid = str(row.get("user_id") or row.get("id") or row.get("sub") or "").strip()
+        if not uid or uid in seen_ids:
+            continue
+        full_name = str(row.get("full_name") or row.get("name") or "").strip()
+        username = str(row.get("username") or "").strip()
+        role_code = (
+            str(row.get("role_code") or row.get("role") or "").strip().lower().replace("_", "-")
+        )
+        if role_code and role_code != "nv-soan":
+            continue
+        label = full_name or username or "–"
+        if username and full_name and username != full_name:
+            label = f"{full_name} ({username})"
+        seen_ids.add(uid)
+        pickers.append({"id": uid, "label": label})
+
+    if not pickers and not fallback_ok and local_errors:
+        for err in local_errors:
+            _record_api_error(
+                errors_out,
+                ClientApiError(
+                    code=err["code"],
+                    message=err["message"],
+                    http_status=500,
+                ),
             )
-            seen.add(uid)
-            pickers.append({"id": uid, "label": label})
-        if pickers:
-            break
+
     return pickers
 
 
@@ -264,13 +301,19 @@ def _build_orders_table_context(
 ) -> dict[str, Any]:
     try:
         orders = api.get("/outbound-orders").get("data", [])
-    except ClientApiError:
+    except ClientApiError as exc:
         orders = []
+        if not _is_forbidden_error(exc) and api_error is None:
+            api_error = _extract_api_error(exc)
+    picker_errors: list[dict[str, str]] = []
+    pickers = _load_pick_session_pickers(api, errors_out=picker_errors)
+    if api_error is None and picker_errors:
+        api_error = picker_errors[0]
     return {
         "request": request,
         "perms": _extract_perms(user),
         "orders": orders,
-        "pickers": _load_pick_session_pickers(api),
+        "pickers": pickers,
         "flash_msg": flash_msg,
         "api_error": api_error,
     }
@@ -281,6 +324,7 @@ def _load_pick_session_options(
     user: dict[str, Any],
     current_session_id: str = "",
     current_session: dict[str, Any] | None = None,
+    errors_out: list[dict[str, str]] | None = None,
 ) -> list[dict[str, str]]:
     options: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -322,13 +366,14 @@ def _load_pick_session_options(
                         if isinstance(d_raw, dict):
                             detail = d_raw
                     except ClientApiError:
+                        # Chỉ tra chi tiết từng phiên để lấy nhãn; bỏ qua nếu lỗi chi tiết một phiên
                         detail = None
 
                 label = _pick_session_label_from_detail(detail, sid)
                 seen.add(sid)
                 options.append({"id": sid, "label": label})
-    except ClientApiError:
-        pass
+    except ClientApiError as exc:
+        _record_api_error(errors_out, exc)
 
     if current_session_id and current_session_id not in seen:
         label = _pick_session_label_from_detail(current_session, current_session_id)
@@ -364,7 +409,9 @@ def outbound_page(
     perms = _extract_perms(user)
     if "QL-2.1" not in perms and "SO-1" not in perms and "DG-1" not in perms:
         return _render_403(request, user, menu, "Không có quyền truy cập phân hệ Xuất kho")
-    orders, pick_session, api_error = [], None, None
+    orders, pick_session = [], None
+    orders_api_error: dict[str, Any] | None = None
+    pick_api_error: dict[str, Any] | None = None
     selected_session_id = (session_id or "").strip()
     lot_map, loc_map = (
         _load_lot_and_location_maps(api) if ("SO-1" in perms and selected_session_id) else ({}, {})
@@ -376,7 +423,8 @@ def outbound_page(
         except ClientApiError as exc:
             if exc.http_status == 403:
                 return _render_403(request, user, menu, exc.message, exc.code)
-            api_error = {"code": exc.code, "message": exc.message}
+            if not _is_forbidden_error(exc):
+                orders_api_error = _extract_api_error(exc)
     if selected_session_id and "SO-1" in perms:
         try:
             pick_session = _enrich_pick_session(
@@ -386,12 +434,28 @@ def outbound_page(
                 loc_map,
             )
         except ClientApiError as exc:
-            api_error = {"code": exc.code, "message": exc.message}
+            if not _is_forbidden_error(exc):
+                pick_api_error = _extract_api_error(exc)
+    pick_opt_errors: list[dict[str, str]] = []
     pick_sessions = (
-        _load_pick_session_options(api, user, selected_session_id, pick_session)
+        _load_pick_session_options(
+            api, user, selected_session_id, pick_session, errors_out=pick_opt_errors
+        )
         if "SO-1" in perms
         else []
     )
+    picker_errors: list[dict[str, str]] = []
+    pickers = _load_pick_session_pickers(api, errors_out=picker_errors)
+    has_page_error = orders_api_error is not None or pick_api_error is not None
+    if not has_page_error and pick_opt_errors:
+        pick_api_error = pick_opt_errors[0]
+        has_page_error = True
+    # Picker gắn với bảng đơn (QL-2.1); gán khi chưa có lỗi khác
+    if not has_page_error and picker_errors:
+        orders_api_error = picker_errors[0]
+        has_page_error = True
+    # Bỏ _load_packing_lookups ở /outbound (lỗi hiện ở /outbound/packing)
+    pack_api_error: dict[str, str] | None = None
     return templates.TemplateResponse(
         request=request,
         name="outbound/index.html",
@@ -403,14 +467,16 @@ def outbound_page(
             "role_code": user.get("role_code", ""),
             "perms": perms,
             "orders": orders,
-            "pickers": _load_pick_session_pickers(api),
+            "pickers": pickers,
             "selected_status": status or "",
             "pick_session": pick_session,
             "pick_sessions": pick_sessions,
             "session_id": selected_session_id,
             "pick_action_url": "/outbound",
             "reason_codes": _load_active_reason_codes(api),
-            "api_error": api_error,
+            "orders_api_error": orders_api_error,
+            "pick_api_error": pick_api_error,
+            "pack_api_error": pack_api_error,
         },
     )
 
@@ -441,7 +507,12 @@ def outbound_picking_page(
             )
         except ClientApiError as exc:
             api_error = {"code": exc.code, "message": exc.message}
-    pick_sessions = _load_pick_session_options(api, user, selected_session_id, pick_session)
+    pick_opt_errors: list[dict[str, str]] = []
+    pick_sessions = _load_pick_session_options(
+        api, user, selected_session_id, pick_session, errors_out=pick_opt_errors
+    )
+    if api_error is None and pick_opt_errors:
+        api_error = pick_opt_errors[0]
     return templates.TemplateResponse(
         request=request,
         name="outbound/picking.html",
@@ -498,6 +569,7 @@ def _load_gi_options(
     order_id: str = "",
     gi_info: dict[str, Any] | None = None,
     selected_gi_id: str = "",
+    errors_out: list[dict[str, str]] | None = None,
 ) -> list[dict[str, str]]:
     options: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -517,8 +589,8 @@ def _load_gi_options(
                         gi_no = str(pkg.get("gi_number") or "–").strip()
                         seen.add(gid)
                         options.append({"id": gid, "label": gi_no})
-        except ClientApiError:
-            pass
+        except ClientApiError as exc:
+            _record_api_error(errors_out, exc)
 
     if isinstance(gi_info, dict):
         gid = str(gi_info.get("gi_id") or "").strip()
@@ -541,6 +613,7 @@ def _load_packing_lookups(
     selected_order_id: str = "",
     gi_info: dict[str, Any] | None = None,
     selected_gi_id: str = "",
+    errors_out: list[dict[str, str]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, str]], list[dict[str, str]]]:
     boxes: list[dict[str, Any]] = []
     vehs: list[dict[str, Any]] = []
@@ -550,12 +623,14 @@ def _load_packing_lookups(
         if isinstance(raw_b, list):
             boxes = raw_b
     except ClientApiError:
+        # Tra cứu phụ danh mục loại thùng
         pass
     try:
         raw_v = api.get("/vehicles", params={"is_active": "true", "page_size": 100}).get("data", [])
         if isinstance(raw_v, list):
             vehs = raw_v
     except ClientApiError:
+        # Tra cứu phụ danh mục phương tiện
         pass
     seen: set[str] = set()
     for st in ("PICKED", "PACKING", "READY_TO_SHIP"):
@@ -570,13 +645,14 @@ def _load_packing_lookups(
                         if opt["id"] and opt["id"] not in seen:
                             seen.add(opt["id"])
                             orders.append(opt)
-        except ClientApiError:
-            pass
+        except ClientApiError as exc:
+            _record_api_error(errors_out, exc)
     gi_options = _load_gi_options(
         api,
         order_id=selected_order_id,
         gi_info=gi_info,
         selected_gi_id=selected_gi_id,
+        errors_out=errors_out,
     )
     return boxes, vehs, orders, gi_options
 
@@ -594,9 +670,11 @@ def outbound_packing_page(
         return _render_403(request, user, menu, "Chỉ nhân viên đóng gói mới có quyền truy cập")
     api = ApiClient(token=get_session_token(request))
     selected_oid = (order_id or "").strip()
+    pack_errors: list[dict[str, str]] = []
     box_types, vehicles, packing_orders, gi_options = _load_packing_lookups(
-        api, selected_order_id=selected_oid
+        api, selected_order_id=selected_oid, errors_out=pack_errors
     )
+    pack_api_error = pack_errors[0] if pack_errors else None
     return get_templates(request).TemplateResponse(
         request=request,
         name="outbound/packing.html",
@@ -606,6 +684,7 @@ def outbound_packing_page(
             "menu": menu,
             "active_menu": "outbound",
             "perms": perms,
+            "api_error": pack_api_error,
             "box_types": box_types,
             "vehicles": vehicles,
             "packing_orders": packing_orders,
@@ -627,7 +706,10 @@ def outbound_pack_gi_options_htmx(
     api = ApiClient(token=get_session_token(request))
     selected_oid = order_id.strip()
     selected_gid = gi_id.strip()
-    gi_options = _load_gi_options(api, order_id=selected_oid, selected_gi_id=selected_gid)
+    gi_errors: list[dict[str, str]] = []
+    gi_options = _load_gi_options(
+        api, order_id=selected_oid, selected_gi_id=selected_gid, errors_out=gi_errors
+    )
     parts = ['<option value="">-- Chọn phiếu GI --</option>']
     for opt in gi_options:
         opt_id = str(opt.get("id") or "")
@@ -636,6 +718,9 @@ def outbound_pack_gi_options_htmx(
         safe_id = html.escape(opt_id, quote=True)
         safe_label = html.escape(opt_label, quote=False)
         parts.append(f'<option value="{safe_id}"{sel}>{safe_label}</option>')
+    if gi_errors:
+        err_text = html.escape(f"⚠ [{gi_errors[0]['code']}] {gi_errors[0]['message']}", quote=False)
+        parts.append(f'<option value="" disabled>{err_text}</option>')
     return HTMLResponse(content="\n".join(parts))
 
 
@@ -796,12 +881,19 @@ def outbound_confirm_pick_htmx(
             lot_map,
             loc_map,
         )
-    except ClientApiError:
-        pass
+    except ClientApiError as exc:
+        if not _is_forbidden_error(exc) and api_error is None:
+            api_error = _extract_api_error(exc)
+    opt_errors: list[dict[str, str]] = []
+    pick_sessions = _load_pick_session_options(
+        api, user, pick_session_id, ps, errors_out=opt_errors
+    )
+    if api_error is None and opt_errors:
+        api_error = opt_errors[0]
     ctx = {
         "request": request,
         "pick_session": ps,
-        "pick_sessions": _load_pick_session_options(api, user, pick_session_id, ps),
+        "pick_sessions": pick_sessions,
         "session_id": pick_session_id,
         "pick_action_url": pick_action_url,
         "reason_codes": _load_active_reason_codes(api),
@@ -852,12 +944,19 @@ def outbound_exception_pick_htmx(
             lot_map,
             loc_map,
         )
-    except ClientApiError:
-        pass
+    except ClientApiError as exc:
+        if not _is_forbidden_error(exc) and api_error is None:
+            api_error = _extract_api_error(exc)
+    opt_errors: list[dict[str, str]] = []
+    pick_sessions = _load_pick_session_options(
+        api, user, pick_session_id, ps, errors_out=opt_errors
+    )
+    if api_error is None and opt_errors:
+        api_error = opt_errors[0]
     ctx = {
         "request": request,
         "pick_session": ps,
-        "pick_sessions": _load_pick_session_options(api, user, pick_session_id, ps),
+        "pick_sessions": pick_sessions,
         "session_id": pick_session_id,
         "pick_action_url": pick_action_url,
         "reason_codes": _load_active_reason_codes(api),
@@ -960,12 +1059,16 @@ def outbound_pack_ship_htmx(
             "order_status": "",
             "waybill_text": "chờ vận đơn",
         }
+    lookup_errors: list[dict[str, str]] = []
     box_types, vehicles, packing_orders, gi_options = _load_packing_lookups(
         api,
         selected_order_id=selected_order_id,
         gi_info=gi_info,
         selected_gi_id=selected_gi_id,
+        errors_out=lookup_errors,
     )
+    if api_error is None and lookup_errors:
+        api_error = lookup_errors[0]
     ctx = {
         "request": request,
         "flash_msg": flash_msg,

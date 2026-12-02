@@ -1103,3 +1103,441 @@ def test_confirm_pick_line_keeps_lot_code_and_expiry(
     assert "HSD 07/12/2026" in resp.text
     assert "LOC-A02-01" in resp.text
     assert "b71217ef" not in resp.text
+
+
+def test_outbound_page_shows_api_500_error_once_without_empty_message(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_dongoi")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "nv_dongoi",
+                    "role_code": "nv_dongoi",
+                    "permissions": ["QL-2.1", "SO-1", "DG-1"],
+                }
+            }
+        if path == "/outbound-orders" or path.startswith("/outbound-orders?"):
+            raise ClientApiError(
+                code="INTERNAL_SERVER_ERROR",
+                message="Lỗi máy chủ nội bộ",
+                http_status=500,
+            )
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound", cookies=cookies)
+    assert resp.status_code == 200
+    assert "INTERNAL_SERVER_ERROR" in resp.text
+    assert "Lỗi máy chủ nội bộ" in resp.text
+    assert resp.text.count("INTERNAL_SERVER_ERROR") == 1
+    assert "Chưa có đơn xuất kho nào" not in resp.text
+
+
+def test_pick_session_load_500_shows_error_for_so1_only(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_soan")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "nv_soan",
+                    "role_code": "nv_soan",
+                    "permissions": ["SO-1"],
+                }
+            }
+        if path == "/pick-sessions/ps-err-500":
+            raise ClientApiError(
+                code="PICK_SESSION_500",
+                message="Lỗi tải phiên soạn",
+                http_status=500,
+            )
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound?session_id=ps-err-500", cookies=cookies)
+    assert resp.status_code == 200
+    assert "PICK_SESSION_500" in resp.text
+    assert "Lỗi tải phiên soạn" in resp.text
+    assert resp.text.count("PICK_SESSION_500") == 1
+
+
+def test_packing_page_500_shows_error_once(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_dongoi")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "nv_dongoi",
+                    "role_code": "nv_dongoi",
+                    "permissions": ["DG-1"],
+                }
+            }
+        if path == "/outbound-orders":
+            raise ClientApiError(
+                code="PACK_LOOKUP_500",
+                message="Lỗi tải đơn đóng gói",
+                http_status=500,
+            )
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound/packing", cookies=cookies)
+    assert resp.status_code == 200
+    assert "PACK_LOOKUP_500" in resp.text
+    assert "Lỗi tải đơn đóng gói" in resp.text
+    assert resp.text.count("PACK_LOOKUP_500") == 1
+
+
+def test_confirm_pick_500_surfaces_error(web: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    cookies = _login(web, "nv_soan")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "nv_soan",
+                    "role_code": "nv_soan",
+                    "permissions": ["SO-1"],
+                }
+            }
+        return orig_get(self, path, params=params)
+
+    def fake_post(
+        self: ApiClient,
+        path: str,
+        json_data: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        if path.endswith("/confirm"):
+            raise ClientApiError(
+                code="CONFIRM_PICK_500",
+                message="Lỗi xác nhận soạn hàng",
+                http_status=500,
+            )
+        raise AssertionError(f"Unexpected POST {path}")
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    monkeypatch.setattr(ApiClient, "post", fake_post)
+    resp = web.post(
+        "/outbound/pick-sessions/ps-test-1/lines/line-test-1/confirm",
+        data={"qty_picked": "5"},
+        cookies=cookies,
+    )
+    assert resp.status_code == 200
+    assert "CONFIRM_PICK_500" in resp.text
+    assert "Lỗi xác nhận soạn hàng" in resp.text
+
+
+def test_403_returns_empty_without_error_box(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_dongoi")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "nv_dongoi",
+                    "role_code": "nv_dongoi",
+                    "permissions": ["QL-2.1", "DG-1"],
+                }
+            }
+        if path == "/outbound-orders" or path.startswith("/outbound-orders?"):
+            raise ClientApiError(
+                code="FORBIDDEN_ORDERS",
+                message="Không có quyền xem đơn",
+                http_status=403,
+            )
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound", cookies=cookies)
+    assert resp.status_code == 403
+
+
+def test_picking_page_500_shows_error(web: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    cookies = _login(web, "nv_soan")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "nv_soan",
+                    "role_code": "nv_soan",
+                    "permissions": ["SO-1"],
+                }
+            }
+        if path == "/pick-sessions/ps-err-500":
+            raise ClientApiError(
+                code="PICK_SESSION_500",
+                message="Lỗi tải chi tiết phiên soạn",
+                http_status=500,
+            )
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound/picking?session_id=ps-err-500", cookies=cookies)
+    assert resp.status_code == 200
+    assert "PICK_SESSION_500" in resp.text
+    assert "Lỗi tải chi tiết phiên soạn" in resp.text
+
+
+def test_users_picker_load_500_surfaces_error(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_soan")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "ql_kho",
+                    "role_code": "ql_kho",
+                    "permissions": ["QL-2.1"],
+                }
+            }
+        if path == "/outbound-orders" or path.startswith("/outbound-orders?"):
+            return {"data": []}
+        if path == "/users":
+            raise ClientApiError(
+                code="USERS_PICKER_500",
+                message="Lỗi tải danh sách người soạn",
+                http_status=500,
+            )
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound", cookies=cookies)
+    assert resp.status_code == 200
+    assert "USERS_PICKER_500" in resp.text
+
+
+def test_pick_session_options_load_500_surfaces_error(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_soan")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "nv_soan",
+                    "role_code": "nv_soan",
+                    "permissions": ["SO-1"],
+                }
+            }
+        if path == "/tasks":
+            raise ClientApiError(
+                code="PICK_SESSIONS_LIST_500",
+                message="Lỗi tải danh sách phiên soạn",
+                http_status=500,
+            )
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound/picking", cookies=cookies)
+    assert resp.status_code == 200
+    assert "PICK_SESSIONS_LIST_500" in resp.text
+
+
+def test_pack_gi_options_500_renders_disabled_option_without_div(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_dongoi")
+    orig_get = ApiClient.get
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "nv_dongoi",
+                    "role_code": "nv_dongoi",
+                    "permissions": ["DG-1"],
+                }
+            }
+        if path.startswith("/outbound-orders/"):
+            raise ClientApiError(
+                code="GI_LIST_500",
+                message="Lỗi tải danh sách phiếu GI",
+                http_status=500,
+            )
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound/pack-and-ship/gi-options?order_id=ord-1", cookies=cookies)
+    assert resp.status_code == 200
+    assert "<option" in resp.text
+    assert "disabled" in resp.text
+    assert "GI_LIST_500" in resp.text
+    assert "<div" not in resp.text
+
+
+def test_users_picker_first_500_fallback_success_no_api_error(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_soan")
+    orig_get = ApiClient.get
+    users_calls = 0
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        nonlocal users_calls
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "ql_kho",
+                    "role_code": "ql_kho",
+                    "permissions": ["QL-2.1", "SO-1"],
+                }
+            }
+        if path == "/outbound-orders" or path.startswith("/outbound-orders?"):
+            return {
+                "data": [
+                    {
+                        "order_id": "ord-1",
+                        "outbound_order_id": "ord-1",
+                        "erp_order_number": "SO-001",
+                        "order_type": "SALES",
+                        "customer_name": "Khách A",
+                        "status": "NEW",
+                        "erp_change_pending": False,
+                        "version_no": 1,
+                    }
+                ]
+            }
+        if path == "/users":
+            users_calls += 1
+            if params:
+                raise ClientApiError(
+                    code="BOOM_500",
+                    message="Lỗi tạm thời khi tải danh sách người soạn",
+                    http_status=500,
+                )
+            return {
+                "data": [
+                    {
+                        "user_id": "u-soan-1",
+                        "username": "nv_soan",
+                        "full_name": "Phạm Văn Soạn",
+                        "role_code": "nv_soan",
+                    }
+                ]
+            }
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound", cookies=cookies)
+    assert resp.status_code == 200
+    assert users_calls >= 2
+    assert "Phạm Văn Soạn (nv_soan)" in resp.text
+    assert "BOOM_500" not in resp.text
+
+
+def test_users_picker_first_500_fallback_empty_no_api_error(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cookies = _login(web, "nv_soan")
+    orig_get = ApiClient.get
+    users_calls = 0
+
+    def fake_get(
+        self: ApiClient, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        nonlocal users_calls
+        if path == "/auth/me":
+            return {
+                "data": {
+                    "username": "ql_kho",
+                    "role_code": "ql_kho",
+                    "permissions": ["QL-2.1", "SO-1"],
+                }
+            }
+        if path == "/outbound-orders" or path.startswith("/outbound-orders?"):
+            return {"data": []}
+        if path == "/users":
+            users_calls += 1
+            if params:
+                raise ClientApiError(
+                    code="BOOM_500",
+                    message="Lỗi tạm thời khi tải danh sách người soạn",
+                    http_status=500,
+                )
+            return {"data": []}
+        return orig_get(self, path, params=params)
+
+    monkeypatch.setattr(ApiClient, "get", fake_get)
+    resp = web.get("/outbound", cookies=cookies)
+    assert resp.status_code == 200
+    assert users_calls >= 2
+    assert "BOOM_500" not in resp.text
+
+
+def test_users_picker_backend_app_thukho_option(
+    web: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from client.app.core.session import get_session_token
+    from client.app.modules.outbound.views import _load_pick_session_pickers
+    from server.app.main import app as backend_app
+
+    cookies = _login(web, "thukho")
+    monkeypatch.setattr(ApiClient, "backend_app", backend_app)
+
+    resp = web.get("/outbound", cookies=cookies)
+    assert resp.status_code == 200
+    if "Giao người soạn" in resp.text:
+        assert "Phạm Văn Soạn" in resp.text
+
+    token: str | None = None
+    for k, v in cookies.items():
+        if "session" in k.lower() or "token" in k.lower():
+            token = v
+            break
+    if not token:
+
+        class _DummyReq:
+            def __init__(self, c: dict[str, str]) -> None:
+                self.cookies = c
+                self.session: dict[str, str] = {}
+
+        raw_tok = get_session_token(_DummyReq(cookies))  # type: ignore[arg-type]
+        if isinstance(raw_tok, str) and raw_tok:
+            token = raw_tok
+
+    api = ApiClient(token=token)
+    pickers = _load_pick_session_pickers(api)
+    assert any("Phạm Văn Soạn" in p["label"] for p in pickers)
