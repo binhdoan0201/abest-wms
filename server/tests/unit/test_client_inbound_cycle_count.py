@@ -540,7 +540,7 @@ def test_inbound_api_500_shows_error_once_not_empty_state(web: TestClient) -> No
     expected_err = "[INTERNAL_ERROR] Lỗi máy chủ giả lập 500 khi tải dữ liệu nhập kho"
     assert expected_err in page.text
     assert page.text.count(expected_err) == 1
-    assert "không có dữ liệu" not in page.text.lower()
+    assert "Chưa có phiếu GRN nào" not in page.text
 
 
 def test_cycle_count_api_500_shows_error_once_not_empty_state(web: TestClient) -> None:
@@ -570,4 +570,33 @@ def test_cycle_count_api_500_shows_error_once_not_empty_state(web: TestClient) -
     expected_err = "[INTERNAL_ERROR] Lỗi máy chủ giả lập 500 khi tải phiếu kiểm kê"
     assert expected_err in page.text
     assert page.text.count(expected_err) == 1
-    assert "không có dữ liệu" not in page.text.lower()
+    assert "Chưa có phiếu kiểm kê nào" not in page.text
+
+
+def test_inbound_pallets_api_500_hides_empty_state_for_nv_cat(web: TestClient) -> None:
+    """Khi /pallets trả 500 ở trang Nhập kho (nv_cat), hiện lỗi 1 lần và ẩn câu báo rỗng."""
+    from client.app.core.api_client import ClientApiError
+
+    cat_cookie = _web_login(web, "nv_cat")
+    orig_get = ApiClient.get
+
+    def _boom_get(self: ApiClient, path: str, params=None):  # type: ignore[no-untyped-def]
+        if path.startswith("/pallets"):
+            raise ClientApiError(
+                code="BOOM_500",
+                message="Lỗi máy chủ giả lập 500 khi tải danh sách pallet",
+                http_status=500,
+            )
+        return orig_get(self, path, params=params)
+
+    ApiClient.get = _boom_get  # type: ignore[method-assign]
+    try:
+        page = web.get("/inbound", cookies={"abest_session": cat_cookie})
+    finally:
+        ApiClient.get = orig_get  # type: ignore[method-assign]
+
+    assert page.status_code == 200
+    expected_err = "[BOOM_500] Lỗi máy chủ giả lập 500 khi tải danh sách pallet"
+    assert expected_err in page.text
+    assert page.text.count(expected_err) == 1
+    assert "Không có pallet STAGED nào (hoặc mở từ link task cất hàng)" not in page.text
