@@ -313,8 +313,9 @@ def approval_decide_htmx(
 
     try:
         detail = api.get(f"/approvals/{approval_id}", params={"lock": "false"}).get("data")
-    except ClientApiError:
-        pass
+    except ClientApiError as exc:
+        if exc.http_status != 403 and api_error is None:
+            api_error = {"code": exc.code, "message": exc.message}
 
     resp = get_templates(request).TemplateResponse(
         request=request,

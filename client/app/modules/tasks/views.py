@@ -43,21 +43,24 @@ def _render_403(
     )
 
 
-def _load_workers(api: ApiClient) -> list[dict[str, Any]]:
-    """Tải danh sách nhân viên đủ điều kiện nhận việc (`can_receive_tasks`) trong kho."""
+def _load_workers(api: ApiClient) -> tuple[list[dict[str, Any]], dict[str, str] | None]:
+    """T?i danh s?ch nh?n vi?n ?? ?i?u ki?n nh?n vi?c (`can_receive_tasks`) trong kho."""
     try:
         data = api.get("/users", params={"page_size": 100}).get("data", [])
         if isinstance(data, list):
-            return [
+            workers = [
                 u
                 for u in data
                 if u.get("is_active", True)
                 and u.get("can_receive_tasks") is True
                 and u.get("role_code") not in BLOCKED_ROLES
             ]
-    except ClientApiError:
-        pass
-    return []
+            return workers, None
+        return [], None
+    except ClientApiError as exc:
+        if exc.http_status == 403:
+            return [], None
+        return [], {"code": exc.code, "message": exc.message}
 
 
 def _resolve_task_open_url(task: dict[str, Any]) -> str | None:
@@ -148,7 +151,7 @@ def tasks_page(
     except ClientApiError as exc:
         return _render_403(request, user, menu, exc.message, exc.code)
 
-    workers = _load_workers(api) if is_supervisor else []
+    workers, workers_error = _load_workers(api) if is_supervisor else ([], None)
 
     return templates.TemplateResponse(
         request=request,
@@ -161,6 +164,7 @@ def tasks_page(
             "is_supervisor": is_supervisor,
             "tasks": tasks,
             "workers": workers,
+            "workers_error": workers_error,
             "filters": {
                 "scope": effective_scope,
                 "status": status or "",
@@ -215,6 +219,7 @@ def create_task_htmx(
         api_error = {"code": exc.code, "message": exc.message}
 
     tasks, _ = _fetch_tasks(api, scope="all" if is_supervisor else "mine")
+    workers, workers_error = _load_workers(api) if is_supervisor else ([], None)
     return get_templates(request).TemplateResponse(
         request=request,
         name="tasks/_tasks_panel.html",
@@ -223,7 +228,8 @@ def create_task_htmx(
             "user": user,
             "is_supervisor": is_supervisor,
             "tasks": tasks,
-            "workers": _load_workers(api) if is_supervisor else [],
+            "workers": workers,
+            "workers_error": workers_error,
             "flash_msg": flash_msg,
             "api_error": api_error,
         },
@@ -255,6 +261,7 @@ def auto_assign_queue_htmx(
         api_error = {"code": exc.code, "message": exc.message}
 
     tasks, _ = _fetch_tasks(api, scope="all" if is_supervisor else "mine")
+    workers, workers_error = _load_workers(api) if is_supervisor else ([], None)
     return get_templates(request).TemplateResponse(
         request=request,
         name="tasks/_tasks_panel.html",
@@ -263,7 +270,8 @@ def auto_assign_queue_htmx(
             "user": user,
             "is_supervisor": is_supervisor,
             "tasks": tasks,
-            "workers": _load_workers(api) if is_supervisor else [],
+            "workers": workers,
+            "workers_error": workers_error,
             "flash_msg": flash_msg,
             "api_error": api_error,
         },
@@ -344,6 +352,7 @@ def dispatch_task_htmx(
         api_error = {"code": exc.code, "message": exc.message}
 
     tasks, _ = _fetch_tasks(api, scope="all" if is_supervisor else "mine")
+    workers, workers_error = _load_workers(api) if is_supervisor else ([], None)
     return get_templates(request).TemplateResponse(
         request=request,
         name="tasks/_tasks_panel.html",
@@ -352,7 +361,8 @@ def dispatch_task_htmx(
             "user": user,
             "is_supervisor": is_supervisor,
             "tasks": tasks,
-            "workers": _load_workers(api) if is_supervisor else [],
+            "workers": workers,
+            "workers_error": workers_error,
             "flash_msg": flash_msg,
             "api_error": api_error,
         },
