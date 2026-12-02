@@ -1510,6 +1510,8 @@ def test_users_picker_first_500_fallback_empty_no_api_error(
 def test_users_picker_backend_app_thukho_option(
     web: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from client.app.core.session import get_session_token
+    from client.app.modules.outbound.views import _load_pick_session_pickers
     from server.app.main import app as backend_app
 
     cookies = _login(web, "thukho")
@@ -1520,8 +1522,22 @@ def test_users_picker_backend_app_thukho_option(
     if "Giao người soạn" in resp.text:
         assert "Phạm Văn Soạn" in resp.text
 
-    from client.app.modules.outbound.views import _load_pick_session_pickers
+    token: str | None = None
+    for k, v in cookies.items():
+        if "session" in k.lower() or "token" in k.lower():
+            token = v
+            break
+    if not token:
 
-    api = ApiClient(cookies=cookies)
+        class _DummyReq:
+            def __init__(self, c: dict[str, str]) -> None:
+                self.cookies = c
+                self.session: dict[str, str] = {}
+
+        raw_tok = get_session_token(_DummyReq(cookies))  # type: ignore[arg-type]
+        if isinstance(raw_tok, str) and raw_tok:
+            token = raw_tok
+
+    api = ApiClient(token=token)
     pickers = _load_pick_session_pickers(api)
     assert any("Phạm Văn Soạn" in p["label"] for p in pickers)
