@@ -1,6 +1,7 @@
 """Integration tests cho module dashboard qua HTTP."""
 
 import uuid
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -43,6 +44,12 @@ def test_dashboard_inventory_quantities_are_strings_and_param_validated() -> Non
     data = client.get("/api/v1/dashboard/inventory", headers=headers).json()["data"]
     assert isinstance(data["quantities"]["available"], str)
     assert data["near_expiry_days"] == 30
+    q = {k: Decimal(v) for k, v in data["quantities"].items()}
+    # lô hết hạn tách khỏi khả dụng nhưng vẫn nằm trong tồn thực tế
+    assert q["expired"] >= 0
+    assert q["on_hand"] == (
+        q["available"] + q["expired"] + q["allocated"] + q["counting"] + q["locked"]
+    )
 
     resp = client.get("/api/v1/dashboard/inventory?near_expiry_days=0", headers=headers)
     assert resp.status_code == 422

@@ -58,6 +58,9 @@ def get_optional_user(request: Request) -> dict[str, Any] | None:
 HOME_BY_ROLE: dict[str, str] = {
     "bgd": "/dashboard",
     "admin": "/master-data",
+    # thủ kho làm việc chính ở hàng chờ duyệt D1; quản lý theo dõi tổng quan, KPI
+    "thukho": "/approvals",
+    "quanly": "/dashboard",
     "nv-nhan": "/inbound",
     "nv-cat": "/inbound",
     "nv-soan": "/outbound/picking",

@@ -226,7 +226,7 @@ Danh sách 9 vai trò (`role_id`, `role_code`, `role_name`, `actor_group`, `defa
 
 Audit của mục 10 đến 13: `USER_CREATE`, `USER_UPDATE`, `USER_DEACTIVATE`, `USER_RESET_PASSWORD` (`entity_name = users`).
 
-Giới hạn hiện tại: token đã cấp trước khi khóa vẫn dùng được đến khi hết hạn (8 giờ); đăng nhập và làm mới token đã bị chặn ngay.
+Khóa, ngừng dùng hay đổi vai trò có hiệu lực ngay với token đã cấp: mỗi request đọc lại trạng thái, vai trò từ CSDL (xem `docs/api/auth.md`).
 
 ## Mã lỗi riêng của module
 

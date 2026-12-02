@@ -46,7 +46,9 @@
         <a href="/cycle-count?sheet_id={{ s.count_sheet_id }}" class="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-sm font-medium">Mở đếm</a>
       </div>
       {% else %}
+      {% if not api_error %}
       <p class="text-sm text-slate-400 py-3">Chưa có phiếu kiểm kê nào</p>
+      {% endif %}
       {% endfor %}
     </div>
   </div>

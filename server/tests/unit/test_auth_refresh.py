@@ -62,7 +62,8 @@ def test_refresh_rejects_missing_expired_and_locked() -> None:
         db.execute(text("UPDATE users SET status = 'LOCKED' WHERE user_id = :u"), {"u": NV_NHAN})
         db.commit()
         resp = api.post("/api/v1/auth/refresh", headers={"Authorization": f"Bearer {token}"})
-        assert resp.status_code == 403
+        # token cũ bị chặn ngay khi khóa (401 để client đưa về trang đăng nhập)
+        assert resp.status_code == 401
         assert resp.json()["error"]["code"] == "AUTH_ACCOUNT_LOCKED"
     finally:
         db.execute(text("UPDATE users SET status = 'ACTIVE' WHERE user_id = :u"), {"u": NV_NHAN})

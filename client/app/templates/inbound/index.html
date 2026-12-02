@@ -62,7 +62,9 @@
               </td>
             </tr>
             {% else %}
+            {% if not api_error %}
             <tr><td colspan="4" class="py-4 text-center text-slate-400">Chưa có phiếu GRN nào</td></tr>
+            {% endif %}
             {% endfor %}
           </tbody>
         </table>
@@ -248,7 +250,9 @@
       </div>
       {% else %}
       <div class="flex-1 px-3 py-2 rounded-lg bg-slate-50 text-sm text-slate-500">
+        {% if not api_error %}
         Không có pallet STAGED nào (hoặc mở từ link task cất hàng)
+        {% endif %}
       </div>
       {% endif %}
       {% if staged_pallets or pallet_id %}

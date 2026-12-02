@@ -41,8 +41,10 @@ def _safe_list(
             return [x for x in raw if isinstance(x, dict)]
         if isinstance(raw, dict) and isinstance(raw.get("items"), list):
             return [x for x in raw["items"] if isinstance(x, dict)]
-    except ClientApiError:
-        pass
+    except ClientApiError as exc:
+        if exc.http_status == 403:
+            return []
+        raise
     return []
 
 
@@ -82,20 +84,25 @@ def cycle_count_index(
         if active_sheet_id:
             selected_sheet = api.get(f"/cycle-counts/{active_sheet_id}").get("data")
     except ClientApiError as exc:
-        api_err = exc.message
+        if api_err is None:
+            api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
 
-    locations = _safe_list(api, "/locations", {"page_size": 100})
-    for loc in locations:
-        lid = str(loc.get("location_id") or "")
-        lcode = str(loc.get("location_code") or loc.get("code") or "")
-        if lid and lcode:
-            location_code_map[lid] = lcode
+    try:
+        locations = _safe_list(api, "/locations", {"page_size": 100})
+        for loc in locations:
+            lid = str(loc.get("location_id") or "")
+            lcode = str(loc.get("location_code") or loc.get("code") or "")
+            if lid and lcode:
+                location_code_map[lid] = lcode
 
-    for sku in _safe_list(api, "/skus", {"page_size": 100}):
-        sid = str(sku.get("sku_id") or "")
-        scode = str(sku.get("sku_code") or "")
-        if sid and scode:
-            sku_code_map[sid] = scode
+        for sku in _safe_list(api, "/skus", {"page_size": 100}):
+            sid = str(sku.get("sku_id") or "")
+            scode = str(sku.get("sku_code") or "")
+            if sid and scode:
+                sku_code_map[sid] = scode
+    except ClientApiError as exc:
+        if api_err is None:
+            api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
 
     return _tpl(request).TemplateResponse(
         request=request,

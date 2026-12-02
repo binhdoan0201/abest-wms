@@ -60,3 +60,14 @@ def test_vi_label_scoped_contexts() -> None:
     assert vi_label("APPROVED", "GRN") == "Đã duyệt"
     assert vi_label("OPEN", "CC") == "Đang mở"
     assert vi_label("PENDING", "CC") == "Chờ đếm"
+
+
+def test_vi_label_task_context() -> None:
+    from client.app.core.formatting import vi_label
+
+    assert vi_label("PICKING", "TASK") == "Soạn hàng"
+    assert vi_label("PICKING") == "Đang soạn"
+    assert vi_label("PACKING", "TASK") == "Đóng gói"
+    assert vi_label("PACKING") == "Đang đóng gói"
+    assert vi_label("RECEIVING", "TASK") == "Nhận hàng"
+    assert vi_label("RECEIVING") == "Đang nhận hàng"

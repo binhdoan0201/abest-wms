@@ -76,8 +76,9 @@ Query: `warehouse_id` (tùy chọn), `near_expiry_days` (1–365, mặc định 
 ```
 200 {"data": {
   "scope": {…}, "near_expiry_days": 30, "skus_in_stock": 1, "pallets_in_stock": 0,
-  "quantities": {"available": "126.000", "allocated": "0.000", "counting": "0.000",
-                 "locked": "0.000", "damaged": "1.000", "on_hand": "126.000"},
+  "quantities": {"available": "120.000", "expired": "6.000", "allocated": "0.000",
+                 "counting": "0.000", "locked": "0.000", "damaged": "1.000",
+                 "on_hand": "126.000"},
   "locations": {"total": 30, "occupied": 3, "empty": 27, "locked": 0, "occupancy_rate": 10.0,
                 "by_status": {"EMPTY": 27, "PARTIAL": 3}},
   "expired_lots": 1, "near_expiry_lots": 1,
@@ -88,7 +89,9 @@ Query: `warehouse_id` (tùy chọn), `near_expiry_days` (1–365, mặc định 
                             "qty_available": "0.000"}],
   "alerts": […]}}
 ```
-- `on_hand` = khả dụng + đã giữ + đang kiểm + khóa (không gồm hàng hư).
+- `available` không gồm lô đã hết hạn (hạn dùng trước ngày hôm nay, giờ Việt Nam), vì hàng đó không xuất
+  được; phần này nằm ở `expired`. `below_min_stock_list` cũng so với tồn khả dụng đã loại lô hết hạn.
+- `on_hand` = khả dụng + hết hạn + đã giữ + đang kiểm + khóa (không gồm hàng hư).
 - Vị trí «đã dùng» là `PARTIAL`, `FULL`; «khóa» là `COUNTING_LOCKED`, `MAINTENANCE_LOCKED`,
   `DAMAGED_HOLD`. Chỉ tính vị trí đang hoạt động.
 - `expiring_list` gồm lô đã hết hạn và sắp hết hạn còn tồn, hạn gần nhất trước, tối đa 10 dòng.
