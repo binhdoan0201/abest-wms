@@ -42,8 +42,10 @@ def _safe_list(
             return [x for x in raw if isinstance(x, dict)]
         if isinstance(raw, dict) and isinstance(raw.get("items"), list):
             return [x for x in raw["items"] if isinstance(x, dict)]
-    except ClientApiError:
-        pass
+    except ClientApiError as exc:
+        if exc.http_status == 403:
+            return []
+        raise
     return []
 
 
@@ -52,8 +54,10 @@ def _safe_dict(api: ApiClient, path: str) -> dict[str, Any] | None:
         raw = api.get(path).get("data")
         if isinstance(raw, dict):
             return raw
-    except ClientApiError:
-        pass
+    except ClientApiError as exc:
+        if exc.http_status == 403:
+            return None
+        raise
     return None
 
 
@@ -95,18 +99,29 @@ def inbound_index(
     api_err = err
 
     if "NH-1" in perms or "NH-5" in perms:
-        pos = _safe_list(api, "/purchase-orders", {"page_size": 100})
+        try:
+            pos = _safe_list(api, "/purchase-orders", {"page_size": 100})
+        except ClientApiError as exc:
+            if api_err is None:
+                api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
         try:
             grns = api.get("/grns").get("data", [])
         except ClientApiError as exc:
-            api_err = exc.message
+            if api_err is None:
+                api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
         if grn_id:
             try:
                 selected_grn = api.get(f"/grns/{grn_id}").get("data")
             except ClientApiError as exc:
-                api_err = exc.message
+                if api_err is None:
+                    api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
 
-        all_skus = _safe_list(api, "/skus", {"page_size": 100})
+        try:
+            all_skus = _safe_list(api, "/skus", {"page_size": 100})
+        except ClientApiError as exc:
+            if api_err is None:
+                api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
+            all_skus = []
         for s in all_skus:
             sid = str(s.get("sku_id") or "")
             scode = str(s.get("sku_code") or "")
@@ -124,7 +139,12 @@ def inbound_index(
                     }
                 )
 
-        raw_reasons = _safe_list(api, "/reason-codes", {"is_active": "true", "page_size": 100})
+        try:
+            raw_reasons = _safe_list(api, "/reason-codes", {"is_active": "true", "page_size": 100})
+        except ClientApiError as exc:
+            if api_err is None:
+                api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
+            raw_reasons = []
         reason_codes = [
             rc
             for rc in raw_reasons
@@ -135,7 +155,12 @@ def inbound_index(
         if isinstance(selected_grn, dict):
             po_id_val = selected_grn.get("po_id")
             if po_id_val:
-                po_detail = _safe_dict(api, f"/purchase-orders/{po_id_val}")
+                try:
+                    po_detail = _safe_dict(api, f"/purchase-orders/{po_id_val}")
+                except ClientApiError as exc:
+                    if api_err is None:
+                        api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
+                    po_detail = None
                 po_lines = po_detail.get("lines", []) if isinstance(po_detail, dict) else []
                 if isinstance(po_lines, list) and po_lines:
                     po_sku_opts: list[dict[str, Any]] = []
@@ -168,10 +193,19 @@ def inbound_index(
                         sku_code_map[sid] = str(ln.get("sku_code") or sid)
 
     if "CAT-1" in perms:
-        staged_pallets = _safe_list(api, "/pallets", {"status": "STAGED"})
+        try:
+            staged_pallets = _safe_list(api, "/pallets", {"status": "STAGED"})
+        except ClientApiError as exc:
+            if api_err is None:
+                api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
         active_pallet_id = (pallet_id or "").strip()
         if active_pallet_id:
-            p_detail = _safe_dict(api, f"/pallets/{active_pallet_id}")
+            try:
+                p_detail = _safe_dict(api, f"/pallets/{active_pallet_id}")
+            except ClientApiError as exc:
+                if api_err is None:
+                    api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
+                p_detail = None
             raw_ver: Any = None
             if isinstance(p_detail, dict) and p_detail.get("version_no") is not None:
                 raw_ver = p_detail["version_no"]
