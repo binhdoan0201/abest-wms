@@ -1695,7 +1695,7 @@ def test_packing_page_loads_waiting_waybill_orders_and_preserves_gi_on_409(
 def test_confirm_gi_shows_lookup_error_when_orders_list_fails(
     web: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Sau khi confirm_gi thanh cong, neu GET /outbound-orders loi 500 thi van hien loi tai du lieu."""
+    """Sau confirm_gi, loi 500 khi tai danh sach don van hien thi."""
     cookies = _login(web, "nv_dongoi")
     order_detail_calls: list[str] = []
 
