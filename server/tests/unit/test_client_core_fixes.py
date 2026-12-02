@@ -72,3 +72,15 @@ def test_inventory_lookup_hides_only_permission_errors() -> None:
     assert inventory_views._safe_get(_FailingApi(403), "/lots") == []  # type: ignore[arg-type]
     with pytest.raises(ClientApiError):
         inventory_views._safe_get(_FailingApi(500), "/lots")  # type: ignore[arg-type]
+
+
+def test_layout_serves_tailwind_and_htmx_locally(web: TestClient) -> None:
+    """Demo chạy được khi mất mạng: không tải script từ CDN."""
+    page = web.get("/login")
+    for cdn in ("cdn.tailwindcss.com", "unpkg.com", "jsdelivr"):
+        assert cdn not in page.text
+    for path in ("/static/vendor/tailwindcss-3.4.16.js", "/static/vendor/htmx-2.0.4.min.js"):
+        assert f'src="{path}"' in page.text
+        asset = web.get(path)
+        assert asset.status_code == 200 and len(asset.content) > 10_000, path
+        assert "javascript" in asset.headers["content-type"]

@@ -137,7 +137,7 @@ class DashboardService:
         locked = sum(loc.get(s, 0) for s in LOCKED_LOCATION_STATUSES)
         on_hand = sum(
             Decimal(totals[k] or 0)
-            for k in ("qty_available", "qty_allocated", "qty_counting", "qty_locked")
+            for k in ("qty_available", "qty_expired", "qty_allocated", "qty_counting", "qty_locked")
         )
         alerts = _alerts(
             _alert(
@@ -167,6 +167,7 @@ class DashboardService:
             pallets_in_stock=int(totals["pallets_in_stock"]),
             quantities=StockQuantities(
                 available=_qty(totals["qty_available"]),
+                expired=_qty(totals["qty_expired"]),
                 allocated=_qty(totals["qty_allocated"]),
                 counting=_qty(totals["qty_counting"]),
                 locked=_qty(totals["qty_locked"]),

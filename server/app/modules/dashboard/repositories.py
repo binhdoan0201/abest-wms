@@ -17,6 +17,8 @@ from sqlalchemy.orm import Session
 LOCAL_TZ = "Asia/Ho_Chi_Minh"
 TODAY_START = f"(date_trunc('day', NOW() AT TIME ZONE '{LOCAL_TZ}') AT TIME ZONE '{LOCAL_TZ}')"
 TODAY_DATE = f"(NOW() AT TIME ZONE '{LOCAL_TZ}')::date"
+# Lô đã hết hạn (bảng `lots`, alias `lt`): không tính vào tồn khả dụng vì không xuất được
+_EXPIRED = f"COALESCE(lt.expiry_date < {TODAY_DATE}, FALSE)"
 
 OPEN_TASK_STATUSES = ("UNASSIGNED", "ASSIGNED", "IN_PROGRESS", "PAUSED_OFFLINE")
 OPEN_PO_STATUSES = ("PENDING", "RECEIVING", "PARTIAL_RECEIVED")
@@ -139,12 +141,15 @@ class DashboardRepository:
               COUNT(DISTINCT b.pallet_id) FILTER (
                 WHERE b.qty_available + b.qty_allocated + b.qty_counting
                       + b.qty_locked + b.qty_damaged > 0) AS pallets_in_stock,
-              COALESCE(SUM(b.qty_available), 0) AS qty_available,
+              COALESCE(SUM(b.qty_available) FILTER (WHERE NOT {_EXPIRED}), 0) AS qty_available,
+              COALESCE(SUM(b.qty_available) FILTER (WHERE {_EXPIRED}), 0) AS qty_expired,
               COALESCE(SUM(b.qty_allocated), 0) AS qty_allocated,
               COALESCE(SUM(b.qty_counting), 0) AS qty_counting,
               COALESCE(SUM(b.qty_locked), 0) AS qty_locked,
               COALESCE(SUM(b.qty_damaged), 0) AS qty_damaged
-            FROM inventory_balances b WHERE {_wh('b')}
+            FROM inventory_balances b
+            LEFT JOIN lots lt ON lt.lot_id = b.lot_id
+            WHERE {_wh('b')}
             """,
             {"wh": warehouse_id},
         )
@@ -201,12 +206,15 @@ class DashboardRepository:
     def below_min_stock(db: Session, warehouse_id: uuid.UUID | None) -> dict[str, Any]:
         base = f"""
             SELECT s.sku_code, s.sku_name, s.min_stock_level,
-                   COALESCE(SUM(b.qty_available), 0) AS qty_available
+                   COALESCE(SUM(b.qty_available) FILTER (WHERE NOT {_EXPIRED}), 0)
+                     AS qty_available
             FROM skus s
             LEFT JOIN inventory_balances b ON b.sku_id = s.sku_id AND {_wh('b')}
+            LEFT JOIN lots lt ON lt.lot_id = b.lot_id
             WHERE s.is_active AND s.min_stock_level > 0
             GROUP BY s.sku_code, s.sku_name, s.min_stock_level
-            HAVING COALESCE(SUM(b.qty_available), 0) < s.min_stock_level
+            HAVING COALESCE(SUM(b.qty_available) FILTER (WHERE NOT {_EXPIRED}), 0)
+                   < s.min_stock_level
         """
         p = {"wh": warehouse_id}
         total = db.execute(text(f"SELECT COUNT(*) FROM ({base}) x"), p).scalar_one()

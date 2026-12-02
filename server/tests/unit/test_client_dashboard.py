@@ -39,7 +39,8 @@ def _login(web: TestClient, username: str) -> tuple[str, str]:
 
 def test_home_path_by_role() -> None:
     assert home_path({"role_code": "bgd"}) == "/dashboard"
-    assert home_path({"role_code": "thukho"}) == "/inventory"
+    assert home_path({"role_code": "thukho"}) == "/approvals"
+    assert home_path({"role_code": "quanly"}) == "/dashboard"
     assert home_path(None) == "/inventory"
 
 
@@ -84,7 +85,8 @@ def test_dashboard_forbidden_for_staff(web: TestClient) -> None:
         ("nv_soan", "/outbound/picking"),
         ("nv_dongoi", "/outbound/packing"),
         ("nv_kiemke", "/cycle-count"),
-        ("thukho", "/inventory"),
+        ("thukho", "/approvals"),
+        ("quanly", "/dashboard"),
     ],
 )
 def test_staff_land_on_their_own_screen_without_error(

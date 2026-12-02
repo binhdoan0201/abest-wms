@@ -6,6 +6,14 @@
 
 ---
 
+## Kiểm tra tài khoản ở mỗi request
+
+Mọi endpoint cần token đọc lại trạng thái, vai trò, kho của người dùng từ CSDL, không tin claim trong token:
+
+- Tài khoản không còn `ACTIVE` (khóa, ngừng dùng) → `401 AUTH_ACCOUNT_LOCKED` ngay với token đã cấp. Client
+  nhận `401` thì xóa phiên và đưa về trang đăng nhập. Đăng nhập bằng mật khẩu khi tài khoản bị khóa vẫn trả `403`.
+- Admin đổi vai trò, kho thì quyền và phạm vi kho đổi ngay ở request kế tiếp, không chờ token hết hạn.
+
 ## Danh mục Endpoint
 
 ### 1. POST /api/v1/auth/login
@@ -25,7 +33,7 @@
 - **Mục đích:** Làm mới phiên (A-03): đổi token còn hạn lấy token mới 8 giờ. Vai trò, kho được đọc lại từ CSDL.
 - **Vai trò:** Mọi vai trò đã đăng nhập (gửi token hiện tại ở header `Authorization`).
 - **Phản hồi 200:** `access_token`, `token_type`, `expires_in_hours`.
-- **Lỗi:** AUTH_REQUIRED 401, AUTH_INVALID_TOKEN 401, AUTH_TOKEN_EXPIRED 401 (hết hạn thì phải đăng nhập lại), AUTH_ACCOUNT_LOCKED 403 (tài khoản bị khóa sau khi đăng nhập).
+- **Lỗi:** AUTH_REQUIRED 401, AUTH_INVALID_TOKEN 401, AUTH_TOKEN_EXPIRED 401 (hết hạn thì phải đăng nhập lại), AUTH_ACCOUNT_LOCKED 401 (tài khoản bị khóa sau khi đăng nhập).
 - **Client web:** middleware tự gọi khi token còn dưới 1 giờ và ghi cookie mới, người dùng không phải đăng nhập lại giữa ca.
 
 ### 4. POST /api/v1/auth/change-password

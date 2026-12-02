@@ -17,6 +17,37 @@ uvicorn client.app.main:app --port 3000      # cửa sổ 2
   (nút *Authorize*, dán token từ `POST /api/v1/auth/login`).
 - Mở sẵn các tab trình duyệt `http://localhost:3000` cho từng vai trò (cửa sổ ẩn danh riêng).
 
+### JSON dán sẵn cho Swagger
+
+Dán nguyên khối, **không gõ tay mã**: gõ nhầm mã NCC (ví dụ `NCC-001` thay vì `SUPP-001`) sinh nhật ký
+`FAILED_BUSINESS`, Tổng quan của BGĐ hiện đỏ «chứng từ đồng bộ ERP/TMS bị lỗi» suốt buổi. Nếu lỡ gửi sai,
+chạy lại `reset_db.sh` + `load_demo` trước khi quay. Mỗi số chứng từ chỉ gửi được một lần; muốn chạy lại
+cùng ngày thì đổi số cuối (`-001` → `-002`).
+
+Phần 2 bước 1, `POST /api/v1/integrations/erp/purchase-orders`:
+
+```json
+{
+  "erp_po_number": "PO-DEMO-001",
+  "warehouse_code": "WH01",
+  "supplier_code": "SUPP-001",
+  "lines": [{"line_number": 1, "sku_code": "SKU-GEN-008", "uom_code": "SET", "qty_ordered": 10}]
+}
+```
+
+Phần 3 bước 1, `POST /api/v1/integrations/erp/outbound-orders` (`cutoff_time` phải ở tương lai):
+
+```json
+{
+  "erp_order_number": "SO-DEMO-001",
+  "order_type": "SO",
+  "warehouse_code": "WH01",
+  "customer_code": "CUST-001",
+  "cutoff_time": "2099-12-31T17:00:00+07:00",
+  "lines": [{"line_number": 1, "sku_code": "SKU-GEN-008", "qty_ordered": 10}]
+}
+```
+
 Dữ liệu demo đã nạp: tồn trên kệ dãy A02 gồm sữa `SKU-FOOD-001` (lô hết hạn sau 6 ngày và lô sau
 90 ngày), bánh mì `SKU-FOOD-002` (lô đã hết hạn), bàn ủi `SKU-ELEC-003`, hộp thủy tinh `SKU-GEN-006`.
 
@@ -36,7 +67,7 @@ Dữ liệu demo đã nạp: tồn trên kệ dãy A02 gồm sữa `SKU-FOOD-001
 | 4 | `nv_nhan` | Thử đếm lại | Bị chặn: đếm lại phải người khác |
 | 5 | `nv_nhan2` | Đếm lại đủ 10, không hư → nộp | Hồ sơ cũ `SUPERSEDED`; khớp đủ thì phiếu tự duyệt, còn lệch thì thukho duyệt lại |
 | 6 | `nv_nhan` | Hoàn tất phiếu | Nhập tồn tại cửa nhận, pallet `STAGED`, sinh task cất hàng, GRN vào hàng đợi gửi ERP |
-| 7 | `nv_cat` | Gợi ý vị trí → quét mã vị trí → cất | Pallet `STORED`, task cất hàng hoàn tất |
+| 7 | `nv_cat` | **Nhiệm vụ** → task cất hàng đã được giao sẵn → **Mở** → gợi ý vị trí → quét mã vị trí → cất | Pallet `STORED`, task cất hàng hoàn tất |
 
 ## Phần 3 – Xuất kho (5 phút)
 
