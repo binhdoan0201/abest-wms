@@ -630,5 +630,6 @@ def test_tasks_workers_and_approval_decide_reload_api_errors(
         cookies={"abest_session": thukho_cookie},
     )
     assert decide_resp.status_code == 200
+    assert decide_resp.headers.get("HX-Trigger") == "approvalsUpdated"
     assert "INTERNAL_ERROR" in decide_resp.text
     assert "Lỗi máy chủ khi tải lại chi tiết hồ sơ." in decide_resp.text

@@ -44,7 +44,7 @@ def _render_403(
 
 
 def _load_workers(api: ApiClient) -> tuple[list[dict[str, Any]], dict[str, str] | None]:
-    """T?i danh s?ch nh?n vi?n ?? ?i?u ki?n nh?n vi?c (`can_receive_tasks`) trong kho."""
+    """Tải danh sách nhân viên đủ điều kiện nhận việc (`can_receive_tasks`) trong kho."""
     try:
         data = api.get("/users", params={"page_size": 100}).get("data", [])
         if isinstance(data, list):

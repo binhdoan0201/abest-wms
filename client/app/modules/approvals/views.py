@@ -329,6 +329,6 @@ def approval_decide_htmx(
             "flash_msg": flash_msg,
         },
     )
-    if api_error is None:
+    if flash_msg:
         resp.headers["HX-Trigger"] = "approvalsUpdated"
     return resp
