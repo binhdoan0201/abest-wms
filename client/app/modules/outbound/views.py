@@ -1085,7 +1085,7 @@ def outbound_pack_ship_htmx(
         )
         if matched_label and matched_label not in ("Phiếu GI", "–"):
             gi_info["gi_number"] = matched_label
-    if api_error is None and lookup_errors and not skip_order_lookup:
+    if api_error is None and lookup_errors:
         api_error = lookup_errors[0]
     ctx = {
         "request": request,
