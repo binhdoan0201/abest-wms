@@ -1085,6 +1085,20 @@ def outbound_pack_ship_htmx(
         )
         if matched_label and matched_label not in ("Phiếu GI", "–"):
             gi_info["gi_number"] = matched_label
+    if gi_info is not None and not str(gi_info.get("order_status") or "").strip():
+        matched_order = next(
+            (o for o in packing_orders if str(o.get("id") or "").strip() == selected_order_id),
+            None,
+        )
+        fallback_status = str((matched_order or {}).get("status") or "").strip()
+        if (
+            not fallback_status
+            and api_error is not None
+            and api_error.get("code") == "OUTBOUND_WAYBILL_REQUIRED"
+        ):
+            fallback_status = "WAITING_WAYBILL"
+        if fallback_status:
+            gi_info["order_status"] = fallback_status
     if api_error is None and lookup_errors:
         api_error = lookup_errors[0]
     ctx = {

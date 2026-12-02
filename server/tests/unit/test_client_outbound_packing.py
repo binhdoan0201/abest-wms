@@ -354,6 +354,7 @@ def test_pack_and_ship_route_confirm_gi_waybill_error_keeps_selected_gi(
     )
     assert resp.status_code == 200
     assert "OUTBOUND_WAYBILL_REQUIRED" in resp.text
+    assert "Chờ vận đơn" in resp.text
     assert '<option value="gi-1" selected>' in resp.text
 
 
