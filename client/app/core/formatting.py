@@ -185,6 +185,7 @@ VI_LABELS: dict[str, str] = {
     "STORED": "Đã lưu kho",
     "CC:COUNTING": "Đang kiểm kê",
     "CC:PENDING_APPROVAL": "Chờ phê duyệt",
+    "CC:COMPLETED": "Đã duyệt, chờ đóng phiếu",
     "CC:NEED_INFO": "Yêu cầu đếm lại",
     "CC:AUTO_APPROVED_Z": "Tự duyệt (trong dung sai)",
     "CC:APPROVED": "Đã duyệt lệch",

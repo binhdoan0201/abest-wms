@@ -343,7 +343,8 @@ def test_b2_putaway_top5_suggestions_ui(web: TestClient, api: TestClient) -> Non
 
 
 def test_b3_cycle_count_recount_ui_flow(web: TestClient, api: TestClient) -> None:
-    """nv_kiemke đếm lệch -> nv_kiemke2 mở /cycle-count?sheet_id=... thấy form đếm lại."""
+    """Đếm lệch: chưa yêu cầu đếm lại thì không có form đếm lại; thủ kho yêu cầu đếm lại thì
+    nv_kiemke2 thấy form; duyệt xong phiếu hiện «Đã duyệt, chờ đóng phiếu»."""
     thukho_h = _api_headers(api, "thukho")
     kk1_h = _api_headers(api, "nv_kiemke")
     kk2_cookie = _web_login(web, "nv_kiemke2")
@@ -384,14 +385,66 @@ def test_b3_cycle_count_recount_ui_flow(web: TestClient, api: TestClient) -> Non
         )
         assert r_cnt.status_code == 200, r_cnt.text
 
-        # nv_kiemke2 mở giao diện thấy form đếm lại
+        recount_url = f"/cycle-count/{sheet_id}/lines/{line_id}/recount"
+        # Chưa ai yêu cầu đếm lại: không hiện form đếm lại
         page = web.get(
             f"/cycle-count?sheet_id={sheet_id}",
             cookies={"abest_session": kk2_cookie},
         )
         assert page.status_code == 200
-        assert "Ghi nhận đếm lại" in page.text
-        assert f"/cycle-count/{sheet_id}/lines/{line_id}/recount" in page.text
+        assert "Ghi nhận đếm lại" not in page.text and recount_url not in page.text
+
+        # Thủ kho yêu cầu đếm lại -> nv_kiemke2 thấy form đếm lại
+        approval = next(
+            a
+            for a in api.get("/api/v1/approvals", headers=thukho_h).json()["data"]
+            if a["object_type"] == "CYCLE_COUNT_DIFF" and a["object_id"] == line_id
+        )
+        detail = api.get(f"/api/v1/approvals/{approval['approval_id']}", headers=thukho_h)
+        r_info = api.post(
+            f"/api/v1/approvals/{approval['approval_id']}/request-info",
+            headers=thukho_h,
+            json={
+                "info_required_note": "Đếm lại vị trí",
+                "request_recount": True,
+                "version_no": detail.json()["data"]["version_no"],
+            },
+        )
+        assert r_info.status_code == 200, r_info.text
+        page = web.get(
+            f"/cycle-count?sheet_id={sheet_id}",
+            cookies={"abest_session": kk2_cookie},
+        )
+        assert "Ghi nhận đếm lại" in page.text and recount_url in page.text
+
+        # nv_kiemke2 đếm lại vẫn lệch -> hồ sơ mới; thủ kho duyệt -> phiếu chờ đóng
+        r_re = api.post(
+            f"/api/v1/cycle-counts/{sheet_id}/lines/{line_id}/recount",
+            headers=_api_headers(api, "nv_kiemke2"),
+            json={"blind_counted_qty": "5"},
+        )
+        assert r_re.status_code == 200, r_re.text
+        new_app = next(
+            a
+            for a in api.get("/api/v1/approvals", headers=thukho_h).json()["data"]
+            if a["object_type"] == "CYCLE_COUNT_DIFF"
+            and a["object_id"] == line_id
+            and a["status"].startswith("PENDING")
+        )
+        new_detail = api.get(f"/api/v1/approvals/{new_app['approval_id']}", headers=thukho_h)
+        r_ok = api.post(
+            f"/api/v1/approvals/{new_app['approval_id']}/approve",
+            headers=thukho_h,
+            json={"version_no": new_detail.json()["data"]["version_no"]},
+        )
+        assert r_ok.status_code == 200, r_ok.text
+        sheet_after = api.get(f"/api/v1/cycle-counts/{sheet_id}", headers=thukho_h)
+        assert sheet_after.json()["data"]["status"] == "COMPLETED"
+        page = web.get(
+            f"/cycle-count?sheet_id={sheet_id}",
+            cookies={"abest_session": kk2_cookie},
+        )
+        assert "Đã duyệt, chờ đóng phiếu" in page.text and recount_url not in page.text
     finally:
         db = SessionLocal()
         try:

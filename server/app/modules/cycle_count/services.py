@@ -49,7 +49,31 @@ def _require_warehouse(user: UserContext) -> uuid.UUID:
     return user.warehouse_id
 
 
-def _sheet_dict(sheet: CycleCountSheet) -> dict[str, Any]:
+DONE_LINE_STATUSES = ("AUTO_APPROVED_Z", "APPROVED", "ADJUSTED", "REJECTED")
+
+
+def _effective_sheet_status(status: str, lines: list[CycleCountLine]) -> str:
+    """Trạng thái phiếu theo các dòng.
+
+    Duyệt hồ sơ lệch chỉ đổi trạng thái dòng (trigger `fn_approval_mirror_status`), phiếu giữ
+    `PENDING_APPROVAL`. Mọi dòng đã đếm và đã có kết quả thì phiếu là `COMPLETED` (chờ đóng phiếu để
+    ghi điều chỉnh tồn); không còn dòng chờ duyệt nhưng còn dòng chưa đếm thì về `COUNTING`.
+    """
+    if status not in ("COUNTING", "PENDING_APPROVAL") or not lines:
+        return status
+    if all(ln.final_counted_qty is not None and ln.status in DONE_LINE_STATUSES for ln in lines):
+        return "COMPLETED"
+    waiting = any(
+        ln.final_counted_qty is not None and ln.status not in DONE_LINE_STATUSES for ln in lines
+    )
+    if status == "PENDING_APPROVAL" and not waiting:
+        return "COUNTING"
+    return status
+
+
+def _sheet_dict(
+    sheet: CycleCountSheet, lines: list[CycleCountLine] | None = None
+) -> dict[str, Any]:
     return {
         "count_sheet_id": str(sheet.count_sheet_id),
         "sheet_number": sheet.sheet_number,
@@ -57,7 +81,9 @@ def _sheet_dict(sheet: CycleCountSheet) -> dict[str, Any]:
         "count_type": sheet.count_type,
         "created_by": str(sheet.created_by),
         "due_at": sheet.due_at.isoformat(),
-        "status": sheet.status,
+        "status": (
+            _effective_sheet_status(sheet.status, lines) if lines is not None else sheet.status
+        ),
         "closed_at": sheet.closed_at.isoformat() if sheet.closed_at else None,
         "version_no": sheet.version_no,
         "created_at": sheet.created_at.isoformat(),
@@ -200,7 +226,15 @@ class CycleCountService:
         rows, total = CycleCountRepository.list_sheets(
             db, warehouse_id, status, (page - 1) * page_size, page_size
         )
-        return [_sheet_dict(s) for s in rows], total, page, page_size
+        items = []
+        for sh in rows:
+            sheet_lines = (
+                CycleCountRepository.list_lines(db, sh.count_sheet_id)
+                if sh.status in ("COUNTING", "PENDING_APPROVAL")
+                else None
+            )
+            items.append(_sheet_dict(sh, sheet_lines))
+        return items, total, page, page_size
 
     @staticmethod
     def get_sheet_detail(db: Session, user: UserContext, sheet_id: uuid.UUID) -> dict[str, Any]:
@@ -217,7 +251,7 @@ class CycleCountService:
         approval_statuses = CycleCountRepository.get_line_approval_statuses(db, line_ids)
 
         hide_blind = user.role_code == "nv-kiemke"
-        res = _sheet_dict(sheet)
+        res = _sheet_dict(sheet, lines)
         line_items: list[dict[str, Any]] = []
         for ln in lines:
             item = _line_dict(ln, hide_blind)
@@ -430,15 +464,12 @@ class CycleCountService:
             else:
                 sheet.status = "PENDING_APPROVAL"
 
-        if sheet.status == "PENDING_APPROVAL":
-            all_lines = CycleCountRepository.list_lines(db, sheet_id)
-            has_pending_diff = any(
-                ln.final_counted_qty is not None
-                and ln.status not in ("AUTO_APPROVED_Z", "APPROVED", "ADJUSTED", "REJECTED")
-                for ln in all_lines
-            )
-            if not has_pending_diff:
-                sheet.status = "COUNTING"
+        db.flush()
+        new_status = _effective_sheet_status(
+            sheet.status, CycleCountRepository.list_lines(db, sheet_id)
+        )
+        if new_status != sheet.status:
+            sheet.status = new_status
 
         db.flush()
         db.refresh(line)

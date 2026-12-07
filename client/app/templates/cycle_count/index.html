@@ -70,8 +70,9 @@
     <div class="space-y-3">
       {% for ln in selected_sheet.lines %}
       {% set is_done = ln.status in ["AUTO_APPROVED_Z", "APPROVED", "ADJUSTED", "REJECTED"] %}
-      {% set is_recount = (not is_done) and (ln.status != "PENDING") %}
-      {% set is_waiting_approval = false %}
+      {# Lần đếm đầu: dòng PENDING. Đếm lại: chỉ khi thủ kho đã yêu cầu (hồ sơ NEED_INFO + REQUEST_RECOUNT) #}
+      {% set is_first_count = ln.status == "PENDING" %}
+      {% set is_recount = (not is_done) and ln.can_recount %}
       {% set display_status = "NEED_INFO" if (ln.can_recount or ln.approval_status == "NEED_INFO") else ln.status %}
       <div class="p-3.5 border rounded-xl {{ 'bg-amber-50/70 border-amber-200' if is_recount else 'bg-slate-50' }} space-y-2">
         <div class="flex justify-between text-xs text-slate-600">
@@ -86,7 +87,7 @@
           {% endif %}
         </div>
 
-        {% if "KK-1" in perms and not is_done and not is_waiting_approval %}
+        {% if "KK-1" in perms and (is_first_count or is_recount) %}
         {% if is_recount %}
         <div class="text-xs font-medium text-amber-800">
           Đếm lại dòng lệch (bắt buộc nhân viên kiểm kê khác người đếm lần trước; nếu cùng người phải nhập lý do ngoại lệ).
