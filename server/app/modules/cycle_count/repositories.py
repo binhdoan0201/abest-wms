@@ -164,9 +164,7 @@ class CycleCountRepository:
             db.execute(text("SELECT fn_refresh_location_status(:loc);"), {"loc": loc_id})
 
     @staticmethod
-    def get_open_approval_for_line(
-        db: Session, line_id: uuid.UUID
-    ) -> tuple[uuid.UUID, str] | None:
+    def get_open_approval_for_line(db: Session, line_id: uuid.UUID) -> tuple[uuid.UUID, str] | None:
         row = db.execute(
             text(
                 """
@@ -210,9 +208,7 @@ class CycleCountRepository:
         return {row[0] for row in rows if row and row[0] is not None}
 
     @staticmethod
-    def get_line_approval_statuses(
-        db: Session, line_ids: list[uuid.UUID]
-    ) -> dict[uuid.UUID, str]:
+    def get_line_approval_statuses(db: Session, line_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
         if not line_ids:
             return {}
         rows = db.execute(
