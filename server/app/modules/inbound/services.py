@@ -968,8 +968,27 @@ class InboundService:
                 )
             if item.qty_actual < 0 or item.qty_damaged < 0 or item.qty_damaged > item.qty_actual:
                 raise _validation_error("Số lượng đếm lại không hợp lệ")
+
+            effective_reason = (
+                item.reason_code.strip()
+                if item.reason_code and item.reason_code.strip()
+                else target_ln.reason_code
+            )
+            if item.qty_damaged > 0:
+                if not effective_reason or not InboundRepository.reason_code_exists(
+                    db, effective_reason
+                ):
+                    raise BusinessError(
+                        code="INBOUND_REASON_REQUIRED",
+                        message="Hàng hư hỏng bắt buộc chọn mã lý do hợp lệ",
+                        http_status=422,
+                    )
+            else:
+                effective_reason = None
+
             target_ln.qty_actual = item.qty_actual
             target_ln.qty_damaged = item.qty_damaged
+            target_ln.reason_code = effective_reason
             db.add(
                 GrnCountAttempt(
                     grn_line_id=target_ln.grn_line_id,

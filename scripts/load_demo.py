@@ -14,10 +14,14 @@ Nạp gì:
       và lô DEMO-SUA-B hết hạn sau 90 ngày.
     * Bánh mì SKU-FOOD-002: lô DEMO-BANH-HH đã hết hạn (cảnh báo hết hạn, cấp phát bỏ qua).
     * Bàn ủi SKU-ELEC-003, hộp thủy tinh SKU-GEN-006: hàng không theo lô để demo xuất kho.
+
+Cuối cùng in sẵn JSON cho biến thể FEFO (kịch bản demo Phần 3) với giờ cắt xe là ngày mai: cấp phát
+chỉ lấy lô còn hạn sau giờ cắt xe, nên ngày phải tính theo lúc nạp dữ liệu, không ghi cố định được.
 """
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
@@ -172,6 +176,28 @@ def add_demo_stock(db: Session) -> int:
     return added
 
 
+def fefo_variant_orders(today: date) -> list[dict[str, object]]:
+    """Hai đơn cho biến thể FEFO, giờ cắt xe 17:00 ngày mai (trước hạn lô DEMO-SUA-A).
+
+    Sữa lấy lô DEMO-SUA-A (gần hết hạn) trước; bánh mì chỉ còn lô đã hết hạn nên báo thiếu.
+    """
+    cutoff = f"{(today + timedelta(days=1)).isoformat()}T17:00:00+07:00"
+    return [
+        {
+            "erp_order_number": erp_order_number,
+            "order_type": "SO",
+            "warehouse_code": WAREHOUSE_CODE,
+            "customer_code": "CUST-001",
+            "cutoff_time": cutoff,
+            "lines": [{"line_number": 1, "sku_code": sku_code, "qty_ordered": 10}],
+        }
+        for erp_order_number, sku_code in (
+            ("SO-FEFO-SUA", "SKU-FOOD-001"),
+            ("SO-FEFO-BANH", "SKU-FOOD-002"),
+        )
+    ]
+
+
 def main() -> None:
     db = SessionLocal()
     try:
@@ -195,6 +221,9 @@ def main() -> None:
             else "không lô"
         )
         print(f"    {sku_code:<13} {qty:>3} tại {location_code} ({lot})")
+    print("- JSON biến thể FEFO (POST /api/v1/integrations/erp/outbound-orders, dán từng khối):")
+    for order in fefo_variant_orders(date.today()):
+        print(json.dumps(order, ensure_ascii=False))
 
 
 if __name__ == "__main__":

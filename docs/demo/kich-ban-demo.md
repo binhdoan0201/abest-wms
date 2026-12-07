@@ -35,7 +35,9 @@ Phần 2 bước 1, `POST /api/v1/integrations/erp/purchase-orders`:
 }
 ```
 
-Phần 3 bước 1, `POST /api/v1/integrations/erp/outbound-orders` (`cutoff_time` phải ở tương lai):
+Phần 3 bước 1, `POST /api/v1/integrations/erp/outbound-orders` (`cutoff_time` phải ở tương lai).
+Khối này chỉ dùng cho `SKU-GEN-008` (không quản lý hạn dùng). Với hàng có hạn dùng, cấp phát **chỉ lấy
+lô còn hạn sau giờ cắt xe**, nên năm 2099 sẽ loại hết lô; biến thể FEFO dùng JSON riêng ở cuối Phần 3:
 
 ```json
 {
@@ -76,14 +78,36 @@ Dữ liệu demo đã nạp: tồn trên kệ dãy A02 gồm sữa `SKU-FOOD-001
 | 1 | ERP (`admin`, Swagger) | `POST /api/v1/integrations/erp/outbound-orders`: SO 10 `SKU-GEN-008`, khách hàng mẫu | 201, đơn `NEW` |
 | 2 | `thukho` | **Xuất kho** → cấp phát → tạo phiên soạn giao `nv_soan` | Hàng chuyển sang «đã giữ»; task soạn hàng giao cho nv_soan |
 | 3 | `nv_soan` | **Soạn hàng** → xác nhận từng dòng | Đơn `PICKED`, task soạn hoàn tất |
-| 4 | `nv_dongoi` | **Đóng gói** → tạo kiện → lập GI | TMS cấp vận đơn, đơn `READY_TO_SHIP` |
+| 4 | `nv_dongoi` | **Đóng gói** → tạo kiện → lập GI | Tạo kiện xong đơn «Sẵn sàng giao»; lập GI thì TMS cấp vận đơn |
 | 5 | `nv_dongoi` | Xác nhận xuất (có chữ ký tài xế) | Đơn `SHIPPED`, trừ tồn, GI vào hàng đợi gửi ERP |
 | 6 | `quanly` | Swagger `POST /api/v1/integrations/sync-logs/process` | GRN, GI gửi ERP `SUCCESS` |
 | 7 | `bgd` | Tải lại **Tổng quan** | Task xong hôm nay tăng; có 1 GI đã xuất, 1 phiếu nhận đã hoàn tất |
 
 **Biến thể nếu còn thời gian**
-- *TMS lỗi:* `POST /api/v1/integrations/mock/failures` `{"system": "TMS", "error_category": "TECHNICAL_ERROR", "times": 3}` trước bước 4: đơn chờ vận đơn, xác nhận xuất bị chặn 409; `quanly` chạy hàng đợi rồi xác nhận lại.
-- *FEFO:* SO 10 `SKU-FOOD-001`: cấp phát lấy lô DEMO-SUA-A (gần hết hạn) trước; SO cho `SKU-FOOD-002` báo thiếu vì lô duy nhất đã hết hạn.
+
+*FEFO* — cuối lệnh `python -m scripts.load_demo` có in sẵn 2 khối JSON với `cutoff_time` là 17:00 **ngày mai**
+(tính theo ngày nạp dữ liệu). Dán từng khối vào `POST /api/v1/integrations/erp/outbound-orders`, rồi `thukho`
+bấm **Cấp phát FEFO** cho từng đơn:
+
+| Đơn | Thấy gì |
+|---|---|
+| `SO-FEFO-SUA` (10 `SKU-FOOD-001`) | «Giữ 10 tại LOC-A02-01, lô DEMO-SUA-A»: lô hết hạn sớm nhất được lấy trước, lô DEMO-SUA-B (90 ngày) để lại |
+| `SO-FEFO-BANH` (10 `SKU-FOOD-002`) | Lỗi «Không đủ tồn kho khả dụng…», đơn giữ «Mới tạo»: lô bánh mì duy nhất đã hết hạn nên không được cấp phát |
+
+Nếu không có bản in của `load_demo`, lấy khối JSON của Phần 3 bước 1, đổi `sku_code`, `erp_order_number` và đặt
+`cutoff_time` là ngày mai, ví dụ `"2026-12-08T17:00:00+07:00"`. Không dùng ngày sau hạn lô DEMO-SUA-A
+(ngày nạp + 6 ngày), nếu không sữa sẽ lấy lô B hoặc báo thiếu.
+
+*TMS lỗi* — làm trên một đơn đã soạn xong (ví dụ `SO-FEFO-SUA` sau khi soạn):
+
+1. `admin`: `POST /api/v1/integrations/mock/failures` với `{"system": "TMS", "error_category": "TECHNICAL_ERROR", "times": 1}`.
+2. `nv_dongoi`: tạo kiện → **Lập phiếu GI**. Thẻ hiện «Trạng thái đơn: Chờ vận đơn», «Mã vận đơn TMS: chờ vận đơn».
+3. `nv_dongoi`: **Xác nhận xuất kho** → bị chặn `OUTBOUND_WAYBILL_REQUIRED`, thẻ vẫn giữ số GI.
+4. `quanly`: `POST /api/v1/integrations/sync-logs/process` **một lần** → TMS cấp vận đơn (`SUCCESS`).
+5. `nv_dongoi`: chọn lại phiếu GI (đơn hiện «Chờ vận đơn» trong danh sách) → **Xác nhận xuất kho** → đơn «Đã xuất kho»
+   với mã vận đơn TMS.
+
+`times` là số lần TMS trả lỗi, tính cả lần lập GI. Để `times: 3` thì phải chạy hàng đợi 3 lần mới có vận đơn.
 
 ## Phần 4 – Kiểm kê (3 phút)
 

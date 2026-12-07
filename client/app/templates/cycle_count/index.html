@@ -69,11 +69,15 @@
 
     <div class="space-y-3">
       {% for ln in selected_sheet.lines %}
-      {% set is_recount = (ln.status not in ["PENDING", "AUTO_APPROVED_Z", "APPROVED", "ADJUSTED", "REJECTED"]) %}
+      {% set is_done = ln.status in ["AUTO_APPROVED_Z", "APPROVED", "ADJUSTED", "REJECTED"] %}
+      {# Lần đếm đầu: dòng PENDING. Đếm lại: chỉ khi thủ kho đã yêu cầu (hồ sơ NEED_INFO + REQUEST_RECOUNT) #}
+      {% set is_first_count = ln.status == "PENDING" %}
+      {% set is_recount = (not is_done) and ln.can_recount %}
+      {% set display_status = "NEED_INFO" if (ln.can_recount or ln.approval_status == "NEED_INFO") else ln.status %}
       <div class="p-3.5 border rounded-xl {{ 'bg-amber-50/70 border-amber-200' if is_recount else 'bg-slate-50' }} space-y-2">
         <div class="flex justify-between text-xs text-slate-600">
           <span>Vị trí: <strong>{{ ln.location_code or location_code_map.get(ln.location_id|string, ln.location_id) }}</strong></span>
-          <span class="px-2 py-0.5 rounded bg-white border font-medium">{{ ln.status | vi_label('CC') }}</span>
+          <span class="px-2 py-0.5 rounded bg-white border font-medium">{{ display_status | vi_label('CC') }}</span>
         </div>
         <div class="text-xs text-slate-500">
           SKU: <strong>{{ ln.sku_code or sku_code_map.get(ln.sku_id|string, ln.sku_id) if ln.sku_id else "Vị trí trống" }}</strong> |
@@ -83,7 +87,7 @@
           {% endif %}
         </div>
 
-        {% if "KK-1" in perms and ln.status not in ["AUTO_APPROVED_Z", "APPROVED", "ADJUSTED", "REJECTED"] %}
+        {% if "KK-1" in perms and (is_first_count or is_recount) %}
         {% if is_recount %}
         <div class="text-xs font-medium text-amber-800">
           Đếm lại dòng lệch (bắt buộc nhân viên kiểm kê khác người đếm lần trước; nếu cùng người phải nhập lý do ngoại lệ).
