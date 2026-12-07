@@ -177,6 +177,19 @@ VI_LABELS: dict[str, str] = {
     "PENDING_APPROVAL": "Chờ phê duyệt",
     "RECOUNT_REQUIRED": "Yêu cầu đếm lại",
     "ADJUSTED": "Đã điều chỉnh tồn",
+    "GRN_VARIANCE": "Chênh lệch nhận hàng",
+    "STAGED": "Chờ cất hàng",
+    "PUTAWAY_IN_PROGRESS": "Đang cất dở",
+    "QUARANTINE_HOLD": "Tạm giữ cách ly",
+    "DAMAGED_HOLD": "Tạm giữ hàng hỏng",
+    "STORED": "Đã lưu kho",
+    "CC:COUNTING": "Đang kiểm kê",
+    "CC:PENDING_APPROVAL": "Chờ phê duyệt",
+    "CC:NEED_INFO": "Yêu cầu đếm lại",
+    "CC:AUTO_APPROVED_Z": "Tự duyệt (trong dung sai)",
+    "CC:APPROVED": "Đã duyệt lệch",
+    "CC:ADJUSTED": "Đã điều chỉnh tồn",
+    "CC:REJECTED": "Từ chối lệch",
 }
 
 

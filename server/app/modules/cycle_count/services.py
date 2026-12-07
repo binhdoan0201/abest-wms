@@ -15,6 +15,7 @@ from server.app.core.rbac import UserContext, enforce_warehouse_scope
 from server.app.modules.approvals import (
     create_approval_request,
     mark_object_approval_executed,
+    supersede_approval_for_recount,
 )
 from server.app.modules.cycle_count.models import (
     CycleCountAttempt,
@@ -211,9 +212,19 @@ class CycleCountService:
             )
         enforce_warehouse_scope(user, sheet.warehouse_id)
         lines = CycleCountRepository.list_lines(db, sheet_id)
+        line_ids = [ln.count_line_id for ln in lines]
+        recountable_ids = CycleCountRepository.list_recountable_line_ids(db, line_ids)
+        approval_statuses = CycleCountRepository.get_line_approval_statuses(db, line_ids)
+
         hide_blind = user.role_code == "nv-kiemke"
         res = _sheet_dict(sheet)
-        res["lines"] = [_line_dict(ln, hide_blind) for ln in lines]
+        line_items: list[dict[str, Any]] = []
+        for ln in lines:
+            item = _line_dict(ln, hide_blind)
+            item["approval_status"] = approval_statuses.get(ln.count_line_id)
+            item["can_recount"] = ln.count_line_id in recountable_ids
+            line_items.append(item)
+        res["lines"] = line_items
         return res
 
     @staticmethod
@@ -288,6 +299,15 @@ class CycleCountService:
                 )
             attempt_no = last_att.attempt_no + 1
             line.recount_count += 1
+            open_app = CycleCountRepository.get_open_approval_for_line(db, line_id)
+            if open_app is not None and open_app[1] == "NEED_INFO":
+                supersede_approval_for_recount(
+                    db=db,
+                    approval_id=open_app[0],
+                    warehouse_id=warehouse_id,
+                    actor_user_id=user.user_id,
+                    note=f"Thay thế hồ sơ duyệt kiểm kê sau lần đếm lại thứ {line.recount_count}",
+                )
 
         db.add(
             CycleCountAttempt(
@@ -409,6 +429,16 @@ class CycleCountService:
                 line.status = "AUTO_APPROVED_Z"
             else:
                 sheet.status = "PENDING_APPROVAL"
+
+        if sheet.status == "PENDING_APPROVAL":
+            all_lines = CycleCountRepository.list_lines(db, sheet_id)
+            has_pending_diff = any(
+                ln.final_counted_qty is not None
+                and ln.status not in ("AUTO_APPROVED_Z", "APPROVED", "ADJUSTED", "REJECTED")
+                for ln in all_lines
+            )
+            if not has_pending_diff:
+                sheet.status = "COUNTING"
 
         db.flush()
         db.refresh(line)

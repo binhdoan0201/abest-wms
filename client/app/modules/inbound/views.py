@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 
 from client.app.core.api_client import ApiClient, ClientApiError
 from client.app.core.auth_guard import build_user_menu, get_current_user
+from client.app.core.formatting import vi_label
 from client.app.core.session import get_session_token
 
 router = APIRouter(tags=["Inbound Views"])
@@ -194,7 +195,9 @@ def inbound_index(
 
     if "CAT-1" in perms:
         try:
-            staged_pallets = _safe_list(api, "/pallets", {"status": "STAGED"})
+            staged_pallets = _safe_list(api, "/pallets", {"status": "STAGED"}) + _safe_list(
+                api, "/pallets", {"status": "PUTAWAY_IN_PROGRESS"}
+            )
         except ClientApiError as exc:
             if api_err is None:
                 api_err = f"[{exc.code}] {exc.message}" if exc.code else exc.message
@@ -334,7 +337,7 @@ def inbound_submit_grn(
         res = api.post(f"/grns/{grn_id}/submit", json_data={"version_no": version_no}).get(
             "data", {}
         )
-        msg = quote_plus(f"Kết quả nộp: {res.get('status', '')}")
+        msg = quote_plus(f"Kết quả nộp: {vi_label(res.get('status', ''), 'GRN')}")
         return RedirectResponse(url=f"/inbound?grn_id={grn_id}&msg={msg}", status_code=303)
     except ClientApiError as exc:
         return RedirectResponse(
@@ -350,12 +353,14 @@ def inbound_recount_grn(
     grn_line_id: list[str] = Form(default=[]),
     qty_actual: list[str] = Form(default=[]),
     qty_damaged: list[str] = Form(default=[]),
+    reason_code: list[str] = Form(default=[]),
     user: dict[str, Any] = Depends(get_current_user),
 ) -> Response:
     api = ApiClient(token=get_session_token(request))
     line_ids = [x.strip() for x in grn_line_id if x.strip()]
     qty_actuals = [x.strip() for x in qty_actual]
     qty_damageds = [x.strip() for x in qty_damaged]
+    reason_codes_in = [x.strip() for x in reason_code]
 
     lines: list[dict[str, Any]] = []
     for idx, line_id in enumerate(line_ids):
@@ -366,6 +371,11 @@ def inbound_recount_grn(
                 "qty_damaged": (
                     qty_damageds[idx] if idx < len(qty_damageds) and qty_damageds[idx] else "0"
                 ),
+                "reason_code": (
+                    reason_codes_in[idx]
+                    if idx < len(reason_codes_in) and reason_codes_in[idx]
+                    else None
+                ),
             }
         )
 
@@ -374,7 +384,7 @@ def inbound_recount_grn(
             f"/grns/{grn_id}/recount",
             json_data={"version_no": version_no, "lines": lines},
         ).get("data", {})
-        msg = quote_plus(f"Đã ghi nhận đếm lại GRN (Trạng thái: {res.get('status', '')})")
+        msg = quote_plus(f"Đã ghi nhận đếm lại GRN (Trạng thái: {vi_label(res.get('status', ''), 'GRN')})")
         return RedirectResponse(url=f"/inbound?grn_id={grn_id}&msg={msg}", status_code=303)
     except ClientApiError as exc:
         return RedirectResponse(

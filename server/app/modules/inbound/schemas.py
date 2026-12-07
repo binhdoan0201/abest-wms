@@ -46,6 +46,7 @@ class RecountLineItem(BaseModel):
     grn_line_id: uuid.UUID
     qty_actual: Decimal
     qty_damaged: Decimal = Decimal("0.000")
+    reason_code: str | None = None
 
 
 class RecountGrnRequest(BaseModel):
