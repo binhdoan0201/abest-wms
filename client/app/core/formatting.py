@@ -183,6 +183,12 @@ VI_LABELS: dict[str, str] = {
     "PICK_WAVE": "Phiên soạn hàng",
     "OUTBOUND_ORDER": "Đơn xuất kho",
     "CYCLE_COUNT_SESSION": "Phiếu kiểm kê",
+    # Loại chứng từ của nhiệm vụ (ngữ cảnh DOC, `ref_doc_type`)
+    "DOC:CYCLE_COUNT": "Phiếu kiểm kê",
+    "DOC:PICK_SESSION": "Phiên soạn hàng",
+    "DOC:SO": "Đơn xuất kho",
+    "DOC:GI": "Phiếu xuất kho",
+    "DOC:STOCK_ADJ": "Phiếu điều chỉnh tồn",
     "URGENT": "Khẩn cấp",
     "HIGH": "Cao",
     "NORMAL": "Thường",
