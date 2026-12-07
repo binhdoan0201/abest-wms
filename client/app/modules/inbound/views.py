@@ -384,7 +384,8 @@ def inbound_recount_grn(
             f"/grns/{grn_id}/recount",
             json_data={"version_no": version_no, "lines": lines},
         ).get("data", {})
-        msg = quote_plus(f"Đã ghi nhận đếm lại GRN (Trạng thái: {vi_label(res.get('status', ''), 'GRN')})")
+        grn_status_vi = vi_label(res.get("status", ""), "GRN")
+        msg = quote_plus(f"Đã ghi nhận đếm lại GRN (Trạng thái: {grn_status_vi})")
         return RedirectResponse(url=f"/inbound?grn_id={grn_id}&msg={msg}", status_code=303)
     except ClientApiError as exc:
         return RedirectResponse(
