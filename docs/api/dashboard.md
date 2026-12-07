@@ -120,7 +120,7 @@ Lỗi: `FORBIDDEN` 403, `NOT_FOUND` 404, `VALIDATION_ERROR` 422 (`near_expiry_da
 - PO «đang mở»: `PENDING`, `RECEIVING`, `PARTIAL_RECEIVED`.
 - WMS kết thúc trách nhiệm tại `SHIPPED`. Đơn «đã xuất» là `SHIPPED`, `IN_TRANSIT`, `DELIVERED`,
   `PARTIAL_DELIVERED`, `DELIVERY_FAILED`; «đang mở» là mọi trạng thái khác trừ `CANCELLED`.
-- `fulfillment_rate_today` = đơn có giờ cắt xe hôm nay đã xuất / đơn có giờ cắt xe hôm nay
+- `fulfillment_rate_today` = `due_today_shipped` / `due_today`. `due_today` là đơn (không hủy) có giờ cắt xe hôm nay **hoặc đã xuất (GI xác nhận) trong hôm nay**; xuất sớm trước hạn vẫn tính hoàn tất hôm nay.
   (không tính đơn hủy).
 - Hồ sơ chờ duyệt: `PENDING_D1`, `PENDING_D2`, `PENDING_D3`, `NEED_INFO`.
 - `late_orders` ưu tiên đơn khẩn, rồi trễ lâu nhất; tối đa 10 dòng.

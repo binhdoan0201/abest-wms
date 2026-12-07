@@ -29,7 +29,7 @@
                     <td class="px-3 py-3 font-mono text-slate-600 whitespace-nowrap">{{ item.location_code }}</td>
                     <td class="px-3 py-3 font-mono whitespace-nowrap">{{ item.lot_number }}</td>
                     <td class="px-3 py-3 whitespace-nowrap {% if item.expired %}text-rose-600 font-bold{% elif item.near_expiry %}text-amber-600 font-semibold{% else %}text-slate-600{% endif %}">
-                        {% if item.expiry_date %}{{ item.expiry_date }}
+                        {% if item.expiry_date %}{{ item.expiry_date | vn_date }}
                             <span class="text-[11px]">({% if item.expired %}quá {{ -item.days_left }} ngày{% else %}còn {{ item.days_left }} ngày{% endif %})</span>
                         {% else %}–{% endif %}
                     </td>

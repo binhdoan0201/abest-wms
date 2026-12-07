@@ -131,7 +131,7 @@
                         <tr>
                             <td class="px-3 py-2 font-mono">{{ lot.sku_code }}</td>
                             <td class="px-3 py-2 font-mono">{{ lot.lot_number }}</td>
-                            <td class="px-3 py-2">{{ lot.expiry_date }}</td>
+                            <td class="px-3 py-2">{{ lot.expiry_date | vn_date }}</td>
                             <td class="px-3 py-2 text-right font-mono font-bold {% if lot.days_left < 0 %}text-rose-600{% else %}text-amber-600{% endif %}">{{ lot.days_left }}</td>
                             <td class="px-3 py-2 text-right font-mono">{{ lot.qty_on_hand|qty }}</td>
                         </tr>

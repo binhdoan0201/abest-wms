@@ -367,6 +367,9 @@ def test_demo_flow_erp_inbound_approval_putaway_outbound_erp() -> None:
     assert tasks["completed_today"] >= tasks_before + 2, "PUTAWAY và PICKING đã xong"
     orders = _ok(client.get("/api/v1/dashboard/orders", headers=bgd))
     assert orders["outbound"]["gi_confirmed_today"] >= 1
+    # Đơn demo có giờ cắt xe năm 2099 nhưng đã xuất hôm nay: vẫn tính vào hoàn tất hôm nay
+    assert orders["outbound"]["due_today_shipped"] >= 1
+    assert orders["outbound"]["fulfillment_rate_today"] is not None
     assert orders["inbound"]["grns_closed_today"] >= 1
 
 

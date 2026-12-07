@@ -23,8 +23,10 @@
           <label class="block text-xs font-medium text-slate-600">Chọn PO (tùy chọn)</label>
           <select name="po_id" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
             <option value="">-- Nhận không PO (Blind Receipt) --</option>
+            {# Đang mở phiếu của PO nào thì giữ PO đó, tránh lỡ tay mở phiếu không PO #}
+            {% set current_po = (selected_grn.po_id | string) if selected_grn and selected_grn.po_id else "" %}
             {% for po in pos %}
-            <option value="{{ po.po_id }}">{{ po.erp_po_number }} ({{ po.status | vi_label('PO') }})</option>
+            <option value="{{ po.po_id }}" {{ 'selected' if (po.po_id | string) == current_po else '' }}>{{ po.erp_po_number }} ({{ po.status | vi_label('PO') }})</option>
             {% endfor %}
           </select>
         </div>

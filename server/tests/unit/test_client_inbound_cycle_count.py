@@ -1,5 +1,6 @@
 """Test Web Client cho giao diện Nhập kho (B1, B2) và Kiểm kê (B3)."""
 
+import re
 import uuid
 from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
@@ -228,6 +229,10 @@ def test_b1_grn_recount_ui_flow(web: TestClient, api: TestClient) -> None:
         sub_data = r_sub.json()["data"]
         assert sub_data["status"] == "PENDING_D1"
         approval_id = sub_data["approval_id"]
+
+        # Đang mở phiếu của PO nào thì ô chọn PO giữ PO đó (không quay về «Nhận không PO»)
+        grn_page = web.get(f"/inbound?grn_id={grn_id}", cookies={"abest_session": nhan2_cookie})
+        assert re.search(rf'<option value="{po_id}"\s+selected>', grn_page.text)
 
         app_ver = api.get(f"/api/v1/approvals/{approval_id}", headers=thukho_h).json()["data"][
             "version_no"
