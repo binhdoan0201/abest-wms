@@ -7,10 +7,11 @@ thành 180 nghìn, nên mọi số lượng, số tiền trên trang đi qua cá
 - `qty_input`: giá trị điền sẵn vào ô nhập, vẫn gửi lại được cho API: `8.000` → `8`, `2.500` → `2.5`
 - `vnd`: `450000.00` → `450.000 ₫`
 - `vn_datetime`: `2026-11-28T05:40:26Z` → `28/11/2026 12:40` (giờ Việt Nam)
+- `vn_date`: `2026-12-01` → `01/12/2026` (hạn dùng, ngày giao)
 - `vi_label`: mã trạng thái, loại hồ sơ, cấp duyệt → nhãn tiếng Việt
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -76,6 +77,19 @@ def format_vn_datetime(value: Any) -> str:
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
     return moment.astimezone(VN_TZ).strftime("%d/%m/%Y %H:%M")
+
+
+def format_vn_date(value: Any) -> str:
+    """Ngày ISO (`2026-12-01`, có thể kèm giờ) → `01/12/2026`; giá trị lạ trả nguyên."""
+    if value is None or value == "":
+        return ""
+    if isinstance(value, datetime):
+        return value.strftime("%d/%m/%Y")
+    raw = str(value)
+    try:
+        return date.fromisoformat(raw[:10]).strftime("%d/%m/%Y")
+    except ValueError:
+        return raw
 
 
 VI_LABELS: dict[str, str] = {
@@ -211,4 +225,5 @@ def register_filters(templates: Jinja2Templates) -> None:
     templates.env.filters["qty_input"] = format_qty_input
     templates.env.filters["vnd"] = format_vnd
     templates.env.filters["vn_datetime"] = format_vn_datetime
+    templates.env.filters["vn_date"] = format_vn_date
     templates.env.filters["vi_label"] = vi_label

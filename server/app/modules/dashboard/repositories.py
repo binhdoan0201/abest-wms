@@ -255,6 +255,16 @@ class DashboardRepository:
         p = {"wh": warehouse_id}
         closed_in = _in(CLOSED_ORDER_STATUSES)
         shipped_in = _in(SHIPPED_ORDER_STATUSES)
+        # Đơn phải hoàn tất hôm nay: giờ cắt xe hôm nay, hoặc đã xuất trong hôm nay dù hạn muộn hơn
+        # (xuất sớm vẫn tính là hoàn tất hôm nay, không để thẻ «–» khi vừa xuất đơn).
+        due_or_shipped_today = f"""(
+            (o.cutoff_time AT TIME ZONE '{LOCAL_TZ}')::date = {TODAY_DATE}
+            OR EXISTS (
+                SELECT 1 FROM goods_issues gi2
+                WHERE gi2.order_id = o.order_id AND gi2.status = 'GI_CONFIRMED'
+                  AND gi2.confirmed_at >= {TODAY_START}
+            )
+        )"""
         open_by_status = _group(
             db,
             f"SELECT o.status::text, COUNT(*) FROM outbound_orders o "
@@ -269,11 +279,9 @@ class DashboardRepository:
                                AND o.is_urgent) AS urgent_open,
               COUNT(*) FILTER (WHERE o.status::text NOT IN {closed_in}
                                AND o.cutoff_time < NOW()) AS late,
-              COUNT(*) FILTER (WHERE (o.cutoff_time AT TIME ZONE '{LOCAL_TZ}')::date
-                                     = {TODAY_DATE}
+              COUNT(*) FILTER (WHERE {due_or_shipped_today}
                                AND o.status <> 'CANCELLED') AS due_today,
-              COUNT(*) FILTER (WHERE (o.cutoff_time AT TIME ZONE '{LOCAL_TZ}')::date
-                                     = {TODAY_DATE}
+              COUNT(*) FILTER (WHERE {due_or_shipped_today}
                                AND o.status::text IN {shipped_in}) AS due_today_shipped,
               COUNT(*) FILTER (WHERE o.erp_change_pending) AS erp_change_pending
             FROM outbound_orders o WHERE {_wh('o')}

@@ -52,7 +52,7 @@
             <select name="lot_id" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" {% if tab == "history" %}disabled{% endif %}>
                 <option value="">Tất cả</option>
                 {% for lot in lot_options %}
-                <option value="{{ lot.lot_id }}" {% if filters.lot_id == lot.lot_id %}selected{% endif %}>{{ lot.lot_number }}{% if lot.expiry_date %} (HSD {{ lot.expiry_date }}){% endif %}</option>
+                <option value="{{ lot.lot_id }}" {% if filters.lot_id == lot.lot_id %}selected{% endif %}>{{ lot.lot_number }}{% if lot.expiry_date %} (HSD {{ lot.expiry_date | vn_date }}){% endif %}</option>
                 {% endfor %}
             </select>
         </label>
