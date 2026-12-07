@@ -39,11 +39,11 @@ Tài liệu này phân vai người thuyết trình, người thao tác và lờ
 - **Người nói:** Cường (C) & Bình (A) | **Người thao tác:** `admin`, `thukho`, `nv_soan`, `nv_dongoi`, `quanly`, `bgd`
 - **Thao tác & Lời dẫn chi tiết:**
   1. **Nhận đơn xuất từ ERP & Cấp phát tồn kho (`admin` → `thukho`):**
-     > "Tiếp theo là quy trình xuất kho. ERP gửi đơn xuất 10 bộ `SKU-GEN-008`. Thủ kho thực hiện cấp phát tồn kho và tạo phiên soạn hàng giao cho `nv_soan` (ngoài ra với hàng có hạn sử dụng như sữa tươi `SKU-FOOD-001`, hệ thống tự động ưu tiên giữ lô có hạn dùng gần nhất theo nguyên tắc **FEFO** và chặn cấp phát nếu lô đã hết hạn)."
+     > "Tiếp theo là quy trình xuất kho. ERP gửi đơn xuất 10 bộ `SKU-GEN-008`. Thủ kho thực hiện cấp phát tồn kho và tạo phiên soạn hàng giao cho `nv_soan` (ngoài ra với hàng có hạn sử dụng như sữa tươi `SKU-FOOD-001`, hệ thống tự động ưu tiên giữ lô có hạn dùng gần nhất theo nguyên tắc **FEFO**, chỉ cấp phát lô còn hạn sau giờ cắt xe của đơn và chặn cấp phát nếu lô đã hết hạn)."
   2. **Soạn hàng thực tế (`nv_soan`):**
      > "Nhân viên soạn hàng (`nv_soan`) mở phiên soạn, thấy rõ vị trí kệ, mã lô và hạn sử dụng cần lấy, sau đó xác nhận hoàn tất từng dòng soạn."
   3. **Đóng gói, Gọi vận đơn TMS & Xác nhận xuất (`nv_dongoi`):**
-     > "Tại khâu đóng gói (`nv_dongoi`), nhân viên tạo kiện hàng và lập phiếu xuất kho (GI). Hệ thống tự động gọi sang dịch vụ vận tải **TMS** để lấy mã vận đơn thật và chuyển đơn sang sẵn sàng giao. Sau khi tài xế ký xác nhận, nhân viên bấm **Xác nhận xuất kho**: tồn kho chính thức được trừ, đơn chuyển sang đã xuất và phiếu GI được đưa vào hàng đợi gửi về ERP."
+     > "Tại khâu đóng gói (`nv_dongoi`), nhân viên tạo kiện hàng, đơn chuyển sang sẵn sàng giao. Khi lập phiếu xuất kho (GI), hệ thống tự động gọi sang dịch vụ vận tải **TMS** để lấy mã vận đơn. Sau khi tài xế ký xác nhận, nhân viên bấm **Xác nhận xuất kho**: tồn kho chính thức được trừ, đơn chuyển sang đã xuất và phiếu GI được đưa vào hàng đợi gửi về ERP."
   4. **Đồng bộ ERP & Cập nhật KPI Tổng quan (`quanly` → `bgd`):**
      > "Quản lý chạy xử lý hàng đợi tích hợp để đẩy toàn bộ dữ liệu nhập/xuất về ERP. Quay lại màn hình **Tổng quan** của Ban Giám đốc, các chỉ số hoàn thành nhiệm vụ trong ngày, phiếu nhập hoàn tất và phiếu xuất đã giao đều được cập nhật tức thời."
 
