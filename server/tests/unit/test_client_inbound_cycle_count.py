@@ -397,7 +397,19 @@ def test_b3_cycle_count_recount_ui_flow(web: TestClient, api: TestClient) -> Non
         try:
             if sheet_id:
                 db.execute(
-                    text("DELETE FROM approval_requests WHERE object_id = :sid"),
+                    text(
+                        "DELETE FROM tasks "
+                        "WHERE ref_doc_type = 'CYCLE_COUNT' AND ref_doc_id = :sid"
+                    ),
+                    {"sid": sheet_id},
+                )
+                db.execute(
+                    text(
+                        "DELETE FROM approval_requests WHERE object_id = :sid "
+                        "OR object_id IN ("
+                        "SELECT count_line_id FROM cycle_count_lines WHERE count_sheet_id = :sid"
+                        ")"
+                    ),
                     {"sid": sheet_id},
                 )
                 db.execute(
