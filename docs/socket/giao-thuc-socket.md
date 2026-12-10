@@ -9,9 +9,12 @@ Server và client nói chuyện trực tiếp qua **TCP socket**: server mở m�
 python -m server.socket_app                 # lắng nghe 0.0.0.0:9000
 python -m server.socket_app --port 9100     # đổi cổng (hoặc SOCKET_PORT trong .env)
 
-# Máy client: client dòng lệnh để thử (client desktop dùng chung netproto/client.py)
+# Máy client: client desktop (cửa sổ) hoặc client dòng lệnh để thử
+python -m desktop --host 192.168.1.15 --port 9000
 python -m scripts.socket_client --host 192.168.1.15 --port 9000
 ```
+
+Client desktop (màn hình theo vai trò, nhật ký gói tin) được mô tả ở [client-desktop.md](client-desktop.md).
 
 Khi khởi động, server in địa chỉ lắng nghe, mọi địa chỉ IPv4 của máy (client trong mạng LAN dùng một trong các địa chỉ này) và CSDL đang dùng. Sau đó, mỗi kết nối và mỗi gói tin được ghi một dòng:
 
@@ -91,6 +94,7 @@ Các mã nghiệp vụ (`SOD_VIOLATION`, `VERSION_CONFLICT`, `INVENTORY_INSUFFIC
 | `server/socket_app/commands.py` | Bảng lệnh: tên lệnh → hàm nghiệp vụ của từng phân hệ |
 | `server/socket_app/__main__.py` | Điểm chạy: kiểm CSDL, in IP và cổng, phục vụ tới khi Ctrl+C |
 | `scripts/socket_client.py` | Client dòng lệnh để thử và demo |
+| `desktop/` | Client desktop Tkinter (xem `client-desktop.md`) |
 | `server/app/modules/*` | Nghiệp vụ của các phân hệ (service, repository, schema); dùng chung với bản web |
 
 Bộ phân loại gọi thẳng hàm nghiệp vụ của từng phân hệ như một hàm Python. Các hàm này cũng là hàm mà 261 test có sẵn đã kiểm, nên logic hai bản giống hệt nhau. Test `test_every_business_function_has_a_socket_command` bảo đảm mọi chức năng đều có lệnh socket.
