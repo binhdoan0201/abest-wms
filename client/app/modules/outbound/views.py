@@ -569,12 +569,13 @@ def _load_gi_options(
     order_id: str = "",
     gi_info: dict[str, Any] | None = None,
     selected_gi_id: str = "",
+    skip_order_lookup: bool = False,
     errors_out: list[dict[str, str]] | None = None,
 ) -> list[dict[str, str]]:
     options: list[dict[str, str]] = []
     seen: set[str] = set()
 
-    if order_id:
+    if order_id and not skip_order_lookup:
         try:
             order_data = api.get(f"/outbound-orders/{order_id}").get("data", {})
             if isinstance(order_data, dict):
@@ -590,7 +591,8 @@ def _load_gi_options(
                         seen.add(gid)
                         options.append({"id": gid, "label": gi_no})
         except ClientApiError as exc:
-            _record_api_error(errors_out, exc)
+            if not skip_order_lookup:
+                _record_api_error(errors_out, exc)
 
     if isinstance(gi_info, dict):
         gid = str(gi_info.get("gi_id") or "").strip()
@@ -613,6 +615,7 @@ def _load_packing_lookups(
     selected_order_id: str = "",
     gi_info: dict[str, Any] | None = None,
     selected_gi_id: str = "",
+    skip_order_lookup: bool = False,
     errors_out: list[dict[str, str]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, str]], list[dict[str, str]]]:
     boxes: list[dict[str, Any]] = []
@@ -633,7 +636,7 @@ def _load_packing_lookups(
         # Tra cứu phụ danh mục phương tiện
         pass
     seen: set[str] = set()
-    for st in ("PICKED", "PACKING", "READY_TO_SHIP"):
+    for st in ("PICKED", "PACKING", "WAITING_WAYBILL", "READY_TO_SHIP"):
         try:
             raw_o = api.get("/outbound-orders", params={"status": st, "page_size": 100}).get(
                 "data", []
@@ -652,6 +655,7 @@ def _load_packing_lookups(
         order_id=selected_order_id,
         gi_info=gi_info,
         selected_gi_id=selected_gi_id,
+        skip_order_lookup=skip_order_lookup,
         errors_out=errors_out,
     )
     return boxes, vehs, orders, gi_options
@@ -984,6 +988,7 @@ def outbound_pack_ship_htmx(
 ) -> Response:
     api = ApiClient(token=get_session_token(request))
     flash_msg, api_error, gi_info = None, None, None
+    skip_order_lookup = False
     selected_order_id = order_id.strip()
     selected_gi_id = gi_id.strip()
     try:
@@ -1041,6 +1046,7 @@ def outbound_pack_ship_htmx(
                     "waybill_text": wb_text,
                 }
                 flash_msg = f"Đã xuất kho {confirmed_gi_no} — {vi_label(final_status)} — {wb_text}"
+                skip_order_lookup = True
     except ClientApiError as exc:
         if exc.code == "OUTBOUND_WAYBILL_REQUIRED":
             api_error = {
@@ -1065,8 +1071,34 @@ def outbound_pack_ship_htmx(
         selected_order_id=selected_order_id,
         gi_info=gi_info,
         selected_gi_id=selected_gi_id,
+        skip_order_lookup=skip_order_lookup,
         errors_out=lookup_errors,
     )
+    if gi_info is not None and gi_info.get("gi_number") in ("", "–"):
+        matched_label = next(
+            (
+                str(o.get("label") or "").strip()
+                for o in gi_options
+                if str(o.get("id") or "").strip() == selected_gi_id
+            ),
+            "",
+        )
+        if matched_label and matched_label not in ("Phiếu GI", "–"):
+            gi_info["gi_number"] = matched_label
+    if gi_info is not None and not str(gi_info.get("order_status") or "").strip():
+        matched_order = next(
+            (o for o in packing_orders if str(o.get("id") or "").strip() == selected_order_id),
+            None,
+        )
+        fallback_status = str((matched_order or {}).get("status") or "").strip()
+        if (
+            not fallback_status
+            and api_error is not None
+            and api_error.get("code") == "OUTBOUND_WAYBILL_REQUIRED"
+        ):
+            fallback_status = "WAITING_WAYBILL"
+        if fallback_status:
+            gi_info["order_status"] = fallback_status
     if api_error is None and lookup_errors:
         api_error = lookup_errors[0]
     ctx = {

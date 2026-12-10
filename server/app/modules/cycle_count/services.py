@@ -15,6 +15,7 @@ from server.app.core.rbac import UserContext, enforce_warehouse_scope
 from server.app.modules.approvals import (
     create_approval_request,
     mark_object_approval_executed,
+    supersede_approval_for_recount,
 )
 from server.app.modules.cycle_count.models import (
     CycleCountAttempt,
@@ -48,7 +49,31 @@ def _require_warehouse(user: UserContext) -> uuid.UUID:
     return user.warehouse_id
 
 
-def _sheet_dict(sheet: CycleCountSheet) -> dict[str, Any]:
+DONE_LINE_STATUSES = ("AUTO_APPROVED_Z", "APPROVED", "ADJUSTED", "REJECTED")
+
+
+def _effective_sheet_status(status: str, lines: list[CycleCountLine]) -> str:
+    """Trạng thái phiếu theo các dòng.
+
+    Duyệt hồ sơ lệch chỉ đổi trạng thái dòng (trigger `fn_approval_mirror_status`), phiếu giữ
+    `PENDING_APPROVAL`. Mọi dòng đã đếm và đã có kết quả thì phiếu là `COMPLETED` (chờ đóng phiếu để
+    ghi điều chỉnh tồn); không còn dòng chờ duyệt nhưng còn dòng chưa đếm thì về `COUNTING`.
+    """
+    if status not in ("COUNTING", "PENDING_APPROVAL") or not lines:
+        return status
+    if all(ln.final_counted_qty is not None and ln.status in DONE_LINE_STATUSES for ln in lines):
+        return "COMPLETED"
+    waiting = any(
+        ln.final_counted_qty is not None and ln.status not in DONE_LINE_STATUSES for ln in lines
+    )
+    if status == "PENDING_APPROVAL" and not waiting:
+        return "COUNTING"
+    return status
+
+
+def _sheet_dict(
+    sheet: CycleCountSheet, lines: list[CycleCountLine] | None = None
+) -> dict[str, Any]:
     return {
         "count_sheet_id": str(sheet.count_sheet_id),
         "sheet_number": sheet.sheet_number,
@@ -56,7 +81,9 @@ def _sheet_dict(sheet: CycleCountSheet) -> dict[str, Any]:
         "count_type": sheet.count_type,
         "created_by": str(sheet.created_by),
         "due_at": sheet.due_at.isoformat(),
-        "status": sheet.status,
+        "status": (
+            _effective_sheet_status(sheet.status, lines) if lines is not None else sheet.status
+        ),
         "closed_at": sheet.closed_at.isoformat() if sheet.closed_at else None,
         "version_no": sheet.version_no,
         "created_at": sheet.created_at.isoformat(),
@@ -199,7 +226,15 @@ class CycleCountService:
         rows, total = CycleCountRepository.list_sheets(
             db, warehouse_id, status, (page - 1) * page_size, page_size
         )
-        return [_sheet_dict(s) for s in rows], total, page, page_size
+        items = []
+        for sh in rows:
+            sheet_lines = (
+                CycleCountRepository.list_lines(db, sh.count_sheet_id)
+                if sh.status in ("COUNTING", "PENDING_APPROVAL")
+                else None
+            )
+            items.append(_sheet_dict(sh, sheet_lines))
+        return items, total, page, page_size
 
     @staticmethod
     def get_sheet_detail(db: Session, user: UserContext, sheet_id: uuid.UUID) -> dict[str, Any]:
@@ -211,9 +246,19 @@ class CycleCountService:
             )
         enforce_warehouse_scope(user, sheet.warehouse_id)
         lines = CycleCountRepository.list_lines(db, sheet_id)
+        line_ids = [ln.count_line_id for ln in lines]
+        recountable_ids = CycleCountRepository.list_recountable_line_ids(db, line_ids)
+        approval_statuses = CycleCountRepository.get_line_approval_statuses(db, line_ids)
+
         hide_blind = user.role_code == "nv-kiemke"
-        res = _sheet_dict(sheet)
-        res["lines"] = [_line_dict(ln, hide_blind) for ln in lines]
+        res = _sheet_dict(sheet, lines)
+        line_items: list[dict[str, Any]] = []
+        for ln in lines:
+            item = _line_dict(ln, hide_blind)
+            item["approval_status"] = approval_statuses.get(ln.count_line_id)
+            item["can_recount"] = ln.count_line_id in recountable_ids
+            line_items.append(item)
+        res["lines"] = line_items
         return res
 
     @staticmethod
@@ -288,6 +333,15 @@ class CycleCountService:
                 )
             attempt_no = last_att.attempt_no + 1
             line.recount_count += 1
+            open_app = CycleCountRepository.get_open_approval_for_line(db, line_id)
+            if open_app is not None and open_app[1] == "NEED_INFO":
+                supersede_approval_for_recount(
+                    db=db,
+                    approval_id=open_app[0],
+                    warehouse_id=warehouse_id,
+                    actor_user_id=user.user_id,
+                    note=f"Thay thế hồ sơ duyệt kiểm kê sau lần đếm lại thứ {line.recount_count}",
+                )
 
         db.add(
             CycleCountAttempt(
@@ -409,6 +463,13 @@ class CycleCountService:
                 line.status = "AUTO_APPROVED_Z"
             else:
                 sheet.status = "PENDING_APPROVAL"
+
+        db.flush()
+        new_status = _effective_sheet_status(
+            sheet.status, CycleCountRepository.list_lines(db, sheet_id)
+        )
+        if new_status != sheet.status:
+            sheet.status = new_status
 
         db.flush()
         db.refresh(line)

@@ -76,6 +76,8 @@ class ApiClient:
                 return self._handle_response(client.request(method, url, **kwargs))
             finally:
                 client.close()
+        if client is None:
+            raise RuntimeError("HTTP client chưa được khởi tạo")
         resp = client.request(method, url, timeout=self.timeout, **kwargs)
         return self._handle_response(resp)
 

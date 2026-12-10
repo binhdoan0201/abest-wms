@@ -7,10 +7,11 @@ thành 180 nghìn, nên mọi số lượng, số tiền trên trang đi qua cá
 - `qty_input`: giá trị điền sẵn vào ô nhập, vẫn gửi lại được cho API: `8.000` → `8`, `2.500` → `2.5`
 - `vnd`: `450000.00` → `450.000 ₫`
 - `vn_datetime`: `2026-11-28T05:40:26Z` → `28/11/2026 12:40` (giờ Việt Nam)
+- `vn_date`: `2026-12-01` → `01/12/2026` (hạn dùng, ngày giao)
 - `vi_label`: mã trạng thái, loại hồ sơ, cấp duyệt → nhãn tiếng Việt
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -78,6 +79,19 @@ def format_vn_datetime(value: Any) -> str:
     return moment.astimezone(VN_TZ).strftime("%d/%m/%Y %H:%M")
 
 
+def format_vn_date(value: Any) -> str:
+    """Ngày ISO (`2026-12-01`, có thể kèm giờ) → `01/12/2026`; giá trị lạ trả nguyên."""
+    if value is None or value == "":
+        return ""
+    if isinstance(value, datetime):
+        return value.strftime("%d/%m/%Y")
+    raw = str(value)
+    try:
+        return date.fromisoformat(raw[:10]).strftime("%d/%m/%Y")
+    except ValueError:
+        return raw
+
+
 VI_LABELS: dict[str, str] = {
     # Loại hồ sơ duyệt
     "GRN_DISCREPANCY": "Chênh lệch nhận hàng",
@@ -111,6 +125,7 @@ VI_LABELS: dict[str, str] = {
     "PACKED": "Đã đóng gói",
     "PACKING": "Đang đóng gói",
     "READY_TO_SHIP": "Sẵn sàng giao",
+    "WAITING_WAYBILL": "Chờ vận đơn",
     "PICKING": "Đang soạn",
     "ALLOCATED": "Đã giữ hàng",
     "ON_HOLD": "Tạm dừng chờ hàng",
@@ -168,6 +183,12 @@ VI_LABELS: dict[str, str] = {
     "PICK_WAVE": "Phiên soạn hàng",
     "OUTBOUND_ORDER": "Đơn xuất kho",
     "CYCLE_COUNT_SESSION": "Phiếu kiểm kê",
+    # Loại chứng từ của nhiệm vụ (ngữ cảnh DOC, `ref_doc_type`)
+    "DOC:CYCLE_COUNT": "Phiếu kiểm kê",
+    "DOC:PICK_SESSION": "Phiên soạn hàng",
+    "DOC:SO": "Đơn xuất kho",
+    "DOC:GI": "Phiếu xuất kho",
+    "DOC:STOCK_ADJ": "Phiếu điều chỉnh tồn",
     "URGENT": "Khẩn cấp",
     "HIGH": "Cao",
     "NORMAL": "Thường",
@@ -176,6 +197,20 @@ VI_LABELS: dict[str, str] = {
     "PENDING_APPROVAL": "Chờ phê duyệt",
     "RECOUNT_REQUIRED": "Yêu cầu đếm lại",
     "ADJUSTED": "Đã điều chỉnh tồn",
+    "GRN_VARIANCE": "Chênh lệch nhận hàng",
+    "STAGED": "Chờ cất hàng",
+    "PUTAWAY_IN_PROGRESS": "Đang cất dở",
+    "QUARANTINE_HOLD": "Tạm giữ cách ly",
+    "DAMAGED_HOLD": "Tạm giữ hàng hỏng",
+    "STORED": "Đã lưu kho",
+    "CC:COUNTING": "Đang kiểm kê",
+    "CC:PENDING_APPROVAL": "Chờ phê duyệt",
+    "CC:COMPLETED": "Đã duyệt, chờ đóng phiếu",
+    "CC:NEED_INFO": "Yêu cầu đếm lại",
+    "CC:AUTO_APPROVED_Z": "Tự duyệt (trong dung sai)",
+    "CC:APPROVED": "Đã duyệt lệch",
+    "CC:ADJUSTED": "Đã điều chỉnh tồn",
+    "CC:REJECTED": "Từ chối lệch",
 }
 
 
@@ -196,4 +231,5 @@ def register_filters(templates: Jinja2Templates) -> None:
     templates.env.filters["qty_input"] = format_qty_input
     templates.env.filters["vnd"] = format_vnd
     templates.env.filters["vn_datetime"] = format_vn_datetime
+    templates.env.filters["vn_date"] = format_vn_date
     templates.env.filters["vi_label"] = vi_label

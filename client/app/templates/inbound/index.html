@@ -23,8 +23,10 @@
           <label class="block text-xs font-medium text-slate-600">Chọn PO (tùy chọn)</label>
           <select name="po_id" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
             <option value="">-- Nhận không PO (Blind Receipt) --</option>
+            {# Đang mở phiếu của PO nào thì giữ PO đó, tránh lỡ tay mở phiếu không PO #}
+            {% set current_po = (selected_grn.po_id | string) if selected_grn and selected_grn.po_id else "" %}
             {% for po in pos %}
-            <option value="{{ po.po_id }}">{{ po.erp_po_number }} ({{ po.status | vi_label('PO') }})</option>
+            <option value="{{ po.po_id }}" {{ 'selected' if (po.po_id | string) == current_po else '' }}>{{ po.erp_po_number }} ({{ po.status | vi_label('PO') }})</option>
             {% endfor %}
           </select>
         </div>
@@ -179,6 +181,7 @@
               <th class="py-2 px-3">ĐVT</th>
               <th class="py-2 px-3">SL thực đếm lại</th>
               <th class="py-2 px-3">SL hư hỏng lại</th>
+              <th class="py-2 px-3">Mã lý do (nếu hư)</th>
             </tr>
           </thead>
           <tbody class="divide-y">
@@ -194,6 +197,16 @@
               </td>
               <td class="py-2 px-3">
                 <input type="text" name="qty_damaged" value="" placeholder="0" class="w-28 rounded border-slate-300 text-sm" />
+              </td>
+              <td class="py-2 px-3">
+                <select name="reason_code" class="w-44 rounded border-slate-300 text-sm">
+                  <option value="">-- Không có --</option>
+                  {% for rc in reason_codes %}
+                  <option value="{{ rc.reason_code }}" {{ 'selected' if ln.reason_code == rc.reason_code else '' }}>
+                    {{ rc.reason_code }}{% if rc.description %} – {{ rc.description }}{% endif %}
+                  </option>
+                  {% endfor %}
+                </select>
               </td>
             </tr>
             {% endfor %}
@@ -239,7 +252,7 @@
       <select name="pallet_id" required class="flex-1 rounded-lg border-slate-300 text-sm">
         {% for p in staged_pallets %}
         <option value="{{ p.pallet_id }}" {{ 'selected' if p.pallet_id|string == pallet_id else '' }}>
-          {{ p.pallet_code or p.barcode or p.pallet_id }} (STAGED)
+          {{ p.pallet_code or p.barcode or p.pallet_id }} ({{ p.status | vi_label }})
         </option>
         {% endfor %}
       </select>
@@ -251,7 +264,7 @@
       {% else %}
       <div class="flex-1 px-3 py-2 rounded-lg bg-slate-50 text-sm text-slate-500">
         {% if not api_error %}
-        Không có pallet STAGED nào (hoặc mở từ link task cất hàng)
+        Không có pallet chờ cất hàng nào (hoặc mở từ link task cất hàng)
         {% endif %}
       </div>
       {% endif %}
