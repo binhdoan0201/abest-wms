@@ -22,7 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from server.app.core.audit import create_audit_log
-from server.app.core.exceptions import BusinessError, translate_db_error
+from server.app.core.errors import BusinessError, translate_db_error
 from server.app.core.rbac import UserContext
 from server.app.core.security import hash_password
 from server.app.modules.inventory import has_stock

@@ -3,7 +3,6 @@
 Module khác đọc danh mục qua các hàm công khai dưới đây, không truy vấn thẳng bảng.
 """
 
-from server.app.modules.master_data.routers import router
 from server.app.modules.master_data.services import (
     MasterDataService,
     convert_to_base_uom,
@@ -20,5 +19,4 @@ __all__ = [
     "get_location",
     "get_sku",
     "get_warehouse_config",
-    "router",
 ]

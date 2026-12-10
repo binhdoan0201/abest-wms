@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from server.app.core.audit import create_audit_log
-from server.app.core.exceptions import BusinessError, translate_db_error
+from server.app.core.errors import BusinessError, translate_db_error
 from server.app.core.rbac import UserContext, enforce_warehouse_scope
 from server.app.modules.integrations import enqueue_to_erp, get_waybill, request_waybill
 from server.app.modules.inventory import apply_movement, transfer_inventory

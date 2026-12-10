@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from server.app.core.audit import create_audit_log
-from server.app.core.exceptions import BusinessError, translate_db_error
+from server.app.core.errors import BusinessError, translate_db_error
 from server.app.modules.tasks.models import Task
 from server.app.modules.tasks.repositories import TaskRepository
 from server.app.modules.tasks.schemas import (

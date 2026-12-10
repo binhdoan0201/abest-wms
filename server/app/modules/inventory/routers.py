@@ -1,7 +1,7 @@
-"""ABEST WMS - Bộ định tuyến API (Routers) cho Phân hệ Tồn kho.
+"""ABEST WMS - Bộ định tuyến bản web cho Phân hệ Tồn kho.
 
-Khai báo các endpoint tra cứu theo Mục 4.3 Chuẩn API.
-Không có endpoint ghi tồn công khai: mọi biến động đều đi qua service nội bộ.
+Khai báo các endpoint tra cứu theo Mục 4.3 Chuẩn API. Không có endpoint ghi tồn công khai: mọi
+biến động đều đi qua service nội bộ. Luật truy cập nằm ở ``usecases.py``, dùng chung với socket.
 """
 
 import uuid
@@ -10,10 +10,10 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 
 from server.app.core.database import DbSession, get_db
-from server.app.core.exceptions import BusinessError
-from server.app.core.rbac import UserContext, get_current_user, require_permission
+from server.app.core.deps import get_current_user, require_permission
+from server.app.core.rbac import UserContext
 from server.app.core.responses import success_response
-from server.app.modules.inventory.services import InventoryService
+from server.app.modules.inventory import usecases
 
 router = APIRouter(tags=["Inventory"])
 
@@ -27,29 +27,9 @@ def get_balances(
     _perm: str = Depends(require_permission("QL-1.1")),
     db: DbSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Endpoint tra cứu tồn kho theo kho của user trong token.
-
-    Vai trò cho phép: nv-nhan, nv-cat, nv-soan, nv-dongoi, thukho, quanly, bgd.
-    Bị chặn 403: admin, nv-kiemke.
-    """
-    if not user_ctx.warehouse_id:
-        raise BusinessError(
-            code="NOT_FOUND",
-            message="Tài khoản chưa được gán kho hoạt động",
-            http_status=404,
-        )
-
-    balances = InventoryService.get_balances(
-        db=db,
-        warehouse_id=user_ctx.warehouse_id,
-        sku_id=sku_id,
-        location_id=location_id,
-        lot_id=lot_id,
-    )
-    return success_response(
-        data=[b.model_dump() for b in balances],
-        total=len(balances),
-    )
+    """Tồn kho theo kho của người dùng. Bị chặn 403: admin, nv-kiemke (không có QL-1.1)."""
+    data = usecases.balances(db, user_ctx, sku_id, location_id, lot_id)
+    return success_response(data=data, total=len(data))
 
 
 @router.get("/inventory/transactions", summary="Tra cứu sổ cái giao dịch tồn kho")
@@ -60,23 +40,8 @@ def get_transactions(
     db: DbSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Sổ cái giao dịch tồn kho (chỉ dành cho thukho, quanly)."""
-    if user_ctx.role_code not in ("thukho", "quanly"):
-        raise BusinessError(
-            code="FORBIDDEN",
-            message="Chỉ Thủ kho và Quản lý mới có quyền xem sổ cái tồn kho",
-            http_status=403,
-        )
-
-    if not user_ctx.warehouse_id:
-        raise BusinessError(code="NOT_FOUND", message="Chưa gán kho", http_status=404)
-
-    txs = InventoryService.get_transactions(
-        db=db,
-        warehouse_id=user_ctx.warehouse_id,
-        sku_id=sku_id,
-        limit=limit,
-    )
-    return success_response(data=[t.model_dump() for t in txs], total=len(txs))
+    data = usecases.transactions(db, user_ctx, sku_id, limit)
+    return success_response(data=data, total=len(data))
 
 
 @router.get("/lots", summary="Danh sách lô hàng và hạn dùng")
@@ -86,11 +51,11 @@ def get_lots(
     _perm: str = Depends(require_permission("QL-1.1")),
     db: DbSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Danh sách lô hàng và hạn dùng: mọi vai trò xem được tồn (QL-1.1), để nhân viên biết lô nào
-    sắp hết hạn. `nv-kiemke` không có QL-1.1 nên vẫn bị chặn (đếm mù), `admin` bị chặn.
+    """Lô hàng và hạn dùng: mọi vai trò xem được tồn (QL-1.1), để nhân viên biết lô nào sắp hết
+    hạn. `nv-kiemke` không có QL-1.1 nên vẫn bị chặn (đếm mù), `admin` bị chặn.
     """
-    lots = InventoryService.get_lots(db=db, sku_id=sku_id)
-    return success_response(data=[lo.model_dump() for lo in lots], total=len(lots))
+    data = usecases.lots(db, sku_id)
+    return success_response(data=data, total=len(data))
 
 
 @router.get("/pallets", summary="Danh sách Pallet")
@@ -100,17 +65,8 @@ def get_pallets(
     db: DbSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Danh sách Pallet trong kho (thukho, quanly, nv_cat)."""
-    if user_ctx.role_code not in ("thukho", "quanly", "nv-cat", "nv_cat"):
-        raise BusinessError(code="FORBIDDEN", message="Không có quyền truy cập", http_status=403)
-
-    if not user_ctx.warehouse_id:
-        raise BusinessError(code="NOT_FOUND", message="Chưa gán kho", http_status=404)
-
-    pallets = InventoryService.get_pallets(db=db, warehouse_id=user_ctx.warehouse_id)
-    if status:
-        target_status = status.strip().upper()
-        pallets = [p for p in pallets if str(p.status).upper() == target_status]
-    return success_response(data=[p.model_dump() for p in pallets], total=len(pallets))
+    data = usecases.pallets(db, user_ctx, status)
+    return success_response(data=data, total=len(data))
 
 
 @router.get("/pallets/{pallet_id}", summary="Chi tiết Pallet")
@@ -120,21 +76,7 @@ def get_pallet_detail(
     db: DbSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Chi tiết một Pallet (thukho, quanly, nv_cat)."""
-    if user_ctx.role_code not in ("thukho", "quanly", "nv-cat", "nv_cat"):
-        raise BusinessError(code="FORBIDDEN", message="Không có quyền truy cập", http_status=403)
-
-    if not user_ctx.warehouse_id:
-        raise BusinessError(code="NOT_FOUND", message="Chưa gán kho", http_status=404)
-
-    pallet = InventoryService.get_pallet_by_id(
-        db=db,
-        pallet_id=pallet_id,
-        warehouse_id=user_ctx.warehouse_id,
-    )
-    if not pallet:
-        raise BusinessError(code="NOT_FOUND", message="Không tìm thấy Pallet", http_status=404)
-
-    return success_response(data=pallet.model_dump())
+    return success_response(data=usecases.pallet_detail(db, user_ctx, pallet_id))
 
 
 @router.get("/locations/{location_id}/stock", summary="Tồn kho tại một vị trí")
@@ -144,15 +86,5 @@ def get_location_stock(
     db: DbSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Tra cứu hàng đang có tại một vị trí (thukho, quanly)."""
-    if user_ctx.role_code not in ("thukho", "quanly"):
-        raise BusinessError(code="FORBIDDEN", message="Không có quyền truy cập", http_status=403)
-
-    if not user_ctx.warehouse_id:
-        raise BusinessError(code="NOT_FOUND", message="Chưa gán kho", http_status=404)
-
-    balances = InventoryService.get_location_stock(
-        db=db,
-        location_id=location_id,
-        warehouse_id=user_ctx.warehouse_id,
-    )
-    return success_response(data=[b.model_dump() for b in balances], total=len(balances))
+    data = usecases.location_stock(db, user_ctx, location_id)
+    return success_response(data=data, total=len(data))

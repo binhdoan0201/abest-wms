@@ -6,7 +6,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, status
 
 from server.app.core.database import DbSession, get_db
-from server.app.core.rbac import UserContext, get_current_user, require_permission
+from server.app.core.deps import get_current_user, require_permission
+from server.app.core.rbac import UserContext
 from server.app.core.responses import success_response
 from server.app.modules.inbound.schemas import (
     CompleteGrnRequest,

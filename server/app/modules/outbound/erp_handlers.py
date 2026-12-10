@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from server.app.core.exceptions import BusinessError
+from server.app.core.errors import BusinessError
 from server.app.modules.master_data import get_sku
 from server.app.modules.outbound.models import OutboundOrder, OutboundOrderLine
 from server.app.modules.outbound.repositories import OutboundRepository

@@ -90,14 +90,29 @@ Các mã nghiệp vụ (`SOD_VIOLATION`, `VERSION_CONFLICT`, `INVENTORY_INSUFFIC
 | `netproto/protocol.py` | Đóng gói, mở gói tin trên socket (độ dài, JSON, file) |
 | `netproto/client.py` | `SocketClient`: kết nối, gửi lệnh, nhận kết quả, nhật ký gói tin; dùng chung cho mọi client |
 | `server/socket_app/server.py` | `ThreadingTCPServer`: mỗi client một luồng, ghi nhật ký kết nối và gói tin |
-| `server/socket_app/dispatcher.py` | Bộ phân loại lệnh: phiên CSDL, xác thực, kiểm quyền, kiểm dữ liệu, gọi hàm nghiệp vụ |
-| `server/socket_app/commands.py` | Bảng lệnh: tên lệnh → hàm nghiệp vụ của từng phân hệ |
+| `server/socket_app/dispatcher.py` | Bộ phân loại lệnh: tra bảng lệnh, mở phiên CSDL, xác thực, kiểm quyền, gọi hàm xử lý, đổi kết quả sang JSON, commit hoặc rollback |
+| `server/socket_app/registry.py` | Khai báo lệnh: tên, nhóm, mô tả, mã quyền cần có, mã trạng thái khi thành công, có nhận file không |
+| `server/socket_app/context.py` | Ngữ cảnh một gói tin: người dùng đăng nhập, đọc tham số (UUID, số, giới hạn), thân lệnh kiểm theo schema |
+| `server/socket_app/handlers/*.py` | Hàm xử lý lệnh, mỗi phân hệ một file; gọi thẳng service hoặc `usecases` của phân hệ |
+| `server/socket_app/commands.py` | Bảng lệnh đầy đủ (gom từ `handlers/`) |
 | `server/socket_app/__main__.py` | Điểm chạy: kiểm CSDL, in IP và cổng, phục vụ tới khi Ctrl+C |
 | `scripts/socket_client.py` | Client dòng lệnh để thử và demo |
 | `desktop/` | Client desktop Tkinter (xem `client-desktop.md`) |
 | `server/app/modules/*` | Nghiệp vụ của các phân hệ (service, repository, schema); dùng chung với bản web |
 
-Bộ phân loại gọi thẳng hàm nghiệp vụ của từng phân hệ như một hàm Python. Các hàm này cũng là hàm mà 261 test có sẵn đã kiểm, nên logic hai bản giống hệt nhau. Test `test_every_business_function_has_a_socket_command` bảo đảm mọi chức năng đều có lệnh socket.
+Socket server **không dùng FastAPI, Starlette hay bất kỳ thành phần web nào**: chỉ có thư viện chuẩn `socketserver`, Pydantic (kiểm dữ liệu), SQLAlchemy (CSDL) và tầng nghiệp vụ của các phân hệ. Luồng một lệnh:
+
+```
+gói tin → dispatcher (tra lệnh, xác thực, kiểm quyền) → handlers/<phân hệ>.py → service / usecases → CSDL
+```
+
+Bản web và socket server là hai lối vào của cùng một tầng nghiệp vụ. Phần luật nằm ở router web trước đây (kiểm vai trò, kho, ghép kết quả) đã chuyển xuống `usecases.py` của phân hệ (Nhiệm vụ, Tồn kho, Phê duyệt) để hai bên gọi chung. Các test giữ điều đó:
+
+- `test_socket_server_does_not_load_fastapi`: nạp socket server trong một tiến trình riêng, không được có `fastapi`, `starlette`, `uvicorn` trong bộ nhớ.
+- `test_every_business_function_has_a_socket_command`: mọi chức năng của bản web đều có lệnh socket.
+- `test_socket_matches_web_for_every_read`: với 9 vai trò, mọi lệnh đọc trả cùng mã trạng thái, mã lỗi, dữ liệu, phân trang như bản web.
+
+Dữ liệu trả về đổi sang JSON như bản web: UUID và ngày giờ thành chuỗi ISO 8601 (giờ UTC kết thúc bằng `Z`), số thập phân (Decimal) thành chuỗi số để không mất độ chính xác.
 
 ## 5. Ví dụ với client dòng lệnh
 
