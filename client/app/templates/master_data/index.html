@@ -123,8 +123,8 @@
                     {% endfor %}
                     {% if has_active %}
                     <td class="px-3 py-2 text-center">
-                        {% if row.active %}<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Đang dùng</span>
-                        {% else %}<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Ngừng</span>{% endif %}
+                        {% if row.active %}<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 whitespace-nowrap">Đang dùng</span>
+                        {% else %}<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600 whitespace-nowrap">Ngừng</span>{% endif %}
                     </td>
                     {% endif %}
                     {% if editable %}

@@ -1,14 +1,14 @@
 <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
     <h2 class="text-lg font-semibold text-slate-800">Khu vực Soạn hàng (NV Soạn)</h2>
-    <form method="get" action="{{ pick_action_url or '/outbound' }}" class="flex items-center gap-2">
-      <select name="session_id" aria-label="Phiên soạn hàng" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white min-w-[220px]">
+    <form method="get" action="{{ pick_action_url or '/outbound' }}" class="flex w-full sm:w-auto items-center gap-2">
+      <select name="session_id" aria-label="Phiên soạn hàng" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white min-w-0 flex-1 sm:flex-none sm:min-w-[220px]">
         <option value="">-- Chọn phiên soạn hàng --</option>
         {% for ps_opt in pick_sessions or [] %}
           <option value="{{ ps_opt.id }}" {% if session_id == ps_opt.id %}selected{% endif %}>{{ ps_opt.label }}</option>
         {% endfor %}
       </select>
-      <button type="submit" class="rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-900">Tải phiên soạn</button>
+      <button type="submit" class="rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-900 whitespace-nowrap">Tải phiên soạn</button>
     </form>
   </div>
   {% if flash_msg %}<div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ flash_msg }}</div>{% endif %}
