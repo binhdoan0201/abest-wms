@@ -65,7 +65,7 @@ jobs:
         run: ruff check .
 
       - name: Static type checking (MyPy)
-        run: mypy server client scripts
+        run: mypy server client scripts netproto common desktop
 
       - name: Install PostgreSQL client utilities
         run: |

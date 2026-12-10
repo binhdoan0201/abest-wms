@@ -1,0 +1,6 @@
+{
+  "erp_po_number": "PO-DEMO-001",
+  "warehouse_code": "WH01",
+  "supplier_code": "SUPP-001",
+  "lines": [{"line_number": 1, "sku_code": "SKU-GEN-008", "uom_code": "SET", "qty_ordered": 10}]
+}
