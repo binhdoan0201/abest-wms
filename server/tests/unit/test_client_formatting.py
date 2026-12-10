@@ -82,3 +82,11 @@ def test_format_vn_date() -> None:
     assert format_vn_date("2026-12-08T17:00:00+07:00") == "08/12/2026"
     assert format_vn_date(datetime(2026, 3, 2, 9, 0)) == "02/03/2026"
     assert format_vn_date(None) == "" and format_vn_date("không rõ") == "không rõ"
+
+
+def test_vi_label_task_ref_doc_types() -> None:
+    from client.app.core.formatting import vi_label
+
+    for code in ("CYCLE_COUNT", "PICK_SESSION", "SO", "GI", "STOCK_ADJ", "PALLET", "GRN"):
+        assert vi_label(code, "DOC") != code, code
+    assert vi_label("CYCLE_COUNT", "DOC") == "Phiếu kiểm kê"
