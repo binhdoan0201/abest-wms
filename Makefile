@@ -22,7 +22,7 @@ else
     BASH = bash
 endif
 
-.PHONY: help install db-reset db-test lint typecheck test ci run-server run-client
+.PHONY: help install db-reset db-test lint typecheck test ci run-server run-client run-socket run-socket-client
 
 help:
 	@echo "Danh sach cac lenh ho tro:"
@@ -35,6 +35,8 @@ help:
 	@echo "  make ci           - Chay toan bo kiem tra CI (lint + typecheck + db-test + test)"
 	@echo "  make run-server   - Khoi chay FastAPI server backend"
 	@echo "  make run-client   - Khoi chay FastAPI client web"
+	@echo "  make run-socket   - Khoi chay socket server TCP (cong 9000)"
+	@echo "  make run-socket-client - Client dong lenh ket noi socket server"
 
 install:
 	python -m venv .venv
@@ -53,7 +55,7 @@ lint:
 	$(RUFF) check .
 
 typecheck:
-	$(MYPY) server client scripts
+	$(MYPY) server client scripts netproto
 
 test:
 	$(BASH) scripts/test_local.sh
@@ -65,3 +67,9 @@ run-server:
 
 run-client:
 	$(UVICORN) client.app.main:app --host 0.0.0.0 --port 3000 --reload
+
+run-socket:
+	$(PYTHON) -m server.socket_app
+
+run-socket-client:
+	$(PYTHON) -m scripts.socket_client
