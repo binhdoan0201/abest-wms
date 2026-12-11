@@ -52,6 +52,17 @@ def permission_codes(user: dict[str, Any]) -> set[str]:
     return codes
 
 
+def permission_access(user: dict[str, Any]) -> dict[str, str]:
+    """Mã quyền → kiểu truy cập (X thực hiện, G giao việc, V xem, D1/D2 tầng duyệt...)."""
+    out: dict[str, str] = {}
+    for p in user.get("permissions") or []:
+        if isinstance(p, dict):
+            code = p.get("permission_code") or p.get("code")
+            if code:
+                out[str(code)] = str(p.get("access_type") or "")
+    return out
+
+
 def visible_menu(user: dict[str, Any]) -> list[MenuItem]:
     role = str(user.get("role_code") or "")
     perms = permission_codes(user)

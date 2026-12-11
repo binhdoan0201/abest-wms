@@ -76,7 +76,14 @@ def setup_style(root: tk.Tk) -> None:
     )
     style.configure("TEntry", padding=6, fieldbackground="#ffffff", bordercolor=BORDER)
     style.configure("TCombobox", padding=4, fieldbackground="#ffffff", bordercolor=BORDER)
-    style.map("TCombobox", fieldbackground=[("readonly", "#ffffff")])
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", "#ffffff")],
+        selectbackground=[("readonly", "#ffffff")],
+        selectforeground=[("readonly", TEXT)],
+        # clam mặc định chữ trắng khi ô chỉ đọc được focus → mất chữ trên nền trắng
+        foreground=[("readonly", "focus", TEXT)],
+    )
 
     style.configure(
         "Treeview",
@@ -99,6 +106,9 @@ def setup_style(root: tk.Tk) -> None:
         background=[("selected", "#e0e7ff")],
         foreground=[("selected", TEXT)],
     )
+    style.configure("Card.TCheckbutton", background=CARD)
+    style.configure("Danger.TButton", background=CARD, foreground=DANGER, bordercolor="#fecdd3")
+    style.map("Danger.TButton", background=[("active", "#fff1f2")])
     style.configure("TNotebook", background=BG, borderwidth=0)
     style.configure("TNotebook.Tab", padding=(14, 6), font=(FAMILY, 10))
     style.map("TNotebook.Tab", background=[("selected", CARD)])

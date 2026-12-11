@@ -79,11 +79,32 @@ class DataTable(ttk.Frame):
         self.tree.bind("<Return>", self._opened)
         self.set_rows([])
 
+    def _fit_columns(self, cells: list[list[str]]) -> None:
+        """Giãn cột cho vừa tiêu đề và nội dung (chữ to theo DPI màn hình); chỉ giãn, không co.
+
+        Đo bằng lệnh Tcl ``font measure``, không tạo ``tkinter.font.Font``: đối tượng Font bị
+        thu gom rác trên luồng mạng sẽ gọi Tcl từ luồng khác và treo luồng đó.
+        """
+        call = self.tk.call
+        body, head = (theme.FAMILY, 10), (theme.FAMILY, 9, "bold")
+
+        def measure(font: tuple[Any, ...], text: str) -> int:
+            return int(call("font", "measure", font, text))
+
+        for i, c in enumerate(self.columns):
+            need = measure(head, c.title.upper()) + 26
+            for row in cells[:200]:
+                need = max(need, measure(body, row[i]) + 22)
+            limit = c.width * 2 if c.stretch else max(c.width * 2, c.width + 80)
+            self.tree.column(c.key, width=max(c.width, min(need, limit)))
+
     def set_rows(self, rows: Sequence[dict[str, Any]]) -> None:
         self.rows = list(rows)
         self.tree.delete(*self.tree.get_children())
+        cells = [[self._cell(c, row) for c in self.columns] for row in self.rows]
+        self._fit_columns(cells)
         for i, row in enumerate(self.rows):
-            values = [self._cell(c, row) for c in self.columns]
+            values = cells[i]
             tags = ["odd"] if i % 2 else []
             tone = self.tone_of(row) if self.tone_of else None
             if tone:
