@@ -7,7 +7,7 @@ import bcrypt
 import jwt
 
 from server.app.core.config import get_settings
-from server.app.core.exceptions import BusinessError
+from server.app.core.errors import BusinessError
 
 settings = get_settings()
 

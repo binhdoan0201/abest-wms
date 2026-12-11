@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from server.app.core.audit import create_audit_log
-from server.app.core.exceptions import BusinessError
+from server.app.core.errors import BusinessError
 from server.app.core.rbac import UserContext
 from server.app.core.security import create_access_token, hash_password, verify_password
 from server.app.modules.auth.repositories import AuthRepository

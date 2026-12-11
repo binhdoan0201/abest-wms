@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from server.app.core.exceptions import translate_db_error
+from server.app.core.errors import translate_db_error
 from server.app.modules.inventory.models import InventoryBalance
 from server.app.modules.inventory.repositories import InventoryRepository
 from server.app.modules.inventory.schemas import (

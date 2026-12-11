@@ -6,7 +6,6 @@ Hàm công khai cho module khác:
 - `request_waybill(db, warehouse_id, gi_id, payload)`, `get_waybill(db, gi_id)`: vận đơn TMS.
 """
 
-from server.app.modules.integrations.routers import router
 from server.app.modules.integrations.services import (
     IntegrationService,
     enqueue_to_erp,
@@ -21,5 +20,4 @@ __all__ = [
     "get_waybill",
     "register_erp_handler",
     "request_waybill",
-    "router",
 ]
