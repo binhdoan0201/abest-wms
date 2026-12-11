@@ -1,0 +1,57 @@
+warehouses|Kho và chi nhánh|Danh sách kho vật lý, mã kho ERP, chi nhánh
+warehouse_configs|Cấu hình kho|Tham số quy tắc Q#1 đến Q#27 riêng cho từng kho, mỗi kho một bản ghi
+zones|Khu vực|Khu trong kho: lưu trữ, cửa nhận, đóng gói, cách ly, lạnh
+locations|Vị trí|Ô kệ, cửa nhận; sức chứa, trạng thái và khóa vị trí
+item_categories|Nhóm hàng|Nhóm hàng và yêu cầu hạn dùng tối thiểu khi nhận
+skus|Hàng hóa (SKU)|Mã hàng đồng bộ từ ERP, giá vốn, cờ theo dõi lô, hạn dùng, serial
+sku_barcodes|Mã vạch quy cách|Mã vạch theo từng quy cách đóng gói và hệ số quy đổi
+suppliers|Nhà cung cấp|Nhà cung cấp đồng bộ từ ERP
+customers|Khách hàng|Khách hàng, cửa hàng đồng bộ từ ERP
+reason_codes|Mã lý do|Danh mục lý do dùng cho hư hỏng, chênh lệch, từ chối, hủy
+box_types|Loại thùng|Quy cách thùng đóng gói
+vehicles_drivers|Xe và tài xế|Phương tiện, tài xế, đơn vị vận chuyển
+label_templates|Mẫu tem|Mẫu in tem pallet, kiện, vận đơn, vị trí
+roles|Vai trò|9 vai trò của ma trận phân quyền
+permissions|Chức năng|Danh mục chức năng theo mã phân rã
+role_permissions|Phân quyền vai trò|Bảng trung gian vai trò và chức năng, kèm mức truy cập
+sso_group_mappings|Ánh xạ nhóm SSO|Ánh xạ nhóm SSO, LDAP sang vai trò WMS
+users|Người dùng|Tài khoản nhân viên, cách xác thực, kho và vai trò chính
+approval_delegations|Ủy quyền duyệt|Ủy quyền duyệt D1, D2, D3 khi vắng mặt
+devices|Thiết bị|PDA, máy quét, máy in và token thông báo đẩy
+lots|Lô hàng|Lô sản xuất của SKU, hạn dùng, cờ ưu tiên xuất
+pallets|Pallet|Pallet và trạng thái, vị trí hiện tại, pallet gốc khi tách
+inventory_balances|Tồn kho|Tồn theo kho, vị trí, SKU, lô, pallet, serial ở 5 trạng thái
+inventory_transactions|Giao dịch tồn kho|Sổ cái bất biến mọi biến động tồn
+purchase_orders|Đơn mua (PO)|Đơn mua nhận từ ERP
+po_lines|Dòng đơn mua|Dòng hàng của PO, số lượng đặt và đã nhận
+asns|Thông báo giao hàng (ASN)|Lịch giao dự kiến, cửa và khu nhận được gán
+grns|Phiếu nhập kho (GRN)|Phiếu nhận hàng, đếm mù, chênh lệch, đếm lại
+grn_lines|Dòng phiếu nhập|Kết quả đếm từng dòng, lô, serial, hàng hư, cách ly
+outbound_orders|Đơn xuất|Đơn bán, chuyển kho, trả NCC nhận từ ERP
+outbound_order_lines|Dòng đơn xuất|Số lượng đặt, cấp phát, lấy, đóng gói, xuất
+pick_sessions|Phiên soạn hàng|Phiên pick theo đơn, batch hoặc wave
+pick_lines|Dòng soạn hàng|Vị trí, lô gợi ý và lô thực lấy của từng dòng
+goods_issues|Phiếu xuất kho (GI)|Phiếu xuất, xe, vận đơn TMS, chữ ký tài xế
+packages|Kiện hàng|Kiện đóng gói, kích thước, trạng thái lên xe
+return_orders_complaints|Hàng trả|Hồ sơ RMA từ ERP và giao thất bại từ TMS
+cycle_count_sheets|Phiếu kiểm kê|Phiếu kiểm kê định kỳ, ngẫu nhiên, toàn bộ
+cycle_count_lines|Dòng kiểm kê|Số hệ thống chụp lại, số đếm cuối, chênh lệch
+cycle_count_attempts|Lần đếm|Từng lần đếm mù và đếm lại của một dòng
+stock_adjustments|Điều chỉnh tồn, hủy hàng|Đề xuất điều chỉnh tồn và hủy hàng, bước tiêu hủy
+approval_requests|Hồ sơ phê duyệt|Hồ sơ duyệt nhiều cấp D1, D2, D3: lệch nhận, lệch kiểm kê, điều chỉnh, hủy hàng, làm thêm
+approval_histories|Lịch sử phê duyệt|Từng bước duyệt, từ chối, chuyển cấp
+tasks|Công việc (task)|Task nhận, cất, soạn, đóng gói, kiểm kê giao cho nhân viên
+offline_sync_batches|Đồng bộ ngoại tuyến|Lô thao tác ghi khi mất mạng và kết quả đồng bộ
+shifts|Ca làm việc|Danh mục ca của kho
+shift_rosters|Lịch ca|Phân ca theo ngày, khâu và chuyên cần
+shift_swap_requests|Yêu cầu đổi ca|Đổi ca, chỉ dùng khi lập lịch ca trong WMS
+overtime_requests|Yêu cầu làm thêm|Đề xuất làm thêm theo khâu
+overtime_participants|Người làm thêm|Nhân viên được mời làm thêm và giờ thực tế
+cross_stage_transfers|Điều động liên khâu|Điều động nhân viên tạm thời sang khâu khác
+shift_handovers|Bàn giao ca|Số liệu và ghi chú bàn giao giữa hai ca
+user_certifications|Chứng nhận nhân viên|Chứng nhận xe nâng, kho lạnh, hàng nguy hiểm
+safety_incidents|Sự cố an toàn|Tai nạn, sự cố suýt xảy ra
+alerts|Cảnh báo|Cảnh báo vận hành, gộp, tạm ẩn, leo thang
+notifications|Thông báo|Thông báo đẩy và hộp thư trong ứng dụng
+integration_sync_logs|Nhật ký đồng bộ tích hợp|Chứng từ trao đổi với ERP, TMS, SSO, HR và lỗi
+audit_logs|Nhật ký kiểm toán|Nhật ký bất biến các thao tác duyệt, từ chối, hủy

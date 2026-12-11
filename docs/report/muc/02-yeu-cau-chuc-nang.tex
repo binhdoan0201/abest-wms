@@ -1,0 +1,50 @@
+% !TEX root = ../main.tex
+\chapter{ĐẶC TẢ YÊU CẦU CHỨC NĂNG (Functional Requirements)}
+
+Mục này nêu các tác nhân, yêu cầu chức năng (FR, \en{Functional Requirements}), yêu cầu phi chức năng (NFR) và các quy tắc nghiệp vụ, ràng buộc của hệ thống ABest WMS. Mỗi yêu cầu có mã duy nhất để truy vết xuống phân hệ ở mục 3 và module ở mục 4. Cách viết đặc tả yêu cầu tham khảo hai chuẩn IEEE 830 và ISO/IEC/IEEE 29148~\cite{ieee830,iso29148}.
+
+\section{Tác nhân của hệ thống}
+
+Hệ thống có 18 tác nhân. Chín tác nhân chính là người dùng ứng dụng, tương ứng chín vai trò trong ma trận phân quyền. Chín tác nhân phụ là hệ thống và thiết bị bên ngoài trao đổi dữ liệu với WMS. Ngoài ra, ``Hệ thống WMS (tự động)'' xuất hiện trong một số module như bên thực hiện các bước tự động, nhưng không tính là tác nhân.
+
+\input{generated/tb-actors}
+
+\section{Yêu cầu chức năng (FR)}
+
+Bảng~\ref{tab:fr} gồm \stnfr{} yêu cầu chức năng, nhóm theo quy trình nghiệp vụ: nhập kho, cất hàng, xuất kho, hàng trả, tồn kho và kiểm kê, điều phối task và ca, phê duyệt, nhân lực, cảnh báo và báo cáo, quản trị, tích hợp. Cột ``Nguồn'' ghi tài liệu hoặc quy tắc dẫn đến yêu cầu.
+
+\input{generated/tb-fr}
+
+\section{Yêu cầu phi chức năng (NFR)}
+
+Các con số trong Bảng~\ref{tab:nfr} là mức đề xuất của nhóm, cần chốt lại với ABest.
+
+\input{generated/tb-nfr}
+
+\section{Quy tắc nghiệp vụ và ràng buộc}
+
+\subsection{Quy tắc cấu hình theo kho}
+
+Hệ thống không viết cứng các ngưỡng nghiệp vụ. Các quy tắc ở Bảng~\ref{tab:rules} do Quản trị hệ thống cấu hình riêng cho từng kho (bảng \code{warehouse\_configs}); giá trị mặc định lấy từ lược đồ CSDL.
+
+\input{generated/tb-rules}
+
+\subsection{Ràng buộc nghiệp vụ cốt lõi}
+
+\begin{enumerate}[leftmargin=2em, itemsep=3pt]
+\item \textbf{Sổ cái tồn kho bất biến.} Mọi thay đổi số lượng tồn đều phải đi qua một giao dịch ghi vào sổ cái và không được sửa, xóa.
+\item \textbf{Phê duyệt theo giá trị.} Chênh lệch không quá dung sai Z được tự ghi nhận. Chênh lệch đến ngưỡng X lên D1 (Thủ kho). Đến ngưỡng Y lên D2 (Quản lý kho). Vượt Y lên D3 (Ban giám đốc). Tăng ca đi thẳng lên D2.
+\item \textbf{Tách quyền.} Người lập đề xuất không được duyệt chính đề xuất của mình ở bất kỳ cấp nào, kể cả khi được ủy quyền.
+\item \textbf{Đếm mù.} Nhân viên nhận hàng và kiểm kê không thấy số lượng đặt hoặc số lượng hệ thống khi đếm. Người đếm lại phải khác người đếm trước, trừ khi cấu hình cho phép.
+\item \textbf{Giới hạn đếm lại.} Quá số lần đếm lại tối đa mà vẫn lệch thì bắt buộc chuyển cấp trên.
+\item \textbf{Phân biệt lỗi đồng bộ.} Lỗi nghiệp vụ do Thủ kho xử lý, lỗi kỹ thuật được hệ thống tự thử lại.
+\item \textbf{Phạm vi dữ liệu.} Người dùng chỉ thấy dữ liệu của kho được gán.
+\end{enumerate}
+
+\subsection{Giả định}
+
+\begin{itemize}[leftmargin=2em, itemsep=3pt]
+\item ERP của ABest là nguồn gốc của danh mục (SKU, nhà cung cấp, khách hàng), PO và đơn xuất, và nhận lại chứng từ GRN, GI, điều chỉnh tồn từ WMS.
+\item Lịch ca mặc định do hệ thống nhân sự cấp (HR\_MASTER); WMS không tính lương, chỉ ghi giờ tăng ca.
+\item Các số liệu đề xuất (thời gian phản hồi, ngưỡng, SLA) sẽ được chốt với nghiệp vụ trước khi triển khai.
+\end{itemize}

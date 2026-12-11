@@ -1,0 +1,25 @@
+Q#1|Hạn xử lý (SLA) theo từng loại task|task_sla_minutes|Theo loại task, ví dụ nhận hàng 60 phút, cất hàng 30 phút
+Q#2|Chu kỳ làm mới bảng tiến độ|dashboard_refresh_seconds|30 giây
+Q#3|Số phút nhàn rỗi cần cảnh báo|idle_alert_minutes_n|15 phút
+Q#4|Số phút leo thang cảnh báo lên Quản lý|escalation_minutes_m|30 phút
+Q#5|Số task mở tối đa mỗi nhân viên|max_open_tasks_per_user|3
+Q#6|Ngưỡng duyệt D1 (X) và D2 (Y)|threshold_x_d1_amount, threshold_y_d2_amount|5.000.000 và 20.000.000 đồng
+Q#7|Số lần đếm lại tối đa|max_recount_attempts|2
+Q#8|Xử lý khi thiếu chứng nhận|missing_cert_policy|HARD_BLOCK hoặc SOFT_OVERRIDE
+Q#9|Giới hạn giờ làm thêm theo tháng|max_overtime_hours_month|40 giờ
+Q#10|Giá trị bắt buộc xác thực lại|reauth_min_amount|10.000.000 đồng
+Q#11|Nhân viên có xem được chỉ số của mình|allow_worker_view_own_kpi|Mặc định không
+Q#12|Số ngày nhắc trước khi hết hạn|expiry_reminder_days_n|7 ngày
+Q#13|Nguồn lịch ca|hr_integration_mode|HR_MASTER hoặc WMS_LOCAL
+Q#14|SLA duyệt theo cấp|approval_sla_hours|D1 4 giờ, D2 8 giờ, D3 24 giờ
+Q#15|Dung sai kiểm kê tự ghi nhận (Z)|tolerance_z_mode, amount, percent|500.000 đồng và 1 phần trăm
+Q#16|Quân số tối thiểu mỗi khâu|min_headcount_per_stage, pre_shift_alert_hours|Cảnh báo trước ca 2 giờ
+Q#17|Loại ca sự cố khỏi so sánh hiệu suất|shift_rosters.is_incident_shift_excluded|Đánh dấu thủ công
+Q#18|Cho phép người cũ đếm lại|allow_same_counter_recount|Mặc định không
+Q#19|Chính sách nhận hàng đếm mù|blind_receipt_policy|REJECT hoặc WARN_HOLD_D1
+Q#20|Đối tác lấy từ ERP|suppliers, customers|ERP là nguồn gốc
+Q#23|Chế độ soạn hàng|pick_mode|SINGLE_ORDER, BATCH, WAVE
+Q#24|Loại tài khoản|users.auth_provider|SSO_LDAP hoặc LOCAL_SEASONAL
+Q#25|Thu hồi task khi mất kết nối|offline_task_reclaim_minutes|30 phút
+Q#26|Giao dịch tại vị trí đang kiểm kê|counting_location_tx_policy|BLOCK hoặc QUEUE
+Q#27|Giá vốn dùng để tính giá trị lệch|skus.unit_cost|Lấy từ ERP

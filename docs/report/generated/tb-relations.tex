@@ -1,0 +1,140 @@
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{6.69cm}>{\raggedright\arraybackslash}p{4.52cm}>{\centering\arraybackslash}p{1.09cm}>{\raggedright\arraybackslash}p{2.71cm}}
+\caption{Các quan hệ khóa ngoại trong CSDL}\label{tab:relations}\\
+\rowcolor{daunavy}{\color{white}\bfseries Quan hệ (bảng cha — bảng con)} & {\color{white}\bfseries Cột khóa ngoại ở bảng con} & {\color{white}\bfseries Số FK} & {\color{white}\bfseries Ghi chú}\\\endfirsthead
+\multicolumn{4}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Quan hệ (bảng cha — bảng con)} & {\color{white}\bfseries Cột khóa ngoại ở bảng con} & {\color{white}\bfseries Số FK} & {\color{white}\bfseries Ghi chú}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\multicolumn{4}{l}{\cellcolor{lightnavy}\bfseries Bảng con thuộc nhóm A. Kho, danh mục và người dùng}\\
+{}[\code{warehouses}] 1 — 1 [\code{warehouse\_\allowbreak{}configs}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{zones}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{locations}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{zones}] 1 — N [\code{locations}] & \code{zone\_\allowbreak{}id} & 1 & \\
+{}[\code{item\_\allowbreak{}categories}] 1 — N [\code{skus}] & \code{category\_\allowbreak{}id} & 1 & \\
+{}[\code{skus}] 1 — N [\code{sku\_\allowbreak{}barcodes}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{roles}] 1 — N [\code{role\_\allowbreak{}permissions}] & \code{role\_\allowbreak{}id} & 1 & trung gian N--M giữa \code{roles} và \code{permissions}\\
+{}[\code{permissions}] 1 — N [\code{role\_\allowbreak{}permissions}] & \code{permission\_\allowbreak{}code} & 1 & trung gian N--M giữa \code{permissions} và \code{roles}\\
+{}[\code{roles}] 1 — N [\code{sso\_\allowbreak{}group\_\allowbreak{}mappings}] & \code{role\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{users}] & \code{primary\_\allowbreak{}warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{roles}] 1 — N [\code{users}] & \code{primary\_\allowbreak{}role\_\allowbreak{}id} & 1 & \\
+\multicolumn{4}{l}{\cellcolor{lightnavy}\bfseries Bảng con thuộc nhóm B. Nhập kho, cất hàng và tồn kho}\\
+{}[\code{skus}] 1 — N [\code{lots}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{suppliers}] 1 — N [\code{lots}] & \code{supplier\_\allowbreak{}id} & 1 & \\
+{}[\code{pallets}] 1 — N [\code{pallets}] & \code{parent\_\allowbreak{}pallet\_\allowbreak{}id} & 1 & tự tham chiếu\\
+{}[\code{warehouses}] 1 — N [\code{pallets}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{locations}] 1 — N [\code{pallets}] & \code{current\_\allowbreak{}location\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{pallets}] & \code{created\_\allowbreak{}by} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{inventory\_\allowbreak{}balances}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{locations}] 1 — N [\code{inventory\_\allowbreak{}balances}] & \code{location\_\allowbreak{}id} & 1 & \\
+{}[\code{skus}] 1 — N [\code{inventory\_\allowbreak{}balances}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{lots}] 1 — N [\code{inventory\_\allowbreak{}balances}] & \code{lot\_\allowbreak{}id} & 1 & \\
+{}[\code{pallets}] 1 — N [\code{inventory\_\allowbreak{}balances}] & \code{pallet\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{inventory\_\allowbreak{}transactions}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{skus}] 1 — N [\code{inventory\_\allowbreak{}transactions}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{lots}] 1 — N [\code{inventory\_\allowbreak{}transactions}] & \code{lot\_\allowbreak{}id} & 1 & \\
+{}[\code{pallets}] 1 — N [\code{inventory\_\allowbreak{}transactions}] & \code{pallet\_\allowbreak{}id} & 1 & \\
+{}[\code{locations}] 1 — N [\code{inventory\_\allowbreak{}transactions}] & \code{from\_\allowbreak{}location\_\allowbreak{}id}, \code{to\_\allowbreak{}location\_\allowbreak{}id} & 2 & \\
+{}[\code{users}] 1 — N [\code{inventory\_\allowbreak{}transactions}] & \code{performed\_\allowbreak{}by} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{purchase\_\allowbreak{}orders}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{suppliers}] 1 — N [\code{purchase\_\allowbreak{}orders}] & \code{supplier\_\allowbreak{}id} & 1 & \\
+{}[\code{purchase\_\allowbreak{}orders}] 1 — N [\code{po\_\allowbreak{}lines}] & \code{po\_\allowbreak{}id} & 1 & \\
+{}[\code{skus}] 1 — N [\code{po\_\allowbreak{}lines}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{asns}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{purchase\_\allowbreak{}orders}] 1 — N [\code{asns}] & \code{po\_\allowbreak{}id} & 1 & \\
+{}[\code{suppliers}] 1 — N [\code{asns}] & \code{supplier\_\allowbreak{}id} & 1 & \\
+{}[\code{locations}] 1 — N [\code{asns}] & \code{assigned\_\allowbreak{}dock\_\allowbreak{}location\_\allowbreak{}id} & 1 & \\
+{}[\code{zones}] 1 — N [\code{asns}] & \code{assigned\_\allowbreak{}zone\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{grns}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{purchase\_\allowbreak{}orders}] 1 — N [\code{grns}] & \code{po\_\allowbreak{}id} & 1 & \\
+{}[\code{asns}] 1 — N [\code{grns}] & \code{asn\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{grns}] & \code{received\_\allowbreak{}by} & 1 & \\
+{}[\code{grns}] 1 — N [\code{grn\_\allowbreak{}lines}] & \code{grn\_\allowbreak{}id} & 1 & \\
+{}[\code{po\_\allowbreak{}lines}] 1 — N [\code{grn\_\allowbreak{}lines}] & \code{po\_\allowbreak{}line\_\allowbreak{}id} & 1 & \\
+{}[\code{skus}] 1 — N [\code{grn\_\allowbreak{}lines}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{lots}] 1 — N [\code{grn\_\allowbreak{}lines}] & \code{lot\_\allowbreak{}id} & 1 & \\
+{}[\code{pallets}] 1 — N [\code{grn\_\allowbreak{}lines}] & \code{pallet\_\allowbreak{}id}, \code{damaged\_\allowbreak{}pallet\_\allowbreak{}id} & 2 & \\
+{}[\code{reason\_\allowbreak{}codes}] 1 — N [\code{grn\_\allowbreak{}lines}] & \code{reason\_\allowbreak{}code} & 1 & \\
+\multicolumn{4}{l}{\cellcolor{lightnavy}\bfseries Bảng con thuộc nhóm C. Xuất kho và hàng trả}\\
+{}[\code{warehouses}] 1 — N [\code{outbound\_\allowbreak{}orders}] & \code{warehouse\_\allowbreak{}id}, \code{dest\_\allowbreak{}warehouse\_\allowbreak{}id} & 2 & \\
+{}[\code{customers}] 1 — N [\code{outbound\_\allowbreak{}orders}] & \code{customer\_\allowbreak{}id} & 1 & \\
+{}[\code{suppliers}] 1 — N [\code{outbound\_\allowbreak{}orders}] & \code{supplier\_\allowbreak{}id} & 1 & \\
+{}[\code{outbound\_\allowbreak{}orders}] 1 — N [\code{outbound\_\allowbreak{}order\_\allowbreak{}lines}] & \code{order\_\allowbreak{}id} & 1 & \\
+{}[\code{skus}] 1 — N [\code{outbound\_\allowbreak{}order\_\allowbreak{}lines}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{pick\_\allowbreak{}sessions}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{pick\_\allowbreak{}sessions}] & \code{picker\_\allowbreak{}user\_\allowbreak{}id} & 1 & \\
+{}[\code{pick\_\allowbreak{}sessions}] 1 — N [\code{pick\_\allowbreak{}lines}] & \code{pick\_\allowbreak{}session\_\allowbreak{}id} & 1 & \\
+{}[\code{outbound\_\allowbreak{}order\_\allowbreak{}lines}] 1 — N [\code{pick\_\allowbreak{}lines}] & \code{order\_\allowbreak{}line\_\allowbreak{}id} & 1 & \\
+{}[\code{locations}] 1 — N [\code{pick\_\allowbreak{}lines}] & \code{source\_\allowbreak{}location\_\allowbreak{}id} & 1 & \\
+{}[\code{lots}] 1 — N [\code{pick\_\allowbreak{}lines}] & \code{suggested\_\allowbreak{}lot\_\allowbreak{}id}, \code{actual\_\allowbreak{}lot\_\allowbreak{}id} & 2 & \\
+{}[\code{reason\_\allowbreak{}codes}] 1 — N [\code{pick\_\allowbreak{}lines}] & \code{exception\_\allowbreak{}reason} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{goods\_\allowbreak{}issues}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{outbound\_\allowbreak{}orders}] 1 — N [\code{goods\_\allowbreak{}issues}] & \code{order\_\allowbreak{}id} & 1 & \\
+{}[\code{vehicles\_\allowbreak{}drivers}] 1 — N [\code{goods\_\allowbreak{}issues}] & \code{vehicle\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{goods\_\allowbreak{}issues}] & \code{confirmed\_\allowbreak{}by} & 1 & \\
+{}[\code{outbound\_\allowbreak{}orders}] 1 — N [\code{packages}] & \code{order\_\allowbreak{}id} & 1 & \\
+{}[\code{pick\_\allowbreak{}sessions}] 1 — N [\code{packages}] & \code{pick\_\allowbreak{}session\_\allowbreak{}id} & 1 & \\
+{}[\code{goods\_\allowbreak{}issues}] 1 — N [\code{packages}] & \code{gi\_\allowbreak{}id} & 1 & \\
+{}[\code{box\_\allowbreak{}types}] 1 — N [\code{packages}] & \code{box\_\allowbreak{}type\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{packages}] & \code{packed\_\allowbreak{}by} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{return\_\allowbreak{}orders\_\allowbreak{}complaints}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{outbound\_\allowbreak{}orders}] 1 — N [\code{return\_\allowbreak{}orders\_\allowbreak{}complaints}] & \code{related\_\allowbreak{}order\_\allowbreak{}id} & 1 & \\
+{}[\code{customers}] 1 — N [\code{return\_\allowbreak{}orders\_\allowbreak{}complaints}] & \code{customer\_\allowbreak{}id} & 1 & \\
+{}[\code{pallets}] 1 — N [\code{return\_\allowbreak{}orders\_\allowbreak{}complaints}] & \code{return\_\allowbreak{}pallet\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{return\_\allowbreak{}orders\_\allowbreak{}complaints}] & \code{received\_\allowbreak{}by} & 1 & \\
+\multicolumn{4}{l}{\cellcolor{lightnavy}\bfseries Bảng con thuộc nhóm D. Kiểm kê, điều chỉnh, phê duyệt và task}\\
+{}[\code{warehouses}] 1 — N [\code{approval\_\allowbreak{}delegations}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{approval\_\allowbreak{}delegations}] & \code{grantor\_\allowbreak{}user\_\allowbreak{}id}, \code{grantee\_\allowbreak{}user\_\allowbreak{}id} & 2 & \\
+{}[\code{warehouses}] 1 — N [\code{cycle\_\allowbreak{}count\_\allowbreak{}sheets}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{cycle\_\allowbreak{}count\_\allowbreak{}sheets}] & \code{created\_\allowbreak{}by} & 1 & \\
+{}[\code{cycle\_\allowbreak{}count\_\allowbreak{}sheets}] 1 — N [\code{cycle\_\allowbreak{}count\_\allowbreak{}lines}] & \code{count\_\allowbreak{}sheet\_\allowbreak{}id} & 1 & \\
+{}[\code{locations}] 1 — N [\code{cycle\_\allowbreak{}count\_\allowbreak{}lines}] & \code{location\_\allowbreak{}id} & 1 & \\
+{}[\code{skus}] 1 — N [\code{cycle\_\allowbreak{}count\_\allowbreak{}lines}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{lots}] 1 — N [\code{cycle\_\allowbreak{}count\_\allowbreak{}lines}] & \code{lot\_\allowbreak{}id} & 1 & \\
+{}[\code{cycle\_\allowbreak{}count\_\allowbreak{}lines}] 1 — N [\code{cycle\_\allowbreak{}count\_\allowbreak{}attempts}] & \code{count\_\allowbreak{}line\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{cycle\_\allowbreak{}count\_\allowbreak{}attempts}] & \code{counter\_\allowbreak{}user\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{stock\_\allowbreak{}adjustments}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{locations}] 1 — N [\code{stock\_\allowbreak{}adjustments}] & \code{location\_\allowbreak{}id} & 1 & \\
+{}[\code{skus}] 1 — N [\code{stock\_\allowbreak{}adjustments}] & \code{sku\_\allowbreak{}id} & 1 & \\
+{}[\code{lots}] 1 — N [\code{stock\_\allowbreak{}adjustments}] & \code{lot\_\allowbreak{}id} & 1 & \\
+{}[\code{pallets}] 1 — N [\code{stock\_\allowbreak{}adjustments}] & \code{source\_\allowbreak{}pallet\_\allowbreak{}id}, \code{damaged\_\allowbreak{}pallet\_\allowbreak{}id} & 2 & \\
+{}[\code{reason\_\allowbreak{}codes}] 1 — N [\code{stock\_\allowbreak{}adjustments}] & \code{reason\_\allowbreak{}code} & 1 & \\
+{}[\code{users}] 1 — N [\code{stock\_\allowbreak{}adjustments}] & \code{proposed\_\allowbreak{}by}, \code{scrap\_\allowbreak{}executed\_\allowbreak{}by} & 2 & \\
+{}[\code{warehouses}] 1 — N [\code{approval\_\allowbreak{}requests}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{approval\_\allowbreak{}requests}] & \code{proposer\_\allowbreak{}user\_\allowbreak{}id}, \code{locked\_\allowbreak{}by\_\allowbreak{}viewer\_\allowbreak{}id}, \code{final\_\allowbreak{}decided\_\allowbreak{}by} & 3 & \\
+{}[\code{approval\_\allowbreak{}requests}] 1 — N [\code{approval\_\allowbreak{}histories}] & \code{approval\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{approval\_\allowbreak{}histories}] & \code{actor\_\allowbreak{}user\_\allowbreak{}id}, \code{delegated\_\allowbreak{}from\_\allowbreak{}user\_\allowbreak{}id} & 2 & \\
+{}[\code{warehouses}] 1 — N [\code{tasks}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{zones}] 1 — N [\code{tasks}] & \code{zone\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{tasks}] & \code{assigned\_\allowbreak{}to}, \code{assigned\_\allowbreak{}by} & 2 & \\
+\multicolumn{4}{l}{\cellcolor{lightnavy}\bfseries Bảng con thuộc nhóm E. Nhân lực, cảnh báo, tích hợp và nhật ký}\\
+{}[\code{warehouses}] 1 — N [\code{devices}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{devices}] & \code{current\_\allowbreak{}user\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{offline\_\allowbreak{}sync\_\allowbreak{}batches}] & \code{user\_\allowbreak{}id} & 1 & \\
+{}[\code{devices}] 1 — N [\code{offline\_\allowbreak{}sync\_\allowbreak{}batches}] & \code{device\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{shifts}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{shift\_\allowbreak{}rosters}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{shifts}] 1 — N [\code{shift\_\allowbreak{}rosters}] & \code{shift\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{shift\_\allowbreak{}rosters}] & \code{user\_\allowbreak{}id} & 1 & \\
+{}[\code{shift\_\allowbreak{}rosters}] 1 — N [\code{shift\_\allowbreak{}swap\_\allowbreak{}requests}] & \code{requester\_\allowbreak{}roster\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{shift\_\allowbreak{}swap\_\allowbreak{}requests}] & \code{target\_\allowbreak{}user\_\allowbreak{}id}, \code{decided\_\allowbreak{}by} & 2 & \\
+{}[\code{warehouses}] 1 — N [\code{overtime\_\allowbreak{}requests}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{overtime\_\allowbreak{}requests}] & \code{proposed\_\allowbreak{}by} & 1 & \\
+{}[\code{overtime\_\allowbreak{}requests}] 1 — N [\code{overtime\_\allowbreak{}participants}] & \code{ot\_\allowbreak{}id} & 1 & trung gian N--M giữa \code{overtime\_\allowbreak{}requests} và \code{users}\\
+{}[\code{users}] 1 — N [\code{overtime\_\allowbreak{}participants}] & \code{user\_\allowbreak{}id} & 1 & trung gian N--M giữa \code{users} và \code{overtime\_\allowbreak{}requests}\\
+{}[\code{warehouses}] 1 — N [\code{cross\_\allowbreak{}stage\_\allowbreak{}transfers}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{cross\_\allowbreak{}stage\_\allowbreak{}transfers}] & \code{user\_\allowbreak{}id}, \code{proposed\_\allowbreak{}by}, \code{approved\_\allowbreak{}by} & 3 & \\
+{}[\code{warehouses}] 1 — N [\code{shift\_\allowbreak{}handovers}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{shifts}] 1 — N [\code{shift\_\allowbreak{}handovers}] & \code{from\_\allowbreak{}shift\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{shift\_\allowbreak{}handovers}] & \code{from\_\allowbreak{}supervisor\_\allowbreak{}id}, \code{to\_\allowbreak{}supervisor\_\allowbreak{}id} & 2 & \\
+{}[\code{users}] 1 — N [\code{user\_\allowbreak{}certifications}] & \code{user\_\allowbreak{}id}, \code{revoked\_\allowbreak{}by} & 2 & \\
+{}[\code{warehouses}] 1 — N [\code{safety\_\allowbreak{}incidents}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{locations}] 1 — N [\code{safety\_\allowbreak{}incidents}] & \code{location\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{safety\_\allowbreak{}incidents}] & \code{reported\_\allowbreak{}by}, \code{bgd\_\allowbreak{}acknowledged\_\allowbreak{}by} & 2 & \\
+{}[\code{warehouses}] 1 — N [\code{alerts}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{alerts}] & \code{escalated\_\allowbreak{}to\_\allowbreak{}user\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{notifications}] & \code{user\_\allowbreak{}id} & 1 & \\
+{}[\code{warehouses}] 1 — N [\code{integration\_\allowbreak{}sync\_\allowbreak{}logs}] & \code{warehouse\_\allowbreak{}id} & 1 & \\
+{}[\code{users}] 1 — N [\code{integration\_\allowbreak{}sync\_\allowbreak{}logs}] & \code{resolved\_\allowbreak{}by} & 1 & \\
+{}[\code{users}] 1 — N [\code{audit\_\allowbreak{}logs}] & \code{actor\_\allowbreak{}user\_\allowbreak{}id}, \code{delegated\_\allowbreak{}from\_\allowbreak{}user\_\allowbreak{}id} & 2 & \\
+\end{longtable}\endgroup\par

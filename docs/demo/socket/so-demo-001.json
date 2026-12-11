@@ -1,0 +1,8 @@
+{
+  "erp_order_number": "SO-DEMO-001",
+  "order_type": "SO",
+  "warehouse_code": "WH01",
+  "customer_code": "CUST-001",
+  "cutoff_time": "2099-12-31T17:00:00+07:00",
+  "lines": [{"line_number": 1, "sku_code": "SKU-GEN-008", "qty_ordered": 10}]
+}

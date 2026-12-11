@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     SERVER_PORT: int = 8000
     SERVER_API_URL: str = "http://localhost:8000/api/v1"
 
+    # Socket server (TCP): python -m server.socket_app
+    SOCKET_HOST: str = "0.0.0.0"
+    SOCKET_PORT: int = 9000
+
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env",
         env_file_encoding="utf-8",

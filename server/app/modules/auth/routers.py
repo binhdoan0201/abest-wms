@@ -5,7 +5,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 
 from server.app.core.database import DbSession, get_db
-from server.app.core.rbac import UserContext, get_current_user
+from server.app.core.deps import get_current_user
+from server.app.core.rbac import UserContext
 from server.app.core.responses import success_response
 from server.app.modules.auth.schemas import (
     ChangePasswordRequest,

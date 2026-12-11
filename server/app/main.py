@@ -14,7 +14,8 @@ from server.app.core.config import get_settings
 from server.app.core.database import get_db
 from server.app.core.exceptions import BusinessError, register_exception_handlers
 from server.app.core.logging import setup_logging
-from server.app.core.responses import RequestIdMiddleware, success_response
+from server.app.core.middleware import RequestIdMiddleware
+from server.app.core.responses import success_response
 
 logger = logging.getLogger("server.main")
 settings = get_settings()

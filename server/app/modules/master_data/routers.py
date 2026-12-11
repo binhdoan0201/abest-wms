@@ -14,36 +14,16 @@ from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel
 
 from server.app.core.database import DbSession, get_db
+from server.app.core.deps import get_current_user, require_permission
 from server.app.core.exceptions import BusinessError
-from server.app.core.rbac import UserContext, get_current_user, require_permission
+from server.app.core.rbac import UserContext
 from server.app.core.responses import success_response
+from server.app.modules.master_data.resources import MASTER_DATA_RESOURCES
 from server.app.modules.master_data.schemas import (
-    BoxTypeCreate,
-    BoxTypeUpdate,
-    CustomerCreate,
-    CustomerUpdate,
-    ItemCategoryCreate,
-    ItemCategoryUpdate,
-    LocationCreate,
-    LocationUpdate,
-    ReasonCodeCreate,
-    ReasonCodeUpdate,
-    SkuBarcodeCreate,
-    SkuBarcodeUpdate,
-    SkuCreate,
-    SkuUpdate,
-    SupplierCreate,
-    SupplierUpdate,
     UserCreate,
     UserResetPassword,
     UserUpdate,
-    VehicleCreate,
-    VehicleUpdate,
     WarehouseConfigUpdate,
-    WarehouseCreate,
-    WarehouseUpdate,
-    ZoneCreate,
-    ZoneUpdate,
 )
 from server.app.modules.master_data.services import (
     MasterDataService,
@@ -57,19 +37,6 @@ WRITE_PERMISSION = "AD-1"
 USER_DISPATCH_PERMISSION = "TK-1.1"  # điều phối task: cần xem danh sách nhân viên để giao việc
 
 # Tài nguyên -> (schema tạo, schema sửa)
-MASTER_DATA_RESOURCES: dict[str, tuple[type[BaseModel], type[BaseModel]]] = {
-    "warehouses": (WarehouseCreate, WarehouseUpdate),
-    "zones": (ZoneCreate, ZoneUpdate),
-    "locations": (LocationCreate, LocationUpdate),
-    "item-categories": (ItemCategoryCreate, ItemCategoryUpdate),
-    "skus": (SkuCreate, SkuUpdate),
-    "sku-barcodes": (SkuBarcodeCreate, SkuBarcodeUpdate),
-    "suppliers": (SupplierCreate, SupplierUpdate),
-    "customers": (CustomerCreate, CustomerUpdate),
-    "reason-codes": (ReasonCodeCreate, ReasonCodeUpdate),
-    "box-types": (BoxTypeCreate, BoxTypeUpdate),
-    "vehicles": (VehicleCreate, VehicleUpdate),
-}
 
 
 # Cấu hình kho khai báo trước để không bị nhầm với /warehouses/{item_id}

@@ -1,0 +1,55 @@
+\begingroup\footnotesize\setlength{\tabcolsep}{6pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.33cm}>{\raggedright\arraybackslash}p{2.31cm}>{\raggedright\arraybackslash}p{1.97cm}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{2.99cm}>{\raggedright\arraybackslash}p{2.22cm}}
+\caption{Danh sách luồng dữ liệu chính}\label{tab:df}\\
+\rowcolor{daunavy}{\color{white}\bfseries Mã luồng} & {\color{white}\bfseries Tên luồng} & {\color{white}\bfseries Từ} & {\color{white}\bfseries Đến} & {\color{white}\bfseries Dữ liệu trao đổi} & {\color{white}\bfseries Điều kiện}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Mã luồng} & {\color{white}\bfseries Tên luồng} & {\color{white}\bfseries Từ} & {\color{white}\bfseries Đến} & {\color{white}\bfseries Dữ liệu trao đổi} & {\color{white}\bfseries Điều kiện}\\\endhead
+\hline\endfoot\hline\endlastfoot
+DF-01 & \textbf{Đồng bộ danh mục} & ERP & MOD-11-01 → ENT-02, 03, 04 & SKU, đơn vị tính, kho, vị trí, nhà cung cấp, khách hàng & Theo lịch Scheduler hoặc khi ERP có thay đổi\\
+DF-02 & \textbf{Gửi đơn mua} & ERP & MOD-01-01 → ENT-12 & PO và dòng PO & Khi ERP phát hành PO\\
+DF-03 & \textbf{Gửi thông báo giao hàng} & Nhà cung cấp & MOD-01-01 → ENT-13 & ASN, lịch giao dự kiến, thay đổi ASN & Trước khi xe đến kho\\
+DF-04 & \textbf{Phân cửa nhận và khu} & MOD-01-02 & ENT-13, ENT-02 & Cửa nhận, khu dự kiến & ASN chưa đến\\
+DF-05 & \textbf{Kiểm đếm hàng nhận} & NV nhận hàng (MOD-01-04) & ENT-14, ENT-08 & SKU, số lượng, lô, hạn dùng, serial & Có task RECEIVING\\
+DF-06 & \textbf{Chuyển chênh lệch nhận hàng đi duyệt} & MOD-01-05 & MOD-07-02 → ENT-22 & Dòng lệch, ảnh, lý do & Lệch vượt dung sai Z\\
+DF-07 & \textbf{Cộng số lượng nhận vào PO} & MOD-07-02 & ENT-12 & qty\_\allowbreak{}received, trạng thái PO & GRN chuyển sang APPROVED (trigger)\\
+DF-08 & \textbf{Sinh task cất hàng} & MOD-01-06 & MOD-02-01 → ENT-23 & Pallet STAGED, task PUTAWAY & GRN không còn chờ duyệt\\
+DF-09 & \textbf{Ghi tồn khi cất hàng} & MOD-02-03 & ENT-10, ENT-11 & Pallet, vị trí, số lượng & Quét đúng vị trí đích\\
+DF-10 & \textbf{Đẩy GRN lên ERP} & MOD-11-02 & ERP & GRN đã duyệt & Sau khi GRN APPROVED\\
+DF-11 & \textbf{Nhận đơn xuất} & ERP & MOD-03-01 → ENT-15 & Đơn bán, chuyển kho, xuất trả nhà cung cấp & Khi ERP phát hành đơn\\
+DF-12 & \textbf{Cấp phát tồn} & MOD-03-02 & ENT-10, ENT-11 & Lô theo FEFO hoặc FIFO, qty\_\allowbreak{}allocated & Đơn ở trạng thái NEW\\
+DF-13 & \textbf{Tạo phiên soạn và giao task} & MOD-03-03 & ENT-16, ENT-23 & Phiên soạn, task PICKING & Đơn đã cấp phát\\
+DF-14 & \textbf{Ghi giao dịch soạn hàng} & MOD-03-05 & ENT-16, ENT-10, ENT-11 & Vị trí, lô, số lượng đã soạn & Quét đúng vị trí và SKU\\
+DF-15 & \textbf{Chuyển ngoại lệ soạn sang xử lý thiếu hàng} & MOD-03-07 & MOD-03-18 → ENT-15 & Dòng SHORT, DAMAGED, WRONG\_\allowbreak{}LOT & Không còn lô thay thế\\
+DF-16 & \textbf{Tạo kiện hàng} & MOD-03-10 & ENT-17 & Loại thùng, cân nặng, kích thước, số kiện & Đơn ở trạng thái PICKED\\
+DF-17 & \textbf{Yêu cầu vận đơn} & MOD-03-11 & MOD-11-06 → Vận chuyển (TMS) & Thông tin đơn, kiện & Chỉ đơn giao qua TMS\\
+DF-18 & \textbf{Nhận mã vận đơn} & Vận chuyển (TMS) & MOD-11-06 → ENT-18, ENT-17 & Mã vận đơn, mẫu tem & Sau khi TMS tạo vận đơn\\
+DF-19 & \textbf{Lập GI và trừ tồn} & MOD-03-12, MOD-03-13 & ENT-18, ENT-10, ENT-11 & Kiện, xe, tài xế, chữ ký & Tài xế đã ký xác nhận\\
+DF-20 & \textbf{Đẩy GI lên ERP và TMS} & MOD-03-13 & ERP, Vận chuyển (TMS) & GI, danh sách kiện & Sau GI\_\allowbreak{}CONFIRMED\\
+DF-21 & \textbf{ERP đổi hoặc hủy đơn} & ERP & MOD-03-21 → ENT-15 & erp\_\allowbreak{}change\_\allowbreak{}payload & Bất kỳ lúc nào trước khi xuất\\
+DF-22 & \textbf{Giao thất bại và hoàn hàng} & Vận chuyển (TMS) & MOD-04-04 → ENT-19 & Lý do, kiện hoàn & Giao thất bại\\
+DF-23 & \textbf{Xác nhận giao nhận ePOD} & Khách hàng & MOD-11-05 → ENT-18, ENT-15 & Chữ ký điện tử, ảnh giao hàng & Giao thành công\\
+DF-24 & \textbf{Nhận hồ sơ hàng trả} & ERP & MOD-04-01 → ENT-19 & Số RMA, đơn liên quan, lý do & Khách trả hàng\\
+DF-25 & \textbf{Ghi tồn hàng trả} & MOD-04-01 & ENT-09, ENT-10, ENT-11 & Pallet hàng trả, phân loại nhập lại hoặc hàng hư & Đã kiểm tra tình trạng\\
+DF-26 & \textbf{Lập phiếu kiểm kê và khóa vị trí} & MOD-05-09 & ENT-20, ENT-02, ENT-10 & Phiếu, snapshot tồn, vị trí khóa & Theo kế hoạch hoặc do thiếu hàng\\
+DF-27 & \textbf{Ghi kết quả đếm mù} & MOD-05-11, MOD-05-13 & ENT-20 & Số đếm, lô, hạn dùng & Có task CYCLE\_\allowbreak{}COUNT hoặc RECOUNT\\
+DF-28 & \textbf{Chuyển lệch kiểm kê đi duyệt} & MOD-05-14 & MOD-07-03 → ENT-22 & Dòng lệch, số lần đếm & Lệch vượt dung sai Z\\
+DF-29 & \textbf{Ghi tồn sau duyệt điều chỉnh} & MOD-07-03, MOD-07-12 & ENT-10, ENT-11 & Số lượng điều chỉnh & Quyết định APPROVED\\
+DF-30 & \textbf{Đề xuất điều chỉnh tồn, hủy hàng} & MOD-07-09 & ENT-21, ENT-22 & SKU, vị trí, lô, số lượng, lý do, ảnh & Thủ kho phát hiện sai lệch\\
+DF-31 & \textbf{Chuyển cấp duyệt} & MOD-07-07, MOD-07-15 & ENT-22 & Khuyến nghị, tóm tắt & Vượt ngưỡng X hoặc Y\\
+DF-32 & \textbf{Đẩy quyết định duyệt lên ERP} & MOD-07-14 & ERP & Chứng từ đã duyệt & Sau xác thực lại và ghi audit log\\
+DF-33 & \textbf{Giao task} & MOD-06-01, MOD-06-02 & ENT-23, ENT-28 & Task, người nhận, hạn & Task ở trạng thái UNASSIGNED\\
+DF-34 & \textbf{Gửi thông báo đẩy} & ENT-28 & MOD-11-09 → FCM, APNs → thiết bị & Task mới, cần phê duyệt, cảnh báo & Khi có thông báo mới\\
+DF-35 & \textbf{Đồng bộ thao tác offline} & Thiết bị di động & MOD-06-13 → ENT-23 & Lô thao tác tạo khi mất mạng & Thiết bị có mạng trở lại\\
+DF-36 & \textbf{Quét cảnh báo định kỳ} & Scheduler & MOD-11-10 → ENT-28 & Hàng hết hạn, tồn thấp, task quá hạn & Theo lịch cấu hình\\
+DF-37 & \textbf{Leo thang cảnh báo} & MOD-09-01 & Quản lý kho & Cảnh báo chưa xác nhận & Quá M phút\\
+DF-38 & \textbf{Đăng nhập một lần} & Người dùng & SSO hoặc LDAP → MOD-11-08 → ENT-06 & Mã xác thực, token, hồ sơ, nhóm & Tài khoản SSO\\
+DF-39 & \textbf{Nhận dữ liệu quét} & Máy quét, RFID, camera & MOD-11-07 → module nghiệp vụ & Mã vạch 1D, 2D, thẻ RFID, ảnh & Thiết bị đã ghép nối\\
+DF-40 & \textbf{In tem} & Module nghiệp vụ & MOD-11-07 → Máy in & Mẫu tem, lệnh in & Cần in tem pallet, kiện, vận đơn\\
+DF-41 & \textbf{Hóa đơn điện tử} & MOD-03-13 & Hóa đơn điện tử → ENT-18 & Dữ liệu xuất hóa đơn, số hóa đơn, mã cơ quan thuế & Đơn bán đã xuất\\
+DF-42 & \textbf{Ghi nhật ký kiểm toán} & Mọi module & ENT-30 & Người làm, hành động, thời điểm, trước và sau & Từ chối, hủy, duyệt, điều chỉnh\\
+DF-43 & \textbf{Duyệt tăng ca} & MOD-08-07 & ENT-25, ENT-22 & Số người, khâu, giờ, lý do & Tăng ca đi thẳng lên D2\\
+DF-44 & \textbf{Báo sự cố an toàn} & MOD-08-18 & MOD-09-13 → Ban giám đốc & Hồ sơ sự cố, ảnh & Sự cố mức nghiêm trọng\\
+DF-45 & \textbf{Báo cáo định kỳ} & Scheduler & MOD-09-14 → Quản lý kho, Ban giám đốc & Báo cáo ca, ngày & Theo lịch cấu hình\\
+\end{longtable}\endgroup\par

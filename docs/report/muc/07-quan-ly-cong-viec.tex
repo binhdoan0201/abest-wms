@@ -1,0 +1,168 @@
+% !TEX root = ../main.tex
+\chapter{CHIA \& QUẢN LÝ CÔNG VIỆC THEO NHÓM}
+
+Nhóm gồm bốn thành viên. Công việc phân tích được chia theo vai trò (mục 7.1), theo giai đoạn ứng với các mục của báo cáo (mục 7.2), và được theo dõi hằng tuần (mục 7.3). Nhóm dùng chung một kho mã GitHub: mỗi phần báo cáo làm trên một nhánh \code{docs/<mục>-<mô-tả>}, gộp vào nhánh \code{develop} qua Pull Request và cần ít nhất một thành viên khác duyệt. Mỗi tệp \code{.tex} của một mục có một người chịu trách nhiệm chính; các bảng lớn được sinh bằng script từ dữ liệu chung, nên khi một người sửa dữ liệu thì các mục liên quan cập nhật theo. Cách tổ chức làm việc nhóm, quản lý phiên bản và duyệt mã tham khảo~\cite{sommerville2016,pressman2020}.
+
+\section{Phân công vai trò trong nhóm}
+
+\begin{table}[H]
+\centering\small
+\caption{Phân công vai trò trong nhóm}\label{tab:vaitro}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\centering\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{3.0cm}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\rowcolor{daunavy}{\color{white}\bfseries STT} & {\color{white}\bfseries Vai trò} & {\color{white}\bfseries Trách nhiệm chính} & {\color{white}\bfseries Người phụ trách}\\
+1 & Trưởng nhóm & Điều phối toàn bộ, phân công, kiểm soát tiến độ, làm việc với giảng viên hướng dẫn và phía ABest. Viết mục 1 và mục 7, duyệt các Pull Request, tổng hợp và rà soát bản cuối & \textbf{\tvA}\\
+2 & Phân tích nghiệp vụ & Thu thập và làm rõ yêu cầu, viết đặc tả yêu cầu chức năng, phi chức năng và quy tắc nghiệp vụ (mục 2), kiểm soát phạm vi & \textbf{\tvB}\\
+3 & Thiết kế hệ thống & Phân tích đối tượng, thiết kế phân hệ (mục 3), thiết kế CSDL, từ điển dữ liệu và sơ đồ quan hệ (mục 6) & \textbf{\tvC}\\
+4 & Phân tích chức năng & Phân rã chức năng đến module, điều phối việc viết bảng IPO (mục 4), lập ma trận CRUD và luồng dữ liệu (mục 5) & \textbf{\tvD}\\
+\end{tabularx}
+\end{table}
+
+Bảng IPO ở mục 4 có khối lượng lớn nhất (\stnmod{} module), nên được chia cho cả bốn người theo phân hệ (Bảng~\ref{tab:chiaipo}). Người viết IPO của phân hệ nào thì cũng rà phần ma trận CRUD và luồng dữ liệu sinh ra từ phân hệ đó.
+
+\begin{table}[H]
+\centering\small
+\caption{Chia việc viết bảng IPO theo phân hệ}\label{tab:chiaipo}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Thành viên} & {\color{white}\bfseries Phân hệ phụ trách}\\
+\tvA & MOD-06 Điều phối task và ca làm việc; MOD-10 Quản trị hệ thống; MOD-11 Tích hợp hệ thống ngoài và thiết bị\\
+\tvB & MOD-01 Nhập kho; MOD-07 Phê duyệt đa cấp D1, D2, D3\\
+\tvC & MOD-02 Cất hàng; MOD-05 Tồn kho và kiểm kê; MOD-08 Nhân lực, ca và an toàn\\
+\tvD & MOD-03 Xuất kho; MOD-04 Hàng trả và khiếu nại; MOD-09 Cảnh báo, báo cáo và dashboard\\
+\end{tabularx}
+\end{table}
+
+\section{Cách thức chia công việc theo giai đoạn}
+
+Công việc chia thành bảy giai đoạn, sáu giai đoạn đầu ứng với sáu mục phân tích của báo cáo. Giai đoạn sau dùng kết quả của giai đoạn trước, nên người phụ trách giai đoạn trước là người hỗ trợ của giai đoạn kế tiếp. Thời gian (từ ngày bắt đầu đến hạn hoàn thành) tính theo kế hoạch lập ngày 14/11/2026, hạn nộp 25/12/2026.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Chia công việc theo giai đoạn}\label{tab:giaidoan}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}X>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.0cm}@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Giai đoạn} & {\color{white}\bfseries Công việc chính} & {\color{white}\bfseries Người phụ trách chính} & {\color{white}\bfseries Người hỗ trợ} & {\color{white}\bfseries Thời gian}\\
+1. Đặt tên và xác định bài toán & Viết mục 1: tên đề tài theo công thức ba thành phần, bối cảnh, tài liệu nguồn, khảo sát phần mềm tương tự, thuật ngữ & \tvA & \tvB & 14/11 -- 18/11 (5 ngày)\\
+2. Đặc tả yêu cầu (SRS) & Viết FR, NFR, ràng buộc và \stnrule{} quy tắc cấu hình theo kho; xác định 18 tác nhân & \tvB & \tvA & 19/11 -- 22/11 (4 ngày)\\
+3. Phân tích đối tượng và phân hệ & Lập danh sách \stnent{} đối tượng và \stnph{} phân hệ, ánh xạ đối tượng với bảng CSDL & \tvC & \tvB & 23/11 -- 25/11 (3 ngày)\\
+4. Phân rã chức năng, module IPO & Phân rã chức năng đến \stnmod{} module và viết bảng IPO cho từng module & \tvD & Cả nhóm (theo Bảng~\ref{tab:chiaipo}) & 26/11 -- 06/12 (11 ngày)\\
+5. Ma trận CRUD và luồng dữ liệu & Lập ma trận CRUD từ phần luồng dữ liệu của IPO, mô tả \stndf{} luồng dữ liệu chính & \tvD & \tvC & 07/12 -- 09/12 (3 ngày)\\
+6. Thiết kế CSDL và ERD & Danh sách \stntab{} bảng, chi tiết thuộc tính, danh sách quan hệ, năm sơ đồ ERD & \tvC & \tvA & 10/12 -- 13/12 (4 ngày)\\
+7. Tổng hợp và rà soát & Viết mục 7, đọc chéo toàn bộ báo cáo, thống nhất số liệu giữa các mục, xuất bản PDF & \tvA & Cả nhóm & 14/12 -- 22/12 (9 ngày)\\
+\end{tabularx}
+\end{table}
+
+\section{Theo dõi công việc}
+
+Công việc của nhóm gồm hai giai đoạn chạy song song với nhau: giai đoạn phân tích (viết báo cáo này) và giai đoạn làm demo (cài đặt một số module lõi để chạy thử kịch bản nhập kho, xuất kho, kiểm kê). Giai đoạn phân tích được theo dõi bằng bảng cập nhật hằng tuần; giai đoạn làm demo được theo dõi trực tiếp trên GitHub qua Pull Request (PR), nên số liệu ở mục~\ref{sec:theodoi-demo} lấy từ lịch sử git của kho mã.
+
+\subsection{Giai đoạn phân tích}
+
+Trưởng nhóm cập nhật bảng theo dõi vào Chủ nhật hằng tuần. Mỗi dòng ghi ngày cập nhật, người thực hiện, việc đang làm, phần trăm hoàn thành và hạn. Bảng~\ref{tab:theodoi} là bản cập nhật gần nhất. Mỗi thành viên viết phần báo cáo được phân công ở Bảng~\ref{tab:vaitro}; trưởng nhóm viết phần của mình, tổng hợp và chỉnh sửa các phần của thành viên thành bản hoàn chỉnh. Bản báo cáo được chốt và hoàn thành ngày 29/11/2026.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Theo dõi giai đoạn phân tích (cập nhật ngày 29/11/2026)}\label{tab:theodoi}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{3.0cm}X>{\centering\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{1.7cm}@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Ngày} & {\color{white}\bfseries Người thực hiện} & {\color{white}\bfseries Task đang làm} & {\color{white}\bfseries \% hoàn thành} & {\color{white}\bfseries Deadline}\\
+29/11/2026 & \tvA & Bìa và mục 1: điền thông tin nhóm (họ tên, mã số sinh viên, lớp), chốt cách xử lý các điểm lệch giữa tài liệu nguồn & 100\% & 18/11/2026\\
+29/11/2026 & \tvB & Mục 2: rà FR, NFR, quy tắc nghiệp vụ & 100\% & 22/11/2026\\
+29/11/2026 & \tvC & Mục 3: rà \stnent{} đối tượng, \stnph{} phân hệ, Hình~\ref{fig:phanhe} & 100\% & 25/11/2026\\
+29/11/2026 & \tvD & Mục 4: rà bảng IPO theo phân hệ được chia & 100\% & 06/12/2026\\
+29/11/2026 & \tvD & Mục 5: rà ma trận CRUD và \stndf{} luồng dữ liệu & 100\% & 09/12/2026\\
+29/11/2026 & \tvC & Mục 6: danh sách bảng, từ điển dữ liệu, ERD & 100\% & 13/12/2026\\
+29/11/2026 & \tvA & Mục 7: phân công, giai đoạn, theo dõi & 100\% & 22/12/2026\\
+29/11/2026 & \tvA & Chốt bản báo cáo: tổng hợp và chỉnh sửa các mục của thành viên thành bản hoàn chỉnh, thống nhất số liệu giữa các mục, xuất bản PDF & 100\% & 29/11/2026\\
+\end{tabularx}
+\end{table}
+
+\subsection{Giai đoạn làm demo}\label{sec:theodoi-demo}
+
+Giai đoạn làm demo bắt đầu từ 17/11/2026 (tạo kho mã) và hoàn thành vào thứ Ba 01/12/2026. Tính đến ngày 29/11/2026, bản demo cơ bản đã ổn: lần tổng duyệt cuối (27/11) chạy trọn cả 4 phần của kịch bản (tổng quan Ban giám đốc, nhập kho, xuất kho, kiểm kê) qua giao diện như người dùng thật, không có lỗi chặn demo, toàn bộ 186 test chạy xanh; bản này được gắn tag \code{v0.1-demo} ngày 28/11. Phần việc còn lại đến 01/12 là sửa các lỗi nhỏ không chặn demo và hoàn thiện giao diện. Việc được chia theo module, mỗi người làm trên nhánh \code{feature/<module>} hoặc \code{fix/<module>}, mở PR vào \code{develop}; PR chỉ được gộp khi CI (kiểm tra định dạng, kiểu và bộ test) chạy xanh và có ít nhất một người khác duyệt. Bảng~\ref{tab:demo-moc} tóm tắt các mốc, Bảng~\ref{tab:demo-theodoi} ghi chi tiết theo ngày, Bảng~\ref{tab:demo-dongop} tổng hợp phần việc của từng người.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Các mốc của giai đoạn làm demo}\label{tab:demo-moc}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.6cm}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Thời gian} & {\color{white}\bfseries Mốc} & {\color{white}\bfseries Kết quả}\\
+17/11 -- 21/11/2026 & Dựng khung dự án & Kho mã, CSDL PostgreSQL 16 và dữ liệu mẫu, lõi server, xác thực và phân quyền, khung client, khung 8 module, CI trên GitHub Actions (PR \#1 đến \#9); gắn tag \code{v0.0-skeleton} ngày 21/11\\
+23/11/2026 & Giao module & Bảng phân công module, nhánh và CODEOWNERS cho từng thành viên (PR \#13)\\
+24/11 -- 26/11/2026 & Làm các module & Danh mục, tích hợp ERP/TMS giả lập, dashboard; nhập kho, kiểm kê; xuất kho; điều phối task và phê duyệt (PR \#14 đến \#46)\\
+26/11 và 27/11/2026 & Tổng duyệt demo & Lần 1 (26/11) phát hiện 9 lỗi cần sửa trước demo; lần cuối (27/11) chạy trọn 4 phần kịch bản, 186/186 test xanh, không lỗi chặn demo\\
+28/11/2026 & Demo cơ bản ổn định & Sửa các lỗi phát hiện sau tổng duyệt (PR \#53, \#54, \#57); gắn tag \code{v0.1-demo}\\
+29/11 -- 01/12/2026 & Hoàn thành demo & Sửa các lỗi nhỏ còn lại, hoàn thiện giao diện; hoàn thành vào thứ Ba 01/12/2026\\
+\end{tabularx}
+\end{table}
+
+Trong Bảng~\ref{tab:demo-theodoi}, ``Ngày'' là ngày PR được gộp vào \code{develop}; một việc được tính 100\% khi PR đã được gộp và CI xanh. Deadline của mọi việc là ngày hoàn thành demo, thứ Ba 01/12/2026.
+
+\begingroup\footnotesize
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{6.7cm}>{\centering\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{1.85cm}@{}}
+\caption{Theo dõi giai đoạn làm demo theo lịch sử git}\label{tab:demo-theodoi}\\
+\rowcolor{daunavy}{\color{white}\bfseries Ngày} & {\color{white}\bfseries Người thực hiện} & {\color{white}\bfseries Task} & {\color{white}\bfseries \% hoàn thành} & {\color{white}\bfseries Deadline}\\\endfirsthead
+\multicolumn{5}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Ngày} & {\color{white}\bfseries Người thực hiện} & {\color{white}\bfseries Task} & {\color{white}\bfseries \% hoàn thành} & {\color{white}\bfseries Deadline}\\\endhead
+\hline\endfoot\hline\endlastfoot
+18/11/2026 & \tvA & Dựng khung kho mã, cấu hình kiểm tra chất lượng code (PR \#1) & 100\% & 01/12/2026\\
+21/11/2026 & \tvA & CSDL và dữ liệu mẫu, lõi server, xác thực và phân quyền, dịch vụ tồn kho và task lõi, khung client, khung 8 module, CI (PR \#2 đến \#9); báo cáo kiểm định khung (PR \#10 đến \#12); tag \code{v0.0-skeleton} & 100\% & 01/12/2026\\
+23/11/2026 & \tvA & Phân công module, CODEOWNERS, tài liệu cho nhóm (PR \#13) & 100\% & 01/12/2026\\
+24/11/2026 & \tvD & Xử lý phía server của module tasks cho nhập và xuất kho, module approvals (PR \#14, \#15) & 100\% & 01/12/2026\\
+24/11/2026 & \tvB & Tài liệu đặc tả lệnh nhập kho, luồng GRN (PR \#18) & 100\% & 01/12/2026\\
+24/11/2026 & \tvA & Chức năng danh mục và cấu hình kho, khối lượng và thể tích SKU (PR \#17, \#26); báo cáo rà soát nghiệp vụ (PR \#19) & 100\% & 01/12/2026\\
+25/11/2026 & \tvA & ERP và TMS giả lập, nhật ký đồng bộ (PR \#27); mã quyền nhập kho (PR \#28); dashboard và màn hình Ban giám đốc (PR \#29); danh sách người dùng để giao task (PR \#34, \#36) & 100\% & 01/12/2026\\
+25/11/2026 & \tvC & Chức năng xuất kho C-01 đến C-08, giao diện soạn và đóng gói (PR \#30); nhận đơn xuất từ ERP, gửi phiếu xuất sang ERP (PR \#37); loại lô hết hạn khi cấp phát (PR \#39) & 100\% & 01/12/2026\\
+25/11/2026 & \tvB & Nhận PO, ASN từ ERP (B-03) (PR \#31) & 100\% & 01/12/2026\\
+25/11/2026 & \tvD & Cập nhật trạng thái thực thi sau duyệt (PR \#32); giao diện duyệt chênh lệch và điều phối task (PR \#33) & 100\% & 01/12/2026\\
+26/11/2026 & \tvB & Nhập kho B-04 đến B-08, kiểm kê B-09, B-10 (PR \#38); đếm lại GRN, gợi ý vị trí cất, đếm lại kiểm kê (PR \#41) & 100\% & 01/12/2026\\
+26/11/2026 & \tvA & Kịch bản và dữ liệu demo đầu cuối (PR \#40); hoàn thiện các việc còn lại của trưởng nhóm (PR \#42, \#43); tăng tốc client, sửa gợi ý đăng nhập (PR \#46) & 100\% & 01/12/2026\\
+26/11/2026 & \tvC & Đóng gói và xuất phiếu GI ba bước (PR \#44) & 100\% & 01/12/2026\\
+26/11/2026 & \tvD & Đổi ưu tiên và tự động giao task (PR \#45) & 100\% & 01/12/2026\\
+26/11/2026 & Cả nhóm & Tổng duyệt demo lần 1: phát hiện 9 lỗi, giao lại cho người phụ trách module & 100\% & 01/12/2026\\
+27/11/2026 & \tvB & Bỏ nhập mã UUID tay, thêm ô chọn SKU, lý do, vị trí (PR \#47); sửa quyền xem GRN sau đếm lại, tự giao và đóng task kiểm kê (PR \#50) & 100\% & 01/12/2026\\
+27/11/2026 & \tvC & Hiện mã đơn trên phiên soạn, đồng bộ bước 3, tải lại phiếu xuất (PR \#48) & 100\% & 01/12/2026\\
+27/11/2026 & \tvD & Nút mở chứng từ trên task, chọn nhân viên từ danh sách (PR \#51) & 100\% & 01/12/2026\\
+27/11/2026 & \tvA & Mỗi vai trò vào thẳng màn hình chính, tên khâu tiếng Việt (PR \#49) & 100\% & 01/12/2026\\
+27/11/2026 & Cả nhóm & Tổng duyệt demo lần cuối: chạy trọn 4 phần kịch bản, 186/186 test xanh & 100\% & 01/12/2026\\
+28/11/2026 & \tvA & Sửa 3 lỗi nghiêm trọng phát hiện sau tổng duyệt (PR \#53); gắn tag \code{v0.1-demo} & 100\% & 01/12/2026\\
+28/11/2026 & \tvB & Hoàn thiện gợi ý vị trí cất, nhãn tiếng Việt trên danh sách GRN và kiểm kê (PR \#54, \#57) & 100\% & 01/12/2026\\
+29/11/2026 & Cả nhóm & Demo cơ bản đã ổn (chạy trọn 4 phần kịch bản, tag \code{v0.1-demo}); sửa các lỗi nhỏ còn lại, hoàn thiện giao diện & Đang làm & 01/12/2026\\
+\end{longtable}
+\endgroup
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Tổng hợp phần việc giai đoạn làm demo (tính đến 28/11/2026)}\label{tab:demo-dongop}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\centering\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{1.6cm}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Thành viên} & {\color{white}\bfseries PR đã gộp} & {\color{white}\bfseries Commit trên develop} & {\color{white}\bfseries Phần chính}\\
+\tvA & 27 & 31 & Khung dự án, CSDL, xác thực và phân quyền, tồn kho, danh mục, ERP/TMS giả lập, dashboard, kịch bản và dữ liệu demo, CI\\
+\tvB & 8 & 18 & Nhập kho B-03 đến B-08, cất hàng, kiểm kê B-09, B-10\\
+\tvC & 5 & 5 & Xuất kho C-01 đến C-08, nối ERP/TMS cho xuất kho\\
+\tvD & 6 & 6 & Điều phối task, phê duyệt, giao diện duyệt và giao task\\
+\end{tabularx}
+\end{table}
+
+Số commit đếm các commit không phải commit gộp trên nhánh \code{develop}; phần lớn PR được gộp theo kiểu squash (một PR thành một commit), nên số commit chỉ phản ánh số lần đưa thay đổi lên, không phản ánh khối lượng công việc của từng người.
+
+\subsection{Giai đoạn chuyển sang ứng dụng client -- server socket}
+
+Theo yêu cầu của môn Lập trình mạng, ứng dụng phải là client--server đứng riêng, trao đổi gói tin qua socket và không dùng giao thức web. Nhóm thêm socket server và client desktop, dùng lại toàn bộ tầng nghiệp vụ đã có, rồi đưa phần luật còn nằm ở tầng web xuống tầng nghiệp vụ để socket server không còn phụ thuộc thành phần web nào (mục~\ref{chap:socket}). Bảng~\ref{tab:socket-theodoi} ghi các PR của giai đoạn này; ``Ngày'' là ngày PR được gộp vào \code{develop}.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Theo dõi giai đoạn chuyển sang client -- server socket}\label{tab:socket-theodoi}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.6cm}X>{\centering\arraybackslash}p{1.6cm}@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Ngày} & {\color{white}\bfseries Người thực hiện} & {\color{white}\bfseries Task} & {\color{white}\bfseries \% hoàn thành}\\
+11/12/2026 & \tvA & Socket server TCP, giao thức gói tin chuỗi và tệp, server in IP và cổng, client dòng lệnh (PR \#73) & 100\%\\
+11/12/2026 & \tvA & Client desktop Tkinter: kết nối, đăng nhập, menu theo vai trò, nhật ký gói tin (PR \#74) & 100\%\\
+11/12/2026 & \tvA & Bỏ FastAPI khỏi socket server: 89 lệnh gọi thẳng tầng nghiệp vụ; test đối chiếu kết quả với 9 vai trò (PR \#75) & 100\%\\
+11/12/2026 & \tvA & Thao tác luồng chính trên client desktop cho Nhập kho, Phê duyệt, Xuất kho, Kiểm kê; test chạy trọn luồng trên cửa sổ thật (PR \#76) & 100\%\\
+\end{tabularx}
+\end{table}
+

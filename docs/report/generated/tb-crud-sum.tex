@@ -1,0 +1,40 @@
+\begingroup\scriptsize\setlength{\tabcolsep}{2.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.23cm}>{\raggedright\arraybackslash}p{3.68cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}>{\centering\arraybackslash}p{0.80cm}}
+\caption{Ma trận CRUD tóm tắt theo phân hệ (cột là mã phân hệ MOD-xx)}\label{tab:crudsum}\\
+\rowcolor{daunavy}{\color{white}\bfseries Mã} & {\color{white}\bfseries Đối tượng} & {\color{white}\bfseries 01} & {\color{white}\bfseries 02} & {\color{white}\bfseries 03} & {\color{white}\bfseries 04} & {\color{white}\bfseries 05} & {\color{white}\bfseries 06} & {\color{white}\bfseries 07} & {\color{white}\bfseries 08} & {\color{white}\bfseries 09} & {\color{white}\bfseries 10} & {\color{white}\bfseries 11}\\\endfirsthead
+\multicolumn{13}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Mã} & {\color{white}\bfseries Đối tượng} & {\color{white}\bfseries 01} & {\color{white}\bfseries 02} & {\color{white}\bfseries 03} & {\color{white}\bfseries 04} & {\color{white}\bfseries 05} & {\color{white}\bfseries 06} & {\color{white}\bfseries 07} & {\color{white}\bfseries 08} & {\color{white}\bfseries 09} & {\color{white}\bfseries 10} & {\color{white}\bfseries 11}\\\endhead
+\hline\endfoot\hline\endlastfoot
+ENT-01 & Kho và chi nhánh & · & R & · & · & · & · & R & U & R & CRU & ·\\
+ENT-02 & Khu vực và vị trí & RU & RU & R & · & RU & R & · & R & RU & CRU & CU\\
+ENT-03 & Hàng hóa (SKU) & R & · & R & · & R & · & R & · & R & CRU & CU\\
+ENT-04 & Nhà cung cấp và khách hàng & R & · & R & R & · & · & · & · & · & · & CU\\
+ENT-05 & Danh mục phụ trợ & R & · & R & · & R & · & R & · & · & CRUD & R\\
+ENT-06 & Người dùng và phân quyền & · & · & · & · & R & R & R & CRU & RU & CRUD & RU\\
+ENT-07 & Thiết bị & · & · & · & · & · & R & · & R & · & CRU & RU\\
+ENT-08 & Lô hàng & C & · & R & · & R & · & R & · & RU & · & ·\\
+ENT-09 & Pallet & CRU & RU & · & CR & RU & · & U & · & · & · & ·\\
+ENT-10 & Tồn kho & · & RU & RU & U & RU & U & RU & · & R & · & R\\
+ENT-11 & Giao dịch tồn kho & C & C & C & C & CR & C & C & · & R & · & R\\
+ENT-12 & Đơn mua (PO) & CRU & · & · & · & · & R & · & R & · & · & ·\\
+ENT-13 & Thông báo giao hàng (ASN) & CRU & · & R & · & R & U & · & · & R & · & CU\\
+ENT-14 & Phiếu nhập kho (GRN) & CRU & · & · & R & · & · & RU & · & R & · & R\\
+ENT-15 & Đơn xuất & · & · & CRU & CRU & · & RU & · & R & R & · & U\\
+ENT-16 & Phiên soạn hàng & · & · & CRU & · & · & · & · & · & · & · & ·\\
+ENT-17 & Kiện hàng & · & · & CRU & · & · & · & · & · & · & · & U\\
+ENT-18 & Phiếu xuất kho (GI) & · & · & CRU & R & · & · & · & · & R & · & RU\\
+ENT-19 & Hàng trả & · & · & · & CRU & · & · & · & · & · & · & C\\
+ENT-20 & Phiếu kiểm kê & · & · & · & · & CRU & · & RU & · & R & · & ·\\
+ENT-21 & Điều chỉnh tồn và hủy hàng & · & · & · & · & U & · & CU & · & · & · & ·\\
+ENT-22 & Yêu cầu phê duyệt và ủy quyền & CRU & · & · & · & C & R & CRU & C & R & · & ·\\
+ENT-23 & Task & CRU & CRU & CRU & C & CRU & CRU & C & R & CR & · & ·\\
+ENT-24 & Ca làm việc & · & · & · & · & · & CR & · & RU & · & · & ·\\
+ENT-25 & Tăng ca và điều động liên khâu & · & · & · & · & · & · & · & CU & · & · & ·\\
+ENT-26 & Chứng nhận và đào tạo & · & · & · & · & · & R & · & CRU & · & · & ·\\
+ENT-27 & Sự cố an toàn & · & · & · & · & · & · & · & C & R & · & ·\\
+ENT-28 & Cảnh báo và thông báo & C & C & C & · & · & C & C & C & CRU & · & C\\
+ENT-29 & Nhật ký đồng bộ tích hợp & C & · & C & C & · & · & C & · & C & RU & CU\\
+ENT-30 & Nhật ký kiểm toán & · & · & R & · & C & C & C & C & C & CR & D\\
+\end{longtable}\endgroup\par
