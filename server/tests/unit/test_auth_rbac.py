@@ -26,13 +26,9 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from server.app.core.database import SessionLocal
+from server.app.core.deps import get_current_user, require_permission
 from server.app.core.logging import JSONFormatter, SensitiveDataFilter
-from server.app.core.rbac import (
-    UserContext,
-    enforce_warehouse_scope,
-    get_current_user,
-    require_permission,
-)
+from server.app.core.rbac import UserContext, enforce_warehouse_scope
 from server.app.core.responses import success_response
 from server.app.core.security import create_access_token
 from server.app.main import app

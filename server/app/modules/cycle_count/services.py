@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from server.app.core.audit import create_audit_log
-from server.app.core.exceptions import BusinessError
+from server.app.core.errors import BusinessError
 from server.app.core.rbac import UserContext, enforce_warehouse_scope
 from server.app.modules.approvals import (
     create_approval_request,

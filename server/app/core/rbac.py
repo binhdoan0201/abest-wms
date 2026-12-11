@@ -1,16 +1,17 @@
-"""ABEST WMS - Hạ tầng Phân quyền RBAC, Kiểm tra Quyền và Phạm vi Kho."""
+"""ABEST WMS - Phân quyền RBAC: xác thực token, kiểm tra quyền, phạm vi kho.
+
+Thuần Python, dùng chung cho socket server và bản web. Cách bản web lấy token từ header và
+gắn vào endpoint nằm ở ``deps.py``.
+"""
 
 import uuid
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import Depends, Header
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from server.app.core.database import get_db
-from server.app.core.exceptions import BusinessError
+from server.app.core.errors import BusinessError
 from server.app.core.security import decode_access_token
 
 
@@ -25,27 +26,15 @@ class UserContext:
     permissions: dict[str, str]  # permission_code -> access_type
 
 
-def get_current_user(
-    authorization: str | None = Header(None, alias="Authorization"),
-    db: Session = Depends(get_db),
-) -> UserContext:
-    """Dependency trích xuất và xác thực JWT token từ Authorization header."""
-    if not authorization:
+def load_user_context(db: Session, token: str | None) -> UserContext:
+    """Xác thực token (JWT) rồi đọc lại trạng thái, vai trò, kho, quyền của người dùng từ CSDL."""
+    if not token:
         raise BusinessError(
             code="AUTH_REQUIRED",
             message="Yêu cầu đăng nhập để truy cập tài nguyên",
             http_status=401,
         )
 
-    parts = authorization.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        raise BusinessError(
-            code="AUTH_INVALID_TOKEN",
-            message="Định dạng Authorization header phải là Bearer <token>",
-            http_status=401,
-        )
-
-    token = parts[1]
     payload = decode_access_token(token)
 
     sub = payload.get("sub")
@@ -113,42 +102,37 @@ def get_current_user(
     )
 
 
-def require_permission(*permission_codes: str) -> Callable[..., str]:
-    """Dependency factory yêu cầu người dùng phải có ít nhất một quyền trong `permission_codes`.
+def check_permission(user: UserContext, *permission_codes: str) -> str:
+    """Người dùng phải có ít nhất một quyền trong ``permission_codes``; trả về ``access_type``.
 
     Quy định bảo mật đặc thù ABEST WMS:
     - Trả về `access_type` (V, X, V_OWN, X_OWN...).
     - Vai trò `admin` bị CHẶN tuyệt đối khỏi mọi quyền nghiệp vụ kho (chỉ được cấp AD-1...).
-    - Nếu không có quyền nào hợp lệ, trả HTTP 403 FORBIDDEN.
+    - Nếu không có quyền nào hợp lệ: lỗi 403 FORBIDDEN.
     """
-
-    def permission_checker(user: UserContext = Depends(get_current_user)) -> str:
-        # Kiểm tra nguyên tắc tách biệt dữ liệu: Admin không được đọc hoặc ghi dữ liệu nghiệp vụ kho
-        if user.role_code == "admin" and not any(p == "AD-1" for p in permission_codes):
-            codes_str = ", ".join(permission_codes)
-            raise BusinessError(
-                code="FORBIDDEN",
-                message=(
-                    f"Vai trò Quản trị viên (admin) bị chặn thực hiện "
-                    f"quyền nghiệp vụ `{codes_str}`"
-                ),
-                http_status=403,
-                details={"permission_codes": list(permission_codes), "role_code": user.role_code},
-            )
-
-        for p in permission_codes:
-            if p in user.permissions:
-                return user.permissions[p]
-
+    # Kiểm tra nguyên tắc tách biệt dữ liệu: Admin không được đọc hoặc ghi dữ liệu nghiệp vụ kho
+    if user.role_code == "admin" and not any(p == "AD-1" for p in permission_codes):
         codes_str = ", ".join(permission_codes)
         raise BusinessError(
             code="FORBIDDEN",
-            message=f"Tài khoản không có quyền `{codes_str}` để thực hiện hành động này",
+            message=(
+                f"Vai trò Quản trị viên (admin) bị chặn thực hiện " f"quyền nghiệp vụ `{codes_str}`"
+            ),
             http_status=403,
             details={"permission_codes": list(permission_codes), "role_code": user.role_code},
         )
 
-    return permission_checker
+    for p in permission_codes:
+        if p in user.permissions:
+            return user.permissions[p]
+
+    codes_str = ", ".join(permission_codes)
+    raise BusinessError(
+        code="FORBIDDEN",
+        message=f"Tài khoản không có quyền `{codes_str}` để thực hiện hành động này",
+        http_status=403,
+        details={"permission_codes": list(permission_codes), "role_code": user.role_code},
+    )
 
 
 def enforce_warehouse_scope(user: UserContext, resource_warehouse_id: Any) -> None:

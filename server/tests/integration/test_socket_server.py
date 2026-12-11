@@ -1,6 +1,9 @@
 """Socket server chạy thật trên TCP: xác thực, phân quyền, lỗi, nhiều client, độ phủ lệnh."""
 
+import importlib
 import socket
+import subprocess
+import sys
 import threading
 from collections.abc import Iterator
 
@@ -9,7 +12,8 @@ from fastapi.routing import APIRoute
 
 from netproto import recv_packet
 from netproto.client import SocketClient
-from server.socket_app.commands import _MD_HANDLERS, COMMANDS, ROUTER_MODULES
+from server.app.modules.master_data.resources import MASTER_DATA_RESOURCES
+from server.socket_app.commands import COMMANDS
 from server.tests.socket_support import running_socket_server
 
 PASSWORD = "Demo@123456"
@@ -30,16 +34,149 @@ def _client(addr: tuple[str, int], username: str | None = None) -> SocketClient:
     return c
 
 
+# Endpoint bản web → lệnh socket tương ứng. Hai bản gọi chung tầng nghiệp vụ; bảng này giữ cho
+# mọi chức năng của bản web đều có lệnh socket.
+WEB_TO_SOCKET = {
+    "POST /auth/login": "LOGIN",
+    "GET /auth/me": "ME",
+    "POST /auth/refresh": "REFRESH_TOKEN",
+    "POST /auth/change-password": "CHANGE_PASSWORD",
+    "GET /purchase-orders": "PO_LIST",
+    "GET /purchase-orders/{po_id}": "PO_GET",
+    "GET /asns": "ASN_LIST",
+    "POST /grns": "GRN_CREATE",
+    "GET /grns": "GRN_LIST",
+    "GET /grns/{grn_id}": "GRN_GET",
+    "POST /grns/{grn_id}/lines": "GRN_ADD_LINE",
+    "POST /grns/{grn_id}/submit": "GRN_SUBMIT",
+    "POST /grns/{grn_id}/recount": "GRN_RECOUNT",
+    "POST /grns/{grn_id}/complete": "GRN_COMPLETE",
+    "POST /putaway/suggest": "PUTAWAY_SUGGEST",
+    "POST /pallets/{pallet_id}/putaway": "PUTAWAY_CONFIRM",
+    "GET /outbound-orders": "SO_LIST",
+    "GET /outbound-orders/{order_id}": "SO_GET",
+    "POST /outbound-orders/{order_id}/allocate": "SO_ALLOCATE",
+    "POST /pick-sessions": "PICK_CREATE",
+    "GET /pick-sessions/{pick_session_id}": "PICK_GET",
+    "POST /pick-sessions/{pick_session_id}/lines/{pick_line_id}/confirm": "PICK_CONFIRM_LINE",
+    "POST /pick-sessions/{pick_session_id}/lines/{pick_line_id}/exception": "PICK_EXCEPTION",
+    "POST /outbound-orders/{order_id}/packages": "PACKAGE_CREATE",
+    "POST /goods-issues": "GI_CREATE",
+    "POST /goods-issues/{gi_id}/confirm": "GI_CONFIRM",
+    "POST /order-changes/{request_id}/decide": "ORDER_CHANGE_DECIDE",
+    "POST /cycle-counts": "CC_CREATE",
+    "GET /cycle-counts": "CC_LIST",
+    "GET /cycle-counts/{count_sheet_id}": "CC_GET",
+    "POST /cycle-counts/{count_sheet_id}/lines/{line_id}/count": "CC_COUNT_LINE",
+    "POST /cycle-counts/{count_sheet_id}/lines/{line_id}/recount": "CC_RECOUNT_LINE",
+    "POST /cycle-counts/{count_sheet_id}/close": "CC_CLOSE",
+    "GET /approvals": "APPROVAL_LIST",
+    "GET /approvals/{approval_id}": "APPROVAL_GET",
+    "POST /approvals/{approval_id}/unlock": "APPROVAL_UNLOCK",
+    "POST /approvals/{approval_id}/approve": "APPROVAL_APPROVE",
+    "POST /approvals/{approval_id}/reject": "APPROVAL_REJECT",
+    "POST /approvals/{approval_id}/request-info": "APPROVAL_REQUEST_INFO",
+    "POST /approvals/{approval_id}/escalate": "APPROVAL_ESCALATE",
+    "POST /approvals/escalate-expired": "APPROVAL_ESCALATE_EXPIRED",
+    "POST /approvals/stock-adjustments": "STOCK_ADJ_PROPOSE",
+    "GET /tasks": "TASK_LIST",
+    "GET /tasks/{task_id}": "TASK_GET",
+    "POST /tasks": "TASK_CREATE",
+    "POST /tasks/auto-assign": "TASK_AUTO_ASSIGN",
+    "POST /tasks/{task_id}/assign": "TASK_ASSIGN",
+    "POST /tasks/{task_id}/reassign": "TASK_REASSIGN",
+    "POST /tasks/{task_id}/priority": "TASK_PRIORITY",
+    "POST /tasks/{task_id}/accept": "TASK_ACCEPT",
+    "POST /tasks/{task_id}/reject": "TASK_REJECT",
+    "POST /tasks/{task_id}/complete": "TASK_COMPLETE",
+    "POST /tasks/{task_id}/cancel": "TASK_CANCEL",
+    "GET /inventory/balances": "INV_BALANCES",
+    "GET /inventory/transactions": "INV_TRANSACTIONS",
+    "GET /lots": "LOT_LIST",
+    "GET /pallets": "PALLET_LIST",
+    "GET /pallets/{pallet_id}": "PALLET_GET",
+    "GET /locations/{location_id}/stock": "LOCATION_STOCK",
+    "GET /dashboard/tasks": "DASH_TASKS",
+    "GET /dashboard/inventory": "DASH_INVENTORY",
+    "GET /dashboard/orders": "DASH_ORDERS",
+    "POST /integrations/erp/purchase-orders": "ERP_PUSH_PO",
+    "POST /integrations/erp/asns": "ERP_PUSH_ASN",
+    "POST /integrations/erp/outbound-orders": "ERP_PUSH_SO",
+    "POST /integrations/erp/outbound-orders/{order_id}/changes": "ERP_CHANGE_SO",
+    "GET /integrations/sync-logs": "SYNC_LOG_LIST",
+    "POST /integrations/sync-logs/process": "SYNC_LOG_PROCESS",
+    "POST /integrations/sync-logs/{sync_id}/retry": "SYNC_LOG_RETRY",
+    "POST /integrations/sync-logs/{sync_id}/resolve": "SYNC_LOG_RESOLVE",
+    "POST /integrations/mock/failures": "MOCK_FAILURES_SET",
+    "GET /warehouses/{warehouse_id}/config": "WAREHOUSE_CONFIG_GET",
+    "PATCH /warehouses/{warehouse_id}/config": "WAREHOUSE_CONFIG_SET",
+    "GET /users": "USER_LIST",
+    "GET /users/{user_id}": "USER_GET",
+    "POST /users": "USER_CREATE",
+    "PATCH /users/{user_id}": "USER_UPDATE",
+    "POST /users/{user_id}/deactivate": "USER_DEACTIVATE",
+    "POST /users/{user_id}/reset-password": "USER_RESET_PASSWORD",
+    "GET /roles": "ROLE_LIST",
+    "GET /roles/{item_id}": "ROLE_GET",
+    "POST /roles": "ROLE_CREATE",
+    "PATCH /roles/{item_id}": "ROLE_UPDATE",
+    "POST /roles/{item_id}/deactivate": "ROLE_DEACTIVATE",
+}
+MD_ROUTES = {
+    "GET /{res}": "MD_LIST",
+    "GET /{res}/{item_id}": "MD_GET",
+    "POST /{res}": "MD_CREATE",
+    "PATCH /{res}/{item_id}": "MD_UPDATE",
+    "POST /{res}/{item_id}/deactivate": "MD_DEACTIVATE",
+}
+WEB_MODULES = (
+    "approvals",
+    "auth",
+    "cycle_count",
+    "dashboard",
+    "inbound",
+    "integrations",
+    "inventory",
+    "master_data",
+    "outbound",
+    "tasks",
+)
+
+
+def _web_routes() -> list[str]:
+    routes: list[str] = []
+    for name in WEB_MODULES:
+        module = importlib.import_module(f"server.app.modules.{name}.routers")
+        for r in module.router.routes:
+            if isinstance(r, APIRoute):
+                routes.extend(f"{m} {r.path}" for m in sorted(r.methods))
+    return routes
+
+
 def test_every_business_function_has_a_socket_command() -> None:
     """Mọi chức năng của các phân hệ đều gọi được qua socket (không còn phải đi đường HTTP)."""
-    covered = {c.handler for c in COMMANDS if c.handler is not None} | set(_MD_HANDLERS.values())
-    missing = [
-        f"{sorted(r.methods)[0]} {r.path}"
-        for m in ROUTER_MODULES
-        for r in m.router.routes
-        if isinstance(r, APIRoute) and r.endpoint not in covered
-    ]
+    expected = dict(WEB_TO_SOCKET)
+    for res in MASTER_DATA_RESOURCES:
+        for pattern, cmd in MD_ROUTES.items():
+            expected[pattern.format(res=res, item_id="{item_id}")] = cmd
+    names = {c.name for c in COMMANDS}
+    missing = [route for route in _web_routes() if expected.get(route) not in names]
     assert missing == []
+    assert set(expected.values()) <= names
+
+
+def test_socket_server_does_not_load_fastapi() -> None:
+    """Socket server chạy độc lập: không nạp FastAPI, Starlette hay máy chủ HTTP nào."""
+    code = (
+        "import sys, server.socket_app, server.socket_app.__main__; "
+        "web = [m for m in sys.modules if m.split('.')[0] in "
+        "('fastapi', 'starlette', 'uvicorn', 'httpx', 'jinja2')]; "
+        "print(','.join(sorted(web)))"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=60
+    )
+    assert out.stdout.strip() == ""
 
 
 def test_ping_and_help_without_login(addr: tuple[str, int]) -> None:
