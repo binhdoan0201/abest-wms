@@ -211,6 +211,11 @@ VI_LABELS: dict[str, str] = {
     "CC:APPROVED": "Đã duyệt lệch",
     "CC:ADJUSTED": "Đã điều chỉnh tồn",
     "CC:REJECTED": "Từ chối lệch",
+    # Trạng thái vị trí kệ
+    "LOC:EMPTY": "Trống",
+    "LOC:PARTIAL": "Còn chỗ",
+    "LOC:FULL": "Đầy",
+    "LOC:LOCKED": "Đang khóa",
 }
 
 

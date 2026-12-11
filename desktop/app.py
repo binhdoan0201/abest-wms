@@ -17,18 +17,15 @@ from desktop import theme
 from desktop.menu import home_screen, visible_menu
 from desktop.net import NETWORK_ERROR, NetWorker
 from desktop.packet_log import PacketLog
+from desktop.screens.approvals import ApprovalsScreen
 from desktop.screens.base import Screen
+from desktop.screens.cycle_count import CycleCountScreen
 from desktop.screens.dashboard import DashboardScreen
 from desktop.screens.erp import ErpScreen
+from desktop.screens.inbound import InboundScreen
 from desktop.screens.inventory import InventoryScreen
-from desktop.screens.lists import (
-    ApprovalsScreen,
-    CycleCountScreen,
-    InboundScreen,
-    MasterDataScreen,
-    OutboundScreen,
-    TasksScreen,
-)
+from desktop.screens.lists import MasterDataScreen, TasksScreen
+from desktop.screens.outbound import OutboundScreen
 from netproto import DEFAULT_PORT
 from netproto.client import Exchange
 
@@ -92,6 +89,7 @@ class DesktopApp(tk.Tk):
         self.local: tuple[str, int] | None = None
         self.user: dict[str, Any] | None = None
         self.busy = 0
+        self.cache: dict[str, Any] = {}  # danh mục tra cứu của phiên đăng nhập hiện tại
         self.net = NetWorker(
             on_exchange=self._on_exchange,
             on_disconnect=self._on_disconnect,
@@ -304,6 +302,7 @@ class DesktopApp(tk.Tk):
 
         def ok(data: Any, reply: dict[str, Any]) -> None:
             self.user = data["user"]
+            self.cache = {}
             save_settings(username=username)
             self.show_main()
 

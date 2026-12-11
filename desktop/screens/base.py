@@ -29,11 +29,22 @@ from tkinter import ttk
 from typing import TYPE_CHECKING, Any
 
 from desktop import theme
-from desktop.menu import permission_codes
+from desktop.menu import permission_access, permission_codes
 from desktop.net import ErrCallback, OkCallback
 
 if TYPE_CHECKING:
     from desktop.app import DesktopApp
+
+
+# Danh mục tra cứu: tên → (lệnh, tham số)
+LOOKUPS: dict[str, tuple[str, dict[str, Any]]] = {
+    "skus": ("MD_LIST", {"resource": "skus", "page_size": 100}),
+    "locations": ("MD_LIST", {"resource": "locations", "page_size": 100}),
+    "reason-codes": ("MD_LIST", {"resource": "reason-codes", "page_size": 100}),
+    "box-types": ("MD_LIST", {"resource": "box-types", "page_size": 100}),
+    "vehicles": ("MD_LIST", {"resource": "vehicles", "page_size": 100}),
+    "users": ("USER_LIST", {"page_size": 100}),
+}
 
 
 class Screen(ttk.Frame):
@@ -57,6 +68,11 @@ class Screen(ttk.Frame):
         self.actions = ttk.Frame(head)
         self.actions.pack(side="right")
         ttk.Button(self.actions, text="Làm mới", command=self.refresh).pack(side="right")
+        self.notice = ttk.Label(
+            head, text="", style="Muted.TLabel", font=(theme.FAMILY, 10, "bold")
+        )
+        self.notice.pack(side="right", padx=(0, 14))
+        self._notice_timer: str | None = None
         self.body = self._scroll_body() if self.scrollable else ttk.Frame(self)
         if not self.scrollable:
             self.body.pack(fill="both", expand=True)
@@ -78,6 +94,11 @@ class Screen(ttk.Frame):
         perms = permission_codes(self.user)
         return any(c in perms for c in codes)
 
+    def can(self, code: str, *access: str) -> bool:
+        """Có quyền ``code`` với một trong các kiểu truy cập (X làm, G giao việc, V xem...)."""
+        granted = permission_access(self.user).get(code)
+        return granted is not None and (not access or granted in access)
+
     def has_role(self, *roles: str) -> bool:
         role = str(self.user.get("role_code") or "").replace("_", "-")
         return role in {r.replace("_", "-") for r in roles}
@@ -98,6 +119,29 @@ class Screen(ttk.Frame):
             on_err=on_err or self.app.show_error,
             file_path=file_path,
         )
+
+    def lookup(self, kind: str, on_ready: Callable[[list[dict[str, Any]]], None]) -> None:
+        """Danh mục để hiện mã, tên (SKU, vị trí, lý do...); tải một lần mỗi phiên."""
+        cache = self.app.cache
+        if kind in cache:
+            on_ready(cache[kind])
+            return
+        cmd, params = LOOKUPS[kind]
+
+        def done(data: Any, _reply: dict[str, Any] | None = None) -> None:
+            cache[kind] = [r for r in (data or []) if isinstance(r, dict)]
+            if self.winfo_exists():
+                on_ready(cache[kind])
+
+        self.app.net.call(cmd, params, on_ok=done, on_err=lambda _err: done([]))
+
+    def flash(self, text: str, tone: str = "ok") -> None:
+        """Thông báo ngắn cạnh tiêu đề màn hình (vd. "Đã chốt đếm GRN-...")."""
+        if self._notice_timer is not None:
+            self.after_cancel(self._notice_timer)
+        self.notice.configure(text=f"✓ {text}" if tone == "ok" else text)
+        self.notice.configure(foreground=theme.TONES.get(tone, theme.TEXT))
+        self._notice_timer = self.after(8000, lambda: self.notice.configure(text=""))
 
     def _alive(self, callback: OkCallback) -> OkCallback:
         """Bỏ qua kết quả về muộn nếu màn hình đã bị hủy (đăng xuất, đổi người dùng)."""
