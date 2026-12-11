@@ -1,0 +1,126 @@
+% !TEX program = xelatex
+% =====================================================================
+%  BÁO CÁO PHÂN TÍCH HỆ THỐNG THÔNG TIN
+%  Đề tài: Hệ thống quản lý kho cho doanh nghiệp ABest
+%  Trường Đại học Kiến trúc Đà Nẵng, Khoa Công nghệ Thông tin
+%
+%  Build:    latexmk -xelatex main.tex
+%  Overleaf: Menu > Compiler > XeLaTeX
+%  Bảng sinh tự động: python3 scripts/gen_tex.py (đọc data/*.txt)
+% =====================================================================
+\documentclass[12pt, a4paper, oneside]{book}
+\PassOptionsToPackage{table}{xcolor}
+\input{styles/settings}
+\usepackage{longtable}
+\usepackage{needspace}
+\usepackage{dirtree}
+\renewcommand{\DTstyle}{\normalfont}
+\usepackage{pdflscape}
+\usetikzlibrary{fit, backgrounds}
+\input{generated/stats}
+
+% =====================================================================
+%  PHẦN NHÓM ĐIỀN: thông tin bìa
+% =====================================================================
+\newcommand{\tendetai}{XÂY DỰNG HỆ THỐNG QUẢN LÝ\\VẬT TƯ -- THIẾT BỊ CHO DOANH NGHIỆP ABEST}
+\newcommand{\gvhd}{TS. Đặng Hùng Vĩ}
+\newcommand{\lopsv}{23CT3}
+\newcommand{\khoahoc}{2023}
+\newcommand{\namhoc}{2026}
+% Bốn thành viên: họ tên và mã số sinh viên (A là nhóm trưởng)
+\newcommand{\tvA}{Đoàn Duy Bình}\newcommand{\msA}{2351220024}
+\newcommand{\tvB}{Mai Hữu Phước}\newcommand{\msB}{2351220025}
+\newcommand{\tvC}{Hồ Quốc Cường}\newcommand{\msC}{2351220038}
+\newcommand{\tvD}{Nguyễn Đức Hiếu}\newcommand{\msD}{2351220051}
+
+\crname{PHÂN TÍCH HỆ THỐNG THÔNG TIN}
+\cstuname{Nhóm ABest WMS}
+\cmssv{Phân tích hệ thống thông tin}
+
+% =====================================================================
+%  Trình bày: mỗi MỤC của mẫu Word là một \chapter, tiêu đề gọn
+% =====================================================================
+\titleformat{\chapter}[hang]
+  {\sffamily\bfseries\Large\color{daumaroon}}{\thechapter.}{0.6em}{}
+  [\vspace{2pt}{\color{daugold}\titlerule[1.6pt]}]
+\titlespacing*{\chapter}{0pt}{-12pt}{16pt}
+\newlist{ipoul}{itemize}{3}
+\setlist[ipoul]{nosep,leftmargin=1.1em,label=\textbullet,topsep=0pt,partopsep=0pt,parsep=0pt,itemsep=0pt}
+\newlist{ipool}{enumerate}{1}
+\setlist[ipool]{nosep,leftmargin=1.4em,label=\arabic*.,topsep=0pt,partopsep=0pt,parsep=0pt,itemsep=0pt}
+\newcommand{\abestPageStyle}{%
+  \dauPageStyle
+  \renewcommand{\chaptermark}[1]{\markboth{Mục \thechapter.\ ##1}{}}%
+  \fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+    \fancyfoot[L]{\footnotesize\color{gray500}Nhóm ABest WMS}%
+    \fancyfoot[R]{\footnotesize\color{gray500}\thepage}}%
+  \fancyhead[R]{\footnotesize\color{gray500}ABest WMS}}
+\newcommand{\ipoitem}[2]{\hangindent=1.3em\hangafter=1\noindent\hbox to 1.3em{#1\hfil}#2\par}
+\newcommand{\enx}[1]{\textit{\color{gray500}#1}}
+
+% ---------------------------------------------------------------------
+%  Bìa: khung kép và nhận diện DAU của mẫu LaTeX, nội dung theo mẫu Word
+% ---------------------------------------------------------------------
+\newcommand{\abestcover}{%
+\begin{titlepage}
+\pagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=0.75pt, color=daumaroon]
+    ($(current page.north west) + (2.6cm,-1.8cm)$) rectangle ($(current page.south east) + (-1.6cm,1.6cm)$);
+  \draw[line width=2.0pt, color=daugold]
+    ($(current page.north west) + (2.75cm,-1.95cm)$) rectangle ($(current page.south east) + (-1.75cm,1.75cm)$);
+\end{tikzpicture}
+\begin{center}
+{\fontsize{15}{18}\selectfont\bfseries\color{daumaroon} TRƯỜNG ĐẠI HỌC KIẾN TRÚC ĐÀ NẴNG}\\[4pt]
+{\fontsize{13}{16}\selectfont\bfseries\color{daunavy} KHOA CÔNG NGHỆ THÔNG TIN}\\[6pt]
+{\color{daugold}\rule{5cm}{1.6pt}}\\[0.9cm]
+\includegraphics[height=2.3cm]{dau-logo.png}\\[0.9cm]
+{\fontsize{18}{22}\selectfont\bfseries\color{daunavy} PHÂN TÍCH HỆ THỐNG THÔNG TIN}\\[0.7cm]
+{\fontsize{12}{15}\selectfont\color{gray500} ĐỀ TÀI}\\[4pt]
+{\fontsize{15}{19}\selectfont\bfseries\color{daumaroon}
+ \parbox[c][4.0cm][c]{14.5cm}{\centering \tendetai}}\\[0.2cm]
+\end{center}\vspace{0.4cm}
+{\linespread{1}\fontsize{11.5}{16}\selectfont\setlength{\parskip}{0pt}\setlength{\parindent}{0pt}
+\begin{flushleft}
+\hspace{0.6cm}\begin{tabular}{@{}>{\bfseries\color{daunavy}}l @{\hspace{0.3cm}}c@{\hspace{0.3cm}}>{\bfseries}l@{}}
+  Người hướng dẫn khoa học & : & \gvhd\\[5pt]
+  Nhóm sinh viên thực hiện & : & \tvA{} (\msA)\\
+   & & \tvB{} (\msB)\\
+   & & \tvC{} (\msC)\\
+   & & \tvD{} (\msD)\\[5pt]
+  Lớp & : & \lopsv\\[2pt]
+  Khóa & : & \khoahoc\\
+\end{tabular}
+\end{flushleft}}
+\vfill
+\begin{center}{\fontsize{13}{16}\selectfont\color{daunavy} Đà Nẵng, năm \namhoc}\end{center}
+\vspace{0.5cm}
+\end{titlepage}}
+
+\begin{document}
+\abestcover
+\frontmatter
+\pagenumbering{gobble}
+\abestPageStyle
+\tableofcontents
+\listoffigures
+\listoftables
+
+\mainmatter
+\abestPageStyle
+\input{muc/01-dat-ten-de-tai}
+\input{muc/02-yeu-cau-chuc-nang}
+\input{muc/03-doi-tuong-phan-he}
+\input{muc/04-phan-ra-chuc-nang}
+\input{muc/05-crud-luong-du-lieu}
+\input{muc/06-thiet-ke-csdl}
+\input{muc/07-quan-ly-cong-viec}
+\input{muc/08-client-server-socket}
+
+\backmatter
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

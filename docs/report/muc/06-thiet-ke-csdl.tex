@@ -1,0 +1,61 @@
+% !TEX root = ../main.tex
+\chapter{THIẾT KẾ CƠ SỞ DỮ LIỆU}
+
+Mục này mô tả lược đồ dữ liệu vật lý của ABest WMS trên PostgreSQL, bản v4.1. Lược đồ gồm \stntab{} bảng, \stncol{} cột, \stnfk{} khóa ngoại và \stnenum{} kiểu liệt kê (ENUM). Các bảng được chia thành năm nhóm theo nghiệp vụ; mỗi bảng thuộc đúng một đối tượng ENT-xx ở mục 3.1, nên có thể lần từ module (mục 4), qua ma trận CRUD (mục 5), xuống tới từng bảng và cột. Thiết kế dựa trên mô hình thực thể -- liên kết~\cite{chen1976} và các nguyên tắc thiết kế CSDL quan hệ~\cite{elmasri2016,silberschatz2020}; kiểu dữ liệu, kiểu liệt kê, ràng buộc và trigger theo tài liệu PostgreSQL~\cite{postgresql16}.
+
+\begin{chuy}
+Các bảng trong mục này được sinh tự động từ tệp lược đồ \code{wms\_database\_schema\_v4\_1.sql}: tên cột, kiểu, Null, Default và ràng buộc lấy đúng từ SQL; phần mô tả do nhóm viết. Quy ước chung: khóa chính kiểu \code{UUID} sinh bằng \code{uuid\_generate\_v4()}; thời gian lưu kiểu \code{TIMESTAMPTZ}; số lượng lưu \code{NUMERIC(18,3)}, giá trị tiền \code{NUMERIC(18,2)}; cột \code{version\_no} dùng để chống ghi đè khi nhiều người sửa cùng lúc.
+\end{chuy}
+
+\section{Danh sách bảng}
+
+Bảng~\ref{tab:tables} liệt kê \stntab{} bảng theo năm nhóm. Cột ``Khóa ngoại tới bảng'' cho biết bảng đang tham chiếu tới những bảng nào; cột ``Ghi chú'' cho biết bảng thuộc đối tượng nào ở Bảng~\ref{tab:entities}.
+
+\input{generated/tb-tables}
+
+\section{Chi tiết thuộc tính từng bảng}
+
+Mỗi bảng được mô tả bằng một bảng con gồm tên cột, kiểu dữ liệu, cho phép rỗng hay không (Null), giá trị mặc định (Default), mô tả và ràng buộc. Trong cột ràng buộc, \textbf{PK} là khóa chính, \textbf{FK} là khóa ngoại kèm bảng được tham chiếu, ``Giá trị'' là tập giá trị hợp lệ của kiểu liệt kê hoặc của cột trạng thái. Dấu [Q\#n] trỏ tới quy tắc cấu hình được ở Bảng~\ref{tab:rules}. Ràng buộc trên nhiều cột (UNIQUE, CHECK) ghi ngay dưới bảng.
+
+\input{generated/tb-columns}
+
+\section{Sơ đồ quan hệ (ERD)}
+
+\subsection{Danh sách quan hệ}
+
+Bảng~\ref{tab:relations} liệt kê \stnrel{} cặp quan hệ giữa bảng cha và bảng con, rút ra từ \stnfk{} khóa ngoại. Một cặp bảng có thể nối bằng nhiều khóa ngoại, ví dụ \code{inventory\_transactions} tham chiếu \code{locations} hai lần (vị trí nguồn và vị trí đích). Quy ước:
+\begin{itemize}
+  \item \textbf{[A] 1 — N [B]}: một bản ghi A có nhiều bản ghi B; B giữ khóa ngoại tới A.
+  \item \textbf{[A] 1 — 1 [B]}: khóa ngoại ở B có ràng buộc UNIQUE, ví dụ mỗi kho có đúng một bản cấu hình (\code{warehouses} và \code{warehouse\_configs}).
+  \item \textbf{[A] N — M [C]} qua bảng trung gian: bảng trung gian có khóa chính ghép từ hai khóa ngoại. Lược đồ có hai quan hệ như vậy: vai trò và chức năng qua \code{role\_permissions}; yêu cầu làm thêm và người dùng qua \code{overtime\_participants}.
+\end{itemize}
+
+\input{generated/tb-relations}
+
+Ngoài các khóa ngoại trên, lược đồ có ba \textbf{tham chiếu đa hình} (không đặt khóa ngoại vì một cột trỏ tới nhiều bảng): \code{approval\_requests.object\_id} theo \code{object\_type} trỏ tới phiếu nhập, dòng kiểm kê, đề xuất điều chỉnh hoặc yêu cầu làm thêm; \code{tasks.ref\_doc\_id} và \code{inventory\_transactions.ref\_doc\_id} theo \code{ref\_doc\_type} trỏ tới chứng từ gốc của task hoặc giao dịch. Tính đúng của các tham chiếu này được kiểm tra trong hàm và trigger nghiệp vụ.
+
+\subsection{Sơ đồ ERD theo nhóm}
+
+Vẽ cả \stntab{} bảng trên một hình sẽ không đọc được, nên ERD được tách thành năm hình theo năm nhóm (Hình~\ref{fig:erd-a} đến Hình~\ref{fig:erd-e}). Mỗi ô là một bảng, ghi khóa chính (PK) và khóa ngoại (FK); đường nối ghi bản số ở hai đầu (1 hoặc N). Ô viền đứt là bảng thuộc nhóm khác, vẽ lại để thấy chỗ nối giữa các nhóm. Để hình gọn, các khóa ngoại tới \code{warehouses} chỉ vẽ ở nhóm A và các khóa ngoại tới \code{users} chỉ vẽ ở nhóm D, E; hầu hết bảng nghiệp vụ đều có \code{warehouse\_id} và các cột người thực hiện trỏ tới \code{users}.
+
+\input{generated/erd-63}
+
+\section{Bổ sung ở bản lược đồ v4.2.1}
+
+Bản vá \code{wms\_database\_patch\_v4\_2\_1.sql} thêm năm bảng. Ba bảng đầu chính là các bảng sơ đồ quy trình nhắc tới mà bản v4.1 chưa có (Bảng~\ref{tab:lech}). Báo cáo giữ \stntab{} bảng của v4.1 làm chuẩn cho mục 3 đến mục 6 để các con số khớp nhau; năm bảng bổ sung được ghi lại ở Bảng~\ref{tab:v421} để dùng khi cài đặt.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Các bảng bổ sung ở bản lược đồ v4.2.1}\label{tab:v421}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.8cm}X>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Tên bảng} & {\color{white}\bfseries Mục đích} & {\color{white}\bfseries Bảng liên quan}\\
+\code{inventory\_allocations} & Giữ chỗ tồn cho từng dòng đơn xuất khi cấp phát theo FEFO, FIFO & \code{outbound\_order\_lines}, \code{inventory\_balances}\\
+\code{package\_lines} & Hàng và số lượng trong từng kiện khi đóng gói & \code{packages}, \code{outbound\_order\_lines}, \code{skus}, \code{lots}\\
+\code{return\_order\_lines} & Các dòng hàng của hồ sơ hàng trả & \code{return\_orders\_complaints}, \code{skus}, \code{lots}, \code{reason\_codes}\\
+\code{grn\_count\_attempts} & Từng lần đếm và đếm lại của dòng phiếu nhập, tương tự \code{cycle\_count\_attempts} & \code{grn\_lines}, \code{users}\\
+\code{order\_change\_requests} & Yêu cầu thay đổi hoặc hủy đơn xuất do ERP gửi, chờ Quản lý kho chốt & \code{outbound\_orders}, \code{reason\_codes}, \code{users}\\
+\end{tabularx}
+\end{table}
+
+Bản vá cũng thêm cột vào một số bảng có sẵn để nối các luồng, ví dụ \code{pick\_lines.allocation\_id} trỏ tới \code{inventory\_allocations}, \code{outbound\_orders.source\_grn\_id} cho đơn xuất trả nhà cung cấp từ phiếu nhập bị từ chối, \code{asns.source\_outbound\_order\_id} cho hàng chuyển kho.

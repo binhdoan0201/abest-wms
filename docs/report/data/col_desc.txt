@@ -1,0 +1,433 @@
+# Mô tả cột cho mục 6.2. Mỗi dòng: ten_cot|mô tả   hoặc   bang.ten_cot|mô tả (ưu tiên hơn).
+# Cột khóa chính, khóa ngoại không có trong file sẽ được script tự sinh mô tả.
+# Các cột dùng chung
+is_active|Còn sử dụng hay đã ngưng
+created_at|Thời điểm tạo bản ghi
+updated_at|Thời điểm cập nhật gần nhất
+updated_by|Người cập nhật gần nhất
+created_by|Người tạo bản ghi
+version_no|Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc
+status|Trạng thái hiện tại của bản ghi
+notes|Ghi chú
+description|Mô tả chi tiết
+phone|Số điện thoại liên hệ
+email|Địa chỉ thư điện tử
+barcode|Mã vạch dán trên vị trí hoặc quy cách
+reason|Lý do của yêu cầu
+decision_reason|Lý do của quyết định
+revoked_reason|Lý do thu hồi
+serial_number|Số serial của đơn vị hàng
+serial_numbers|Danh sách số serial đã quét
+started_at|Thời điểm bắt đầu thực hiện
+completed_at|Thời điểm hoàn tất
+closed_at|Thời điểm đóng chứng từ
+confirmed_at|Thời điểm xác nhận
+locked_at|Thời điểm khóa
+sla_due_at|Hạn xử lý theo SLA
+valid_from|Hiệu lực từ thời điểm
+valid_until|Hiệu lực đến thời điểm
+severity|Mức độ nghiêm trọng
+uom_code|Đơn vị tính
+line_number|Số thứ tự dòng trong chứng từ
+received_at|Thời điểm nhận
+# Kho, cấu hình
+erp_warehouse_code|Mã kho bên ERP, dùng để đối chiếu khi đồng bộ
+warehouse_name|Tên kho
+branch_code|Mã chi nhánh quản lý kho
+address|Địa chỉ kho
+threshold_x_d1_amount|Ngưỡng giá trị X tối đa Thủ kho được duyệt (D1)
+threshold_y_d2_amount|Ngưỡng giá trị Y tối đa Quản lý kho được duyệt (D2), vượt Y chuyển D3
+tolerance_z_mode|Cách so dung sai Z: theo giá trị, theo phần trăm hoặc cả hai
+tolerance_z_amount|Dung sai Z theo giá trị, chênh lệch dưới mức này được tự ghi nhận
+tolerance_z_percent|Dung sai Z theo phần trăm
+reauth_min_amount|Giá trị từ mức này trở lên phải xác thực lại khi duyệt
+picking_rule|Quy tắc chọn lô khi xuất (FEFO hoặc FIFO)
+putaway_rule_config|Bộ quy tắc gợi ý vị trí cất hàng (JSON)
+blind_receipt_policy|Cách xử lý khi nhận đếm mù có lệch: từ chối hoặc giữ chờ D1
+missing_cert_policy|Cách xử lý khi giao task cho người thiếu chứng nhận: chặn hẳn hoặc cho ghi đè
+counting_location_tx_policy|Cách xử lý giao dịch vào vị trí đang kiểm kê: chặn hoặc xếp hàng chờ
+task_sla_minutes|Thời gian SLA (phút) cho từng loại task (JSON)
+dashboard_refresh_seconds|Chu kỳ làm mới dashboard (giây)
+idle_alert_minutes_n|Số phút nhàn rỗi N trước khi cảnh báo; NULL là tắt
+offline_task_reclaim_minutes|Số phút mất kết nối tối đa trước khi thu hồi task
+escalation_minutes_m|Số phút M chưa xử lý thì cảnh báo leo thang
+max_open_tasks_per_user|Số task mở tối đa của một nhân viên
+max_recount_attempts|Số lần đếm lại tối đa trước khi bắt buộc chuyển cấp trên
+max_overtime_hours_month|Số giờ làm thêm tối đa mỗi tháng
+allow_worker_view_own_kpi|Cho phép nhân viên xem KPI của chính mình
+expiry_reminder_days_n|Số ngày nhắc trước khi chứng nhận, hợp đồng thời vụ, ủy quyền hết hạn
+hr_integration_mode|Nguồn lịch ca: nhận từ HR hoặc lập trong WMS
+approval_sla_hours|Thời hạn duyệt (giờ) theo cấp duyệt (JSON)
+min_headcount_per_stage|Số người tối thiểu cho từng khâu (JSON)
+pre_shift_alert_hours|Số giờ cảnh báo trước ca khi thiếu người
+allow_same_counter_recount|Cho phép người đếm lần trước đếm lại
+# Khu vực, vị trí
+zone_code|Mã khu vực, duy nhất trong kho
+zone_name|Tên khu vực
+zone_type|Loại khu: lưu trữ, cửa nhận, đóng gói, hàng hư, cách ly, tập kết, lạnh, nguy hiểm
+location_code|Mã vị trí, duy nhất trong kho
+aisle|Dãy kệ
+rack|Kệ
+shelf_level|Tầng kệ
+bin|Ô kệ
+locations.max_weight_kg|Tải trọng tối đa của vị trí (kg)
+max_volume_m3|Thể tích tối đa của vị trí (m3)
+max_pallets|Số pallet tối đa chứa được
+current_capacity_pct|Phần trăm sức chứa đang dùng
+locations.status|Trạng thái vị trí: trống, còn chỗ, đầy, khóa kiểm kê, khóa bảo trì, giữ hàng hư
+lock_reason|Lý do khóa vị trí
+locked_by|Người khóa vị trí
+# Hàng hóa
+category_code|Mã nhóm hàng
+category_name|Tên nhóm hàng
+min_receiving_shelf_life_days|Số ngày hạn dùng còn lại tối thiểu khi nhận hàng
+shelf_life_violation_action|Cách xử lý khi hạn dùng ngắn hơn mức tối thiểu: cảnh báo hoặc chặn
+sku_code|Mã hàng (SKU), đồng bộ từ ERP
+sku_name|Tên hàng
+base_uom|Đơn vị tính cơ sở
+unit_cost|Giá vốn đơn vị lấy từ ERP, dùng tính giá trị chênh lệch
+min_stock_level|Mức tồn tối thiểu, dưới mức này thì cảnh báo
+is_lot_tracked|Bắt buộc nhập số lô
+is_expiry_tracked|Bắt buộc nhập hạn dùng
+is_serial_tracked|Bắt buộc quét serial
+storage_requirement|Điều kiện bảo quản: thường, lạnh, hàng nguy hiểm
+erp_last_synced_at|Lần đồng bộ gần nhất từ ERP
+sku_barcodes.barcode|Mã vạch của một quy cách đóng gói
+conversion_factor|Hệ số quy đổi sang đơn vị cơ sở
+# Đối tác
+erp_supplier_code|Mã nhà cung cấp bên ERP
+supplier_name|Tên nhà cung cấp
+contact_person|Người liên hệ
+erp_customer_code|Mã khách hàng bên ERP
+customer_name|Tên khách hàng, cửa hàng
+shipping_address|Địa chỉ giao hàng
+# Danh mục phụ trợ
+reason_codes.reason_code|Mã lý do (khóa chính)
+reason_category|Nhóm lý do: hư hỏng, chênh lệch, từ chối task, hủy đơn, hủy hàng, ghi đè, ngoại lệ đóng gói
+reason_codes.description|Nội dung lý do hiển thị cho người dùng
+box_code|Mã loại thùng
+box_name|Tên loại thùng
+length_cm|Chiều dài (cm)
+width_cm|Chiều rộng (cm)
+height_cm|Chiều cao (cm)
+box_types.max_weight_kg|Tải trọng tối đa của thùng (kg)
+tare_weight_kg|Khối lượng vỏ thùng (kg)
+license_plate|Biển số xe
+vehicle_type|Loại xe
+driver_name|Tên tài xế
+driver_phone|Số điện thoại tài xế
+carrier_name|Đơn vị vận chuyển
+template_code|Mã mẫu tem
+template_name|Tên mẫu tem
+label_type|Loại tem: pallet, kiện, vận đơn, vị trí, hàng
+zpl_content|Nội dung mẫu in theo ngôn ngữ ZPL
+# Người dùng, phân quyền
+role_code|Mã vai trò (9 vai trò của ma trận phân quyền)
+role_name|Tên vai trò
+actor_group|Nhóm tác nhân của vai trò
+default_channel|Kênh sử dụng mặc định: mobile, web hoặc cả hai
+permissions.permission_code|Mã chức năng theo tài liệu phân rã (khóa chính)
+feature_name|Tên chức năng
+module_tab|Nhóm màn hình: vận hành, giám sát nhân lực, ngoại lệ và cấu hình
+channel|Kênh chức năng được dùng
+access_type|Mức truy cập: thực hiện, thực hiện phần của mình, xem, xem phần của mình, giao việc, sửa, duyệt D1, D2, D3
+sso_group_name|Tên nhóm người dùng bên SSO, LDAP
+username|Tên đăng nhập
+full_name|Họ tên nhân viên
+auth_provider|Cách xác thực: SSO, LDAP hoặc tài khoản cục bộ cho thời vụ
+password_hash|Mật khẩu đã băm, chỉ dùng cho tài khoản cục bộ
+must_change_password|Bắt buộc đổi mật khẩu ở lần đăng nhập đầu
+failed_login_attempts|Số lần đăng nhập sai liên tiếp
+primary_warehouse_id|Kho làm việc chính
+primary_role_id|Vai trò chính
+is_role_manual_override|Vai trò được Quản trị gán tay, không theo ánh xạ SSO
+primary_stage|Khâu làm việc chính
+is_seasonal|Nhân viên thời vụ
+users.valid_from|Ngày bắt đầu hiệu lực tài khoản
+users.valid_until|Ngày hết hiệu lực tài khoản (thời vụ)
+is_safety_checked|Đã qua huấn luyện an toàn; thời vụ phải có mới được nhận task
+biometric_enabled|Bật xác thực sinh trắc học khi duyệt
+dnd_start_time|Giờ bắt đầu không làm phiền
+dnd_end_time|Giờ kết thúc không làm phiền
+last_login_at|Lần đăng nhập gần nhất
+# Ủy quyền duyệt
+grantor_user_id|Người ủy quyền
+grantee_user_id|Người được ủy quyền
+approval_tier|Cấp duyệt được ủy quyền (D1, D2, D3)
+allowed_object_types|Các loại hồ sơ được duyệt thay
+max_limit_amount|Giá trị tối đa được duyệt thay
+approval_delegations.valid_from|Thời điểm ủy quyền bắt đầu
+approval_delegations.valid_until|Thời điểm ủy quyền hết hạn
+approval_delegations.status|Trạng thái: hiệu lực, thu hồi sớm, tự hết hạn
+revoked_at|Thời điểm thu hồi
+# Thiết bị
+device_serial|Số serial thiết bị
+device_type|Loại thiết bị: PDA, máy quét Bluetooth, đầu đọc RFID, máy in
+device_name|Tên thiết bị
+app_version|Phiên bản ứng dụng đang cài
+force_update_required|Bắt buộc cập nhật ứng dụng
+remote_wipe_requested|Yêu cầu xóa dữ liệu từ xa khi mất máy
+fcm_apns_token|Token nhận thông báo đẩy
+current_user_id|Người đang đăng nhập trên thiết bị
+last_heartbeat_at|Lần cuối thiết bị báo còn kết nối
+devices.status|Trạng thái: trực tuyến, ngoại tuyến, hết giấy, lỗi, khóa
+# Lô, pallet, tồn
+lot_number|Số lô của nhà sản xuất
+manufacture_date|Ngày sản xuất
+lots.expiry_date|Hạn dùng của lô
+is_priority_dispatch|Ưu tiên xuất trước (lô cận hạn)
+lots.received_at|Ngày nhận lô vào kho, dùng cho FIFO
+pallet_code|Mã pallet in trên tem
+parent_pallet_id|Pallet gốc khi tách pallet (hàng hư, cất lẻ)
+current_location_id|Vị trí hiện tại của pallet
+source_grn_id|Phiếu nhập tạo ra pallet
+pallets.status|Trạng thái pallet: đang nhận, cách ly, hư, tập kết, đang cất, đã cất, rỗng
+qty_available|Số lượng khả dụng
+inventory_balances.qty_allocated|Số lượng đã giữ chỗ cho đơn xuất
+qty_counting|Số lượng đang kiểm kê
+qty_locked|Số lượng bị khóa
+inventory_balances.qty_damaged|Số lượng hư
+tx_type|Loại giao dịch: nhận, cất, cấp phát, lấy, trả kệ, xuất, chuyển nội bộ, khóa kiểm, kiểm kê, điều chỉnh, hủy, nhận trả
+from_location_id|Vị trí nguồn
+to_location_id|Vị trí đích
+qty_change|Số lượng thay đổi (dương là tăng, âm là giảm)
+unit_cost_snapshot|Giá vốn tại thời điểm giao dịch
+ref_doc_type|Loại chứng từ gốc
+ref_doc_id|Mã chứng từ gốc
+performed_by|Người thực hiện
+performed_at|Thời điểm thực hiện
+# Nhập kho
+erp_po_number|Số PO bên ERP
+expected_date|Ngày giao dự kiến
+purchase_orders.status|Trạng thái PO: chờ nhận, đang nhận, nhận một phần, đủ, đã đóng, hủy
+po_lines.qty_ordered|Số lượng đặt
+qty_received|Số lượng đã nhận (chỉ cộng từ GRN đã duyệt)
+erp_asn_number|Số ASN
+assigned_dock_location_id|Cửa nhận được gán
+assigned_zone_id|Khu nhận được gán
+expected_arrival_at|Giờ đến dự kiến
+actual_arrival_at|Giờ đến thực tế
+expected_pallets|Số pallet dự kiến
+grn_number|Số phiếu nhập kho
+grns.shift_id|Ca nhận hàng
+is_blind_receipt|Nhận theo cách đếm mù
+received_by|Người nhận hàng
+grns.started_at|Thời điểm bắt đầu nhận
+has_discrepancy|Phiếu có chênh lệch
+total_discrepancy_amount|Tổng giá trị chênh lệch, tính theo giá vốn ERP
+grns.recount_count|Số lần đã đếm lại phiếu
+grns.status|Trạng thái GRN: nháp, đang nhận, chờ duyệt, đã duyệt, đóng, từ chối
+erp_synced_at|Thời điểm đã đẩy phiếu lên ERP
+damaged_pallet_id|Pallet tách riêng chứa phần hàng hư
+qty_expected|Số lượng theo PO, ASN; ẩn khi đếm mù
+qty_actual|Số lượng thực đếm
+qty_variance|Số lượng chênh lệch
+grn_lines.variance_amount|Giá trị chênh lệch của dòng
+grn_lines.qty_damaged|Số lượng hư khi nhận
+is_quarantined|Đang cách ly chờ duyệt, chưa được sinh task cất
+damage_photo_urls|Ảnh chụp hàng hư
+# Xuất kho
+erp_order_number|Số đơn xuất bên ERP
+order_type|Loại đơn: bán hàng, chuyển kho, trả nhà cung cấp
+dest_warehouse_id|Kho nhận (đơn chuyển kho)
+is_urgent|Đơn khẩn
+urgent_reason|Lý do đơn khẩn
+cutoff_time|Giờ cắt xe phải xuất
+route_code|Mã tuyến giao
+delay_reason|Lý do trễ: thiếu hàng, thiếu người, thiếu xe, chờ duyệt
+erp_change_pending|ERP đã gửi thay đổi hoặc hủy, chờ Quản lý kho chốt
+erp_change_payload|Nội dung thay đổi ERP gửi (JSON)
+outbound_orders.status|Trạng thái đơn xuất
+outbound_order_lines.qty_ordered|Số lượng đặt xuất
+outbound_order_lines.qty_allocated|Số lượng đã cấp phát tồn
+qty_picked|Số lượng đã lấy
+qty_packed|Số lượng đã đóng gói
+qty_shipped|Số lượng đã xuất
+shortage_resolution|Cách xử lý thiếu hàng: chờ hàng, xuất một phần, đề nghị ERP hủy
+pick_mode|Cách soạn: theo đơn, theo lô đơn (batch) hoặc theo đợt (wave)
+picker_user_id|Người soạn hàng
+pick_sessions.shift_id|Ca soạn hàng
+source_location_id|Vị trí lấy hàng
+suggested_lot_id|Lô gợi ý theo FEFO hoặc FIFO
+actual_lot_id|Lô thực tế đã lấy
+target_tote_barcode|Mã giỏ, thùng chứa hàng đã lấy
+qty_to_pick|Số lượng cần lấy
+exception_reason|Lý do ngoại lệ khi soạn
+gi_number|Số phiếu xuất kho
+gi_type|Loại phiếu xuất: giao bán, trả nhà cung cấp, chuyển kho
+tms_waybill_code|Mã vận đơn bên TMS
+tms_waybill_status|Trạng thái vận đơn
+total_packages|Tổng số kiện, hệ thống tự đếm
+handover_photo_urls|Ảnh bàn giao hàng lên xe
+driver_signature_data|Chữ ký tài xế, bắt buộc trước khi xác nhận GI (trừ trả NCC)
+driver_signed_at|Thời điểm tài xế ký
+confirmed_by|Người xác nhận
+package_barcode|Mã vạch kiện
+packages.length_cm|Chiều dài kiện (cm)
+packages.width_cm|Chiều rộng kiện (cm)
+packages.height_cm|Chiều cao kiện (cm)
+weight_kg|Khối lượng kiện (kg)
+packed_by|Người đóng gói
+packed_at|Thời điểm đóng gói
+is_loaded_on_truck|Kiện đã được quét lên xe
+loaded_at|Thời điểm lên xe
+# Hàng trả
+erp_rma_number|Số hồ sơ trả hàng (RMA) bên ERP
+record_type|Nguồn hồ sơ: RMA từ ERP hoặc giao thất bại từ TMS
+related_order_id|Đơn xuất gốc
+issue_type|Vấn đề: thiếu, hư, sai hàng, giao thất bại
+return_orders_complaints.received_by|Người nhận hàng trả
+inspection_photo_urls|Ảnh kiểm tra hàng trả
+manager_decision|Quyết định xử lý của Quản lý kho
+physical_disposition|Hướng xử lý hàng: nhập lại kệ, cách ly, hủy, trả NCC
+return_pallet_id|Pallet hàng trả dùng để sinh task cất
+# Kiểm kê
+sheet_number|Số phiếu kiểm kê
+count_type|Loại kiểm kê: định kỳ, ngẫu nhiên, toàn bộ, do thiếu hàng
+due_at|Hạn hoàn thành phiếu
+system_qty_snapshot|Số lượng hệ thống chụp lúc khóa vị trí; ẩn khi đếm mù
+final_counted_qty|Số lượng đếm của lần mới nhất
+variance_qty|Số lượng lệch
+cycle_count_lines.variance_amount|Giá trị lệch
+variance_pct|Phần trăm lệch, để so với dung sai Z
+anomaly_type|Bất thường: vị trí trống, hàng lạ
+cycle_count_lines.recount_count|Số lần đã đếm lại dòng
+attempt_no|Lần đếm (1 là lần đầu, từ 2 là đếm lại mù)
+counter_user_id|Người đếm
+blind_counted_qty|Số lượng đếm mù
+same_counter_override_reason|Lý do để người đếm cũ đếm lại
+counted_at|Thời điểm đếm
+# Điều chỉnh, hủy hàng
+adjustment_type|Loại đề xuất: điều chỉnh tồn hoặc hủy hàng
+source_pallet_id|Pallet chứa hàng cần điều chỉnh
+qty_adjustment|Số lượng điều chỉnh
+total_value_amount|Tổng giá trị điều chỉnh, theo giá vốn ERP
+proposal_photo_urls|Ảnh kèm đề xuất
+stock_adjustments.reason_code|Lý do điều chỉnh
+proposed_by|Người đề xuất
+proposed_by_role|Vai trò người đề xuất, quyết định cấp duyệt bắt đầu
+execution_status|Trạng thái thực thi sau khi duyệt
+scrap_executed_by|Người thực hiện tiêu hủy
+scrap_execution_photos|Ảnh tiêu hủy
+scrap_report_doc_url|Biên bản tiêu hủy
+scrap_executed_at|Thời điểm tiêu hủy
+# Phê duyệt
+object_type|Loại hồ sơ cần duyệt: lệch nhận hàng, lệch kiểm kê, điều chỉnh tồn, hủy hàng, làm thêm giờ
+object_id|Mã hồ sơ gốc
+proposer_user_id|Người lập hồ sơ (không được tự duyệt)
+current_tier|Cấp duyệt hiện tại
+discrepancy_value_amount|Giá trị chênh lệch, dùng để chọn cấp duyệt
+locked_by_viewer_id|Người đang mở hồ sơ, chặn hai người duyệt cùng lúc
+approval_requests.locked_at|Thời điểm khóa hồ sơ để xem
+final_decided_by|Người ra quyết định cuối
+final_decided_at|Thời điểm ra quyết định cuối
+approval_requests.status|Trạng thái hồ sơ: chờ D1, D2, D3, cần bổ sung thông tin, đã duyệt, từ chối, quá hạn
+tier|Cấp duyệt của bước
+actor_user_id|Người thực hiện thao tác
+delegated_from_user_id|Duyệt thay cho người ủy quyền nào
+action|Thao tác: duyệt, từ chối, chuyển cấp, yêu cầu đếm lại
+recommendation_or_reason|Ý kiến hoặc lý do kèm thao tác
+reauth_method|Cách xác thực lại: sinh trắc học hoặc mật khẩu
+# Task
+task_type|Loại task: nhận, cất, soạn, đóng gói, kiểm kê, đếm lại, lấy hàng trả, chuyển nội bộ, trả kệ, tiêu hủy
+tasks.stage|Khâu của task
+priority|Mức ưu tiên
+assigned_to|Nhân viên được giao
+assigned_by|Người giao task
+tasks.zone_id|Khu vực thực hiện
+progress_pct|Phần trăm hoàn thành
+completed_qty|Số lượng đã làm
+rejection_reason|Lý do nhân viên từ chối task
+tasks.status|Trạng thái task: chưa giao, đã giao, đang làm, tạm dừng do mất mạng, xong, bị từ chối, hủy
+# Đồng bộ offline
+offline_actions_json|Danh sách thao tác ghi khi mất mạng (JSON)
+conflict_actions_json|Thao tác bị loại do xung đột (JSON)
+sync_status|Kết quả đồng bộ: xong, xung đột một phần, lỗi
+synced_at|Thời điểm đồng bộ
+# Ca làm việc, nhân lực
+shift_code|Mã ca
+shift_name|Tên ca
+start_time|Giờ bắt đầu ca
+end_time|Giờ kết thúc ca
+is_overnight|Ca qua nửa đêm
+shift_date|Ngày làm việc
+assigned_stage|Khâu được phân trong ca
+attendance_status|Chuyên cần: theo lịch, có mặt, trễ, vắng, nghỉ phép
+is_incident_shift_excluded|Ca có sự cố, loại khỏi so sánh KPI
+incident_exclusion_reason|Lý do loại ca khỏi KPI
+requester_roster_id|Lịch ca của người xin đổi
+target_user_id|Người được đề nghị đổi ca
+decided_by|Người quyết định
+shift_swap_requests.status|Trạng thái: chờ, đồng ý, từ chối
+overtime_requests.stage|Khâu cần làm thêm
+requested_headcount|Số người cần làm thêm
+planned_hours|Số giờ dự kiến
+approval_status|Trạng thái duyệt làm thêm
+worker_response|Phản hồi của nhân viên: được mời, nhận, từ chối
+decline_reason|Lý do từ chối làm thêm
+actual_hours_logged|Giờ làm thêm thực tế, đẩy sang HR
+from_stage|Khâu cũ
+to_stage|Khâu mới
+cross_stage_transfers.proposed_by|Thủ kho đề xuất điều động
+approved_by|Quản lý duyệt
+effective_from|Thời điểm bắt đầu điều động
+effective_until|Thời điểm kết thúc, tự trả về khâu cũ
+worker_reject_reason|Lý do nhân viên từ chối điều động
+from_shift_id|Ca bàn giao
+from_supervisor_id|Trưởng ca giao
+to_supervisor_id|Trưởng ca nhận
+unfinished_tasks_count|Số task chưa xong khi bàn giao
+urgent_orders_count|Số đơn khẩn còn tồn
+locked_locations_count|Số vị trí đang khóa
+pending_approvals_count|Số hồ sơ chờ duyệt
+handover_notes|Ghi chú bàn giao
+shift_report_summary|Tóm tắt báo cáo ca
+acknowledged_at|Thời điểm trưởng ca sau xác nhận nhận ca
+cert_type_code|Loại chứng nhận: xe nâng, kho lạnh, hàng nguy hiểm, đủ điều kiện khâu
+issued_date|Ngày cấp
+user_certifications.expiry_date|Ngày hết hạn chứng nhận
+attachment_url|Tệp đính kèm chứng nhận
+revoked_by|Người thu hồi
+user_certifications.status|Trạng thái: còn hiệu lực, hết hạn, thu hồi
+# An toàn, cảnh báo, thông báo
+incident_type|Loại sự cố: tai nạn hoặc suýt xảy ra
+occurred_at|Thời điểm xảy ra
+reported_by|Người báo cáo
+involved_user_ids|Danh sách người liên quan
+safety_incidents.description|Mô tả sự cố
+photo_urls|Ảnh hiện trường
+bgd_acknowledged_by|Thành viên Ban giám đốc đã xác nhận
+bgd_acknowledged_at|Thời điểm Ban giám đốc xác nhận
+alert_type|Loại cảnh báo: task trễ, nhàn rỗi, quá tải khu, lỗi thiết bị, tồn thấp, lô cận hạn, lệch ERP, sự cố nghiêm trọng
+target_role_code|Vai trò nhận cảnh báo
+ref_object_type|Loại đối tượng gây cảnh báo
+ref_object_id|Mã đối tượng gây cảnh báo
+grouped_count|Số cảnh báo cùng loại đã gộp
+snoozed_until|Tạm ẩn đến thời điểm
+escalated_to_user_id|Người nhận khi leo thang
+resolution_notes|Ghi chú xử lý
+alerts.status|Trạng thái: mở, đã xem, tạm ẩn, đã leo thang, đóng
+title|Tiêu đề thông báo
+body|Nội dung thông báo
+deep_link_route|Đường dẫn mở đúng màn hình trong ứng dụng
+push_status|Trạng thái đẩy: chờ, đã gửi, đã nhận, đã mở, lỗi chuyển hộp thư
+is_read_in_app|Đã đọc trong ứng dụng
+# Tích hợp, kiểm toán
+external_system|Hệ thống ngoài: ERP, TMS, SSO, HR
+direction|Chiều đồng bộ: vào WMS hoặc ra ngoài
+doc_type|Loại chứng từ đồng bộ
+doc_id|Mã chứng từ trong WMS
+business_payload|Dữ liệu nghiệp vụ; chỉ Thủ kho xem, sửa khi lỗi nghiệp vụ
+technical_meta|Thông tin kỹ thuật của lần gọi (JSON)
+error_category|Phân loại lỗi: nghiệp vụ hoặc kỹ thuật
+error_message|Nội dung lỗi
+retry_count|Số lần gửi lại
+resolved_by|Người xử lý lỗi
+integration_sync_logs.status|Trạng thái: chờ, thành công, lỗi nghiệp vụ, lỗi kỹ thuật, đã xử lý
+action_code|Mã chức năng đã thực hiện
+entity_name|Tên bảng bị tác động
+entity_id|Mã bản ghi bị tác động
+old_values|Giá trị trước thay đổi (JSON)
+new_values|Giá trị sau thay đổi (JSON)
+reauth_verified|Đã xác thực lại khi thao tác
+ip_address|Địa chỉ IP của thiết bị

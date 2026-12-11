@@ -1,0 +1,122 @@
+% !TEX root = ../main.tex
+\chapter{ĐẶT TÊN ĐỀ TÀI}
+
+\section{Tên đề tài}
+
+Tên đề tài được đặt theo công thức ba thành phần: loại hình hoặc hành động, chức năng chính, đối tượng hoặc lĩnh vực áp dụng.
+
+\begin{table}[H]
+\centering\small
+\caption{Cấu trúc tên đề tài}\label{tab:tenDeTai}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\raggedright\arraybackslash}p{4.0cm}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Thành phần} & {\color{white}\bfseries Nội dung}\\
+Loại hình, hành động & Xây dựng hệ thống\\
+Chức năng chính & Quản lý vật tư -- thiết bị: nhập, cất, soạn, xuất và kiểm kê trong kho\\
+Đối tượng, lĩnh vực & Doanh nghiệp ABest\\
+\end{tabularx}
+\end{table}
+
+\begin{dinhnghia}[Tên đề tài]
+\textbf{Xây dựng hệ thống quản lý vật tư -- thiết bị cho doanh nghiệp ABest.}\\
+Tên ứng dụng (đề xuất): \textbf{ABest WMS} (\enx{Warehouse Management System}), hệ thống quản lý kho vật tư, thiết bị của ABest.
+\end{dinhnghia}
+
+Trong báo cáo, mỗi loại vật tư, thiết bị được quản lý trong kho như một mã hàng (SKU), theo dõi theo lô, hạn dùng hoặc số serial; các nghiệp vụ nhập, cất, soạn, xuất và kiểm kê áp dụng chung cho mọi loại vật tư, thiết bị.
+
+\section{Bối cảnh và phạm vi phân tích}
+
+Hệ thống quản lý kho (WMS) điều khiển dòng hàng trong kho qua các khâu nhận hàng, cất hàng, lưu trữ, soạn hàng, đóng gói và xuất hàng; soạn hàng thường là khâu tốn nhiều công sức và chi phí nhất~\cite{richards2018,frazelle2016,bartholdi2019,gu2007,dekoster2007}. Theo các tài liệu phân tích ban đầu của nhóm, ABest cần một hệ thống quản lý kho vật tư, thiết bị vận hành chủ yếu trên thiết bị di động, phục vụ kho có nhiều chi nhánh, theo dõi vật tư theo lô và hạn dùng, và kết nối với hệ thống ERP, đơn vị vận chuyển (TMS), máy quét và máy in tem. Hệ thống gồm \stnmod{} module chức năng, được gom thành \stnph{} phân hệ, phục vụ \textbf{18 tác nhân} (9 tác nhân chính là người dùng ứng dụng, 9 tác nhân phụ là hệ thống và thiết bị).
+
+Báo cáo này phân tích hệ thống ở mức đầy đủ: yêu cầu (mục 2), đối tượng và phân hệ (mục 3), chức năng đến từng module (mục 4), luồng dữ liệu (mục 5) và cơ sở dữ liệu (mục 6); mục 7 trình bày cách nhóm chia và theo dõi công việc. Mục 8 trình bày phần cài đặt: ứng dụng client--server đứng riêng, server và client trao đổi gói tin trực tiếp qua socket TCP (không dùng HTTP hay API web), CSDL PostgreSQL; phần cài đặt chọn các module lõi của nhập kho, xuất kho, kiểm kê và phê duyệt.
+
+\subsection{Tài liệu nguồn}
+
+\begin{table}[H]
+\centering\small
+\caption{Các tài liệu nguồn dùng để phân tích}\label{tab:nguon}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Tài liệu} & {\color{white}\bfseries Nội dung sử dụng}\\
+Phân rã chức năng WMS Mobile (bản v3) & 96 slide: 9 tác nhân chính, 9 tác nhân phụ, các chức năng con, bước thực hiện, ngoại lệ, ma trận phân quyền\\
+Lược đồ CSDL PostgreSQL (bản v4.1) & 57 bảng, 20 kiểu liệt kê, hàm và trigger nghiệp vụ, tham số quy tắc [Q\#1..Q\#27]\\
+Sơ đồ quy trình (bản v2, draw.io) & 6 trang: tổng quan, nhập kho, xuất kho, hàng trả, kiểm kê và điều chỉnh, phê duyệt D1, D2, D3\\
+Bản vá lược đồ CSDL (bản v4.2.1) & 5 bảng bổ sung và các cột nối luồng nghiệp vụ; ghi ở mục 6.4, chưa đưa vào số liệu mục 3 đến mục 6\\
+\end{tabularx}
+\end{table}
+
+\subsection{Điểm chưa thống nhất giữa các tài liệu nguồn}
+
+Khi đối chiếu, nhóm phát hiện một số điểm lệch giữa các tài liệu (do các bản được cập nhật ở thời điểm khác nhau). Cách báo cáo xử lý được ghi ở Bảng~\ref{tab:lech}.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Điểm lệch giữa các tài liệu nguồn và cách xử lý trong báo cáo}\label{tab:lech}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{5.0cm}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Nội dung} & {\color{white}\bfseries Biểu hiện} & {\color{white}\bfseries Cách xử lý}\\
+Số tác nhân & Đầu file SQL ghi 17 tác nhân, PPTX liệt kê 9 chính và 9 phụ & Thống nhất \textbf{18 tác nhân} (ACT-01 đến ACT-18) theo PPTX, vì PPTX liệt kê đủ tên và vai trò từng tác nhân; con số 17 ở dòng ghi chú SQL không dùng\\
+Số chức năng & File SQL ghi 178 chức năng & Hai bên đếm theo hai mức khác nhau: SQL đếm theo mã chức năng chi tiết, báo cáo đếm theo module có bảng IPO riêng. Báo cáo dùng \textbf{\stnmod{} module}; mỗi module ghi mã gốc để đối chiếu với SQL và PPTX\\
+Mã chức năng & PPTX v3 dùng mã TK-, QL- và số thứ tự nhóm; SQL v4.1 dùng thêm NH-5, DG-6, TK-5.10, AD-12 và đánh số AD khác PPTX & Báo cáo dùng mã module \textbf{MOD-xx-yy} riêng, kèm cột ``mã gốc''. \stndag{} module đánh dấu \dag{} lấy từ SQL hoặc drawio, chưa có trong PPTX\\
+Bảng dữ liệu & Drawio nhắc các bảng \code{inventory\_allocations}, \code{package\_lines}, \code{return\_order\_lines} nhưng SQL v4.1 không có & Bản vá v4.2.1 đã bổ sung ba bảng này (mục 6.4). Báo cáo giữ \stntab{} bảng của SQL v4.1 làm chuẩn cho mục 3 đến mục 6 để số liệu các mục khớp nhau\\
+Xử lý khiếu nại & PPTX v3 có ``giao bù'' khi khách khiếu nại; SQL v4.1 (Q-8) bỏ xử lý khiếu nại thương mại, chỉ nhận RMA từ ERP, TMS & Theo SQL v4.1: WMS chỉ xử lý hàng trả, ERP lập đơn giao bù\\
+Số quy tắc Q & Đầu file SQL ghi 27 quy tắc [Q\#1..Q\#27], nhưng Q\#21 chỉ được nhắc ở dòng chú thích bảng SKU, không có cột hay mô tả; Q\#22 không xuất hiện ở tài liệu nào & Báo cáo dùng \textbf{\stnrule{} quy tắc} có cột cấu hình cụ thể trong lược đồ; giữ nguyên số hiệu gốc nên danh sách nhảy từ Q\#20 sang Q\#23\\
+Lịch ca & PPTX có xếp lịch ca tuần và duyệt đổi ca; SQL v4.1 đặt mặc định lịch ca do HR cấp (Q\#13) & Các module xếp ca, đổi ca chỉ bật khi cấu hình WMS\_LOCAL\\
+\end{tabularx}
+\end{table}
+
+\section{Khảo sát phần mềm tương tự}
+
+Nhóm tham khảo ba phần mềm quản lý kho phổ biến để làm rõ phần chức năng đã có sẵn ở thị trường và phần cần xây dựng riêng cho ABest. Thông tin lấy từ tài liệu công khai của nhà cung cấp~\cite{odoo-removal,sap-ewm,sap-rf,zoho-inv}.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{So sánh ABest WMS với một số phần mềm quản lý kho}\label{tab:sosanh}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.6cm}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Tiêu chí} & {\color{white}\bfseries Odoo Inventory} & {\color{white}\bfseries SAP EWM} & {\color{white}\bfseries Zoho Inventory} & {\color{white}\bfseries ABest WMS (đề xuất)}\\
+Quét mã vạch trên điện thoại & Có (ứng dụng Barcode) & Có (RF, Fiori) & Có (ứng dụng di động) & Có\\
+Quản lý lô, hạn dùng & Có & Có (batch) & Có (batch, hạn dùng) & Có\\
+Gợi ý vị trí cất hàng & Có (putaway rule) & Có (xác định ô kệ tự động) & Có (putaways) & Có\\
+Xuất theo FEFO, FIFO & Có (FIFO, LIFO, FEFO) & Có (chiến lược lấy hàng) & Không nêu & Có (cấu hình theo kho)\\
+Kiểm kê tại vị trí & Có (kiểm kê, điều chỉnh tồn) & Có (cycle counting) & Có (stock count) & Có (đếm mù, khóa vị trí)\\
+Giao việc theo chứng nhận, giới hạn task mở & Không nêu & Một phần (quản lý nhân lực) & Không nêu & Có\\
+Duyệt nhiều cấp theo giá trị, tách quyền & Không nêu & Không nêu & Không nêu & Có (D1, D2, D3)\\
+Tích hợp ERP & Có (ERP của Odoo) & Có (SAP S/4HANA) & Có (Zoho Books, Tally) & Có (đồng bộ hai chiều với ERP của ABest)\\
+\end{tabularx}
+\end{table}
+
+\begin{chuy}
+``Không nêu'' nghĩa là tài liệu công khai nhóm tham khảo không đề cập chức năng đó, \emph{không} khẳng định phần mềm không có. Cột ABest WMS là mục tiêu của đề tài.
+\end{chuy}
+
+\textbf{Nhận xét.} Các phần mềm trên đáp ứng tốt nhóm chức năng cơ bản: nhận hàng, cất hàng, lấy hàng, kiểm kê, quản lý lô và hạn dùng. Phần đặc thù của ABest gồm đếm mù có giới hạn đếm lại, phê duyệt D1, D2, D3 theo giá trị chênh lệch kèm tách quyền ở mọi cấp, giao việc theo chứng nhận và đồng bộ với ERP, TMS hiện có. Phần này cần tùy biến nhiều nếu dùng phần mềm sẵn có, vì vậy đề tài xây dựng hệ thống riêng.
+
+\section{Thuật ngữ viết tắt}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Thuật ngữ và từ viết tắt}\label{tab:thuatngu}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\raggedright\arraybackslash}p{2.2cm}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Thuật ngữ} & {\color{white}\bfseries Ý nghĩa}\\
+WMS & \enx{Warehouse Management System}, hệ thống quản lý kho\\
+ERP & Hệ thống hoạch định nguồn lực doanh nghiệp, nguồn của PO, đơn xuất, danh mục\\
+TMS & \enx{Transportation Management System}, hệ thống quản lý vận chuyển\\
+SKU & Mã hàng hóa quản lý trong kho\\
+PO, ASN & Đơn mua từ ERP; thông báo giao hàng của nhà cung cấp\\
+GRN & \enx{Goods Receipt Note}, phiếu nhập kho\\
+GI & \enx{Goods Issue}, phiếu xuất kho\\
+RMA & Hồ sơ trả hàng của khách\\
+FEFO, FIFO & Xuất lô hết hạn trước; xuất lô nhập trước\\
+Đếm mù & Nhân viên đếm mà không thấy số lượng hệ thống hoặc số lượng đặt\\
+D1, D2, D3 & Ba cấp duyệt: Thủ kho, Quản lý kho, Ban giám đốc\\
+X, Y, Z & Ngưỡng duyệt D1, ngưỡng duyệt D2, dung sai tự ghi nhận\\
+SoD & Tách quyền: người lập không được duyệt chính đề xuất của mình\\
+RBAC & Phân quyền theo vai trò\\
+SSO, LDAP & Đăng nhập một lần; dịch vụ thư mục người dùng\\
+FCM, APNs & Dịch vụ thông báo đẩy của Google và Apple\\
+IPO & \enx{Input, Process, Output}, bảng mô tả đầu vào, xử lý, đầu ra của module\\
+CRUD & Tạo, đọc, cập nhật, xóa dữ liệu\\
+\end{tabularx}
+\end{table}

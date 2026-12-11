@@ -1,0 +1,339 @@
+% !TEX root = ../main.tex
+\chapter{KIẾN TRÚC CLIENT -- SERVER VÀ GIAO THỨC SOCKET}\label{chap:socket}
+
+Mục này trình bày phần cài đặt của đề tài theo yêu cầu môn Lập trình mạng. ABest WMS là một ứng dụng client--server đứng riêng: máy chủ mở một socket TCP trên địa chỉ IP và cổng của máy, nhận kết nối từ các máy client, nhận gói tin (chuỗi hoặc tệp), xử lý rồi trả gói kết quả về đúng kết nối đó. Ứng dụng \textbf{không dùng giao thức web} (HTTP, HTTPS), không dùng API web hay microservice: hai bên trao đổi trực tiếp bằng gói tin trên socket TCP. Phần trình bày đi theo thứ tự: mô hình (mục~\ref{sec:mohinh}), server (mục~\ref{sec:server}), giao thức gói tin (mục~\ref{sec:giaothuc}), client (mục~\ref{sec:client}), rồi từ phân hệ đến chức năng, mô đun và thao tác luồng chính (mục~\ref{sec:luongchinh}), cuối cùng là kiểm thử (mục~\ref{sec:kiemthu-socket}).
+
+\section{Mô hình client -- server}\label{sec:mohinh}
+
+Hình~\ref{fig:socket-mohinh} là mô hình triển khai. Server và CSDL PostgreSQL đặt trên một máy trong mạng LAN của kho. Mỗi nhân viên chạy client desktop trên máy của mình, nhập IP và cổng của server rồi kết nối. Mỗi kết nối là một socket TCP riêng, do một luồng (thread) riêng của server phục vụ, nên nhiều máy làm việc cùng lúc mà phiên đăng nhập không lẫn nhau.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  cli/.style={rectangle, rounded corners=2pt, draw=agentragreen, fill=lightforest, align=center, minimum width=3.3cm, minimum height=1.0cm, font=\scriptsize},
+  srv/.style={rectangle, rounded corners=2pt, draw=daumaroon, fill=lightwarm, align=center, minimum width=4.6cm, minimum height=0.72cm, font=\scriptsize},
+  db/.style={cylinder, shape border rotate=90, aspect=0.22, draw=daunavy, fill=lightnavy, align=center, minimum width=2.6cm, minimum height=1.3cm, font=\scriptsize},
+  tcp/.style={<->, line width=0.9pt, color=gray700, >={Stealth[length=2mm]}},
+  arr/.style={->, line width=0.8pt, color=gray700, >={Stealth[length=2mm]}}]
+\node[cli] (c1) at (-5.2,1.6) {Client desktop (Tkinter)\\nv\_nhan, máy A};
+\node[cli] (c2) at (-5.2,0) {Client desktop (Tkinter)\\thukho, máy B};
+\node[cli] (c3) at (-5.2,-1.6) {Client dòng lệnh\\admin, máy C};
+\node[srv] (s1) at (1.4,1.95) {\textbf{Socket server} (\code{ThreadingTCPServer})\\lắng nghe 0.0.0.0:9000, mỗi kết nối một luồng};
+\node[srv] (s2) at (1.4,0.85) {Bộ phân loại lệnh (dispatcher)\\xác thực, kiểm quyền, kiểm dữ liệu};
+\node[srv] (s3) at (1.4,-0.25) {Hàm xử lý lệnh theo phân hệ\\\code{handlers/<phân hệ>.py}};
+\node[srv] (s4) at (1.4,-1.35) {Tầng nghiệp vụ của phân hệ\\service, repository, schema};
+\node[db] (d) at (1.4,-3.0) {PostgreSQL 16\\57 bảng};
+\begin{scope}[on background layer]
+\node[draw=daumaroon, dashed, rounded corners=4pt, inner sep=6pt, fit=(s1)(s4)(d), label={[font=\scriptsize\bfseries, color=daumaroon]above:Máy chủ (một máy trong LAN)}] {};
+\end{scope}
+\foreach \c in {c1,c2,c3} \draw[tcp] (\c.east)--(s1.west);
+\draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4); \draw[arr] (s4)--(d);
+\node[font=\scriptsize, color=gray700, align=center] at (-2.05,-2.6) {gói tin trên socket TCP\\(chuỗi JSON hoặc tệp)};
+\end{tikzpicture}
+\caption{Mô hình client -- server của ABest WMS}\label{fig:socket-mohinh}
+\end{figure}
+
+Bảng~\ref{tab:yeucau-gv} đối chiếu từng yêu cầu của môn học với cách ứng dụng đáp ứng.
+
+\begin{table}[H]
+\centering\small
+\caption{Yêu cầu của môn học và cách ABest WMS đáp ứng}\label{tab:yeucau-gv}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Yêu cầu} & {\color{white}\bfseries Cách đáp ứng}\\
+Ứng dụng client--server đứng riêng & Hai chương trình chạy riêng: \code{python -m server.socket\_app} (server) và \code{python -m desktop} (client có cửa sổ); thêm client dòng lệnh \code{python -m scripts.socket\_client} để thử nhanh\\
+Server hiển thị IP và socket & Khi khởi động, server in địa chỉ socket đang lắng nghe, mọi địa chỉ IPv4 của máy mà client trong LAN dùng để kết nối, CSDL đang dùng và số lệnh hỗ trợ (Mã nguồn~\ref{lst:server-console}); thanh trạng thái của client hiện IP, cổng của server và cổng của client\\
+Server chấp nhận client, nhận gói tin chuỗi hoặc tệp, xử lý và trả kết quả & Mỗi kết nối được chấp nhận và phục vụ bằng một luồng riêng. Gói chuỗi mang lệnh và dữ liệu JSON; gói tệp mang thêm nội dung tệp (ERP gửi đơn mua, đơn xuất bằng tệp JSON). Mỗi gói đều nhận về một gói kết quả\\
+Không dùng giao thức web (HTTP, HTTPS), API, microservice & Chỉ dùng socket TCP của thư viện chuẩn \code{socketserver}; socket server không nạp FastAPI, Starlette hay Uvicorn, điều này được kiểm bằng test (mục~\ref{sec:kiemthu-socket}). Toàn bộ nghiệp vụ chạy trong một tiến trình server, không tách dịch vụ\\
+Trình bày phân hệ, chức năng, mô đun, thao tác luồng chính & Mục~\ref{sec:luongchinh}: bảng phân hệ -- chức năng -- mô đun -- lệnh socket, các bước luồng chính theo vai trò và ảnh màn hình\\
+\end{tabularx}
+\end{table}
+
+\section{Server: hiển thị IP, socket và nhật ký gói tin}\label{sec:server}
+
+Server khởi động bằng \code{python -m server.socket\_app} (đổi cổng bằng \code{-{}-port} hoặc biến \code{SOCKET\_PORT}). Trước khi mở socket, server kiểm tra kết nối CSDL; sau đó in khung thông tin rồi chờ client. Mỗi kết nối và mỗi gói tin được ghi một dòng: số thứ tự kết nối, lệnh, kích thước gói gửi tới (kèm tên và kích thước tệp nếu có), người dùng của phiên, mã kết quả, kích thước gói trả về và thời gian xử lý. Server không ghi mật khẩu, token hay nội dung gói tin. Mã nguồn~\ref{lst:server-console} là màn hình console của một lần chạy thật: admin gửi tệp đơn xuất, rồi nhân viên nhận hàng xem đơn mua và mở phiếu nhận.
+
+\needspace{8\baselineskip}
+\noindent\captionof{lstlisting}{Màn hình console của socket server (chạy thật)}\label{lst:server-console}\vspace{-4pt}
+\begin{tcolorbox}[enhanced, colback=gray100, colframe=daugold, boxrule=0pt, leftrule=2.2pt, arc=0pt, left=6pt, right=4pt, top=3pt, bottom=3pt, fontupper=\ttfamily\fontsize{7.3}{8.8}\selectfont\color{daunavy}]
+\begin{verbatim}
+11:22:09 ================================================================
+11:22:09 ABEST WMS - Socket Server (TCP, không dùng HTTP)
+11:22:09   Socket lắng nghe : 0.0.0.0:9000
+11:22:09   Địa chỉ kết nối  : 192.168.1.3:9000 (client trong mạng LAN)
+11:22:09   Địa chỉ kết nối  : 127.0.0.1:9000 (chỉ máy này)
+11:22:09   CSDL             : abest_wms@127.0.0.1:5432
+11:22:09   Số lệnh hỗ trợ   : 92 (gửi HELP để xem)
+11:22:09   Dừng server      : Ctrl+C
+11:22:09 ================================================================
+11:22:12 [+] Kết nối #1 từ 127.0.0.1:62302 (đang mở: 1)
+11:22:12     #1 <- LOGIN          94 B [admin] -> 200 OK, 762 B, 320 ms
+11:22:12     #1 <- ERP_PUSH_SO  348 B + file so-demo-001.json (254 B) [admin] -> 201 OK, 1.3 KB, 54 ms
+11:22:12     #1 <- LOGOUT         43 B [chưa đăng nhập] -> 200 OK, 83 B, 0 ms
+11:22:12     #1 <- LOGIN          96 B [nv_nhan] -> 200 OK, 944 B, 258 ms
+11:22:12     #1 <- PO_LIST        62 B [nv_nhan] -> 200 OK, 450 B, 17 ms
+11:22:12     #1 <- GRN_CREATE    102 B [nv_nhan] -> 201 OK, 637 B, 26 ms
+11:22:12 [-] Đóng kết nối #1 127.0.0.1:62302 sau 6 gói tin, client đóng kết nối (đang mở: 0)
+\end{verbatim}
+\end{tcolorbox}
+
+\begin{chuy}
+Máy chạy thử có thêm vài địa chỉ IPv4 của card mạng ảo; Mã nguồn~\ref{lst:server-console} chỉ giữ địa chỉ LAN thật và địa chỉ nội bộ. Khi hai máy kết nối qua LAN, máy chủ cần mở cổng 9000 trên tường lửa Windows (\code{New-NetFirewallRule ... -Protocol TCP -LocalPort 9000 -Action Allow}).
+\end{chuy}
+
+Các mô đun của server được liệt kê ở Bảng~\ref{tab:socket-modul}. Socket server dùng chung tầng nghiệp vụ \code{server/app/modules/*} (service, repository, schema) của 11 phân hệ, nên luật nghiệp vụ, phân quyền và ràng buộc CSDL ở các mục 2 đến 6 được giữ nguyên.
+
+\begin{table}[H]
+\centering\small
+\caption{Mô đun của tầng mạng và socket server}\label{tab:socket-modul}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Mô đun} & {\color{white}\bfseries Vai trò}\\
+\code{netproto/protocol.py} & Đóng gói và mở gói tin trên socket: độ dài, phần đầu JSON, nội dung tệp; giới hạn kích thước\\
+\code{netproto/client.py} & \code{SocketClient}: kết nối, gửi lệnh, nhận kết quả, ghi nhật ký gói tin; dùng chung cho mọi client\\
+\code{server/socket\_app/server.py} & \code{ThreadingTCPServer}: chấp nhận kết nối, mỗi client một luồng, ghi nhật ký kết nối và gói tin\\
+\code{server/socket\_app/dispatcher.py} & Tra bảng lệnh, mở phiên CSDL, xác thực phiên, kiểm quyền, gọi hàm xử lý, đổi kết quả sang JSON, commit hoặc rollback\\
+\code{server/socket\_app/registry.py} & Khai báo lệnh: tên, nhóm, mô tả, mã quyền cần có, mã trạng thái khi thành công, có nhận tệp không\\
+\code{server/socket\_app/handlers/*.py} & Hàm xử lý lệnh, mỗi phân hệ một tệp (10 tệp), gọi thẳng service của phân hệ\\
+\code{server/socket\_app/\_\_main\_\_.py} & Điểm chạy: kiểm CSDL, in IP và cổng, phục vụ tới khi bấm Ctrl+C\\
+\end{tabularx}
+\end{table}
+
+\section{Giao thức gói tin}\label{sec:giaothuc}
+
+TCP là luồng byte liên tục, không giữ ranh giới giữa các lần gửi. Vì vậy mỗi gói tin tự ghi độ dài của nó (Hình~\ref{fig:khuongoi}). Bên nhận đọc 4 byte độ dài, đọc cho đủ $N$ byte phần đầu, rồi đọc đủ \code{file.size} byte nếu phần đầu có khai báo tệp. Phần đầu tối đa 8~MB, tệp tối đa 20~MB. Gói sai khuôn dạng thì server trả mã \code{PROTOCOL\_ERROR} rồi đóng riêng kết nối đó; các client khác vẫn được phục vụ.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[f/.style={rectangle, draw=daunavy, fill=lightnavy, align=center, minimum height=1.05cm, font=\scriptsize}]
+\node[f, minimum width=3.0cm] (a) at (0,0) {\textbf{4 byte}\\độ dài $N$ (big-endian)};
+\node[f, minimum width=5.4cm, anchor=west, fill=lightwarm, draw=daumaroon] (b) at (a.east) {\textbf{$N$ byte}\\phần đầu: JSON mã hóa UTF-8};
+\node[f, minimum width=5.0cm, anchor=west, fill=lightforest, draw=agentragreen] (c) at (b.east) {\textbf{\code{file.size} byte}\\nội dung tệp (chỉ gói tệp)};
+\end{tikzpicture}
+\caption{Khuôn một gói tin trên socket}\label{fig:khuongoi}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Ba loại gói tin}\label{tab:loaigoi}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Loại gói} & {\color{white}\bfseries Phần đầu (JSON)}\\
+Gói chuỗi (client $\rightarrow$ server) & \code{\{"v": 1, "id": 7, "cmd": "GRN\_SUBMIT", "data": \{"grn\_id": "6f1c...", "body": \{"version\_no": 3\}\}\}}\\
+Gói tệp (client $\rightarrow$ server) & Như gói chuỗi, thêm \code{"file": \{"name": "po.json", "size": 194\}}; ngay sau phần đầu là 194 byte nội dung tệp. Các lệnh \code{ERP\_PUSH\_PO}, \code{ERP\_PUSH\_ASN}, \code{ERP\_PUSH\_SO} đọc tệp JSON này làm chứng từ ERP gửi sang\\
+Gói kết quả (server $\rightarrow$ client) & Thành công: \code{\{"v": 1, "id": 7, "cmd": "GRN\_SUBMIT", "ok": true, "status": 200, "data": \{...\}\}}. Lỗi: \code{"ok": false} kèm \code{"error": \{"code", "message", "details"\}}. Danh sách có phân trang trả thêm \code{meta.page}, \code{meta.page\_size}, \code{meta.total}\\
+\end{tabularx}
+\end{table}
+
+Quy ước của giao thức:
+\begin{itemize}
+\item \code{id} do client đặt; server trả lại nguyên giá trị để client ghép đúng câu trả lời với lệnh đã gửi. \code{v} là phiên bản giao thức; khác phiên bản thì server trả \code{PROTOCOL\_VERSION}.
+\item \textbf{Phiên đăng nhập gắn với kết nối:} sau \code{LOGIN} thành công, các gói sau trên cùng kết nối không phải gửi lại token. Mỗi kết nối một phiên; \code{LOGOUT} xóa phiên nhưng giữ kết nối, nên có thể đăng nhập vai trò khác ngay.
+\item Mã đối tượng (\code{grn\_id}, \code{order\_id}...) và tham số lọc nằm thẳng trong \code{data}; thân lệnh nằm ở \code{data.body} và được kiểm theo schema trước khi xử lý.
+\item Dữ liệu trả về: mã UUID và ngày giờ thành chuỗi ISO 8601 (giờ UTC), số thập phân thành chuỗi số để không mất độ chính xác.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{Mã lỗi của tầng socket}\label{tab:maloi-socket}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\centering\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Mã} & {\color{white}\bfseries status} & {\color{white}\bfseries Khi nào}\\
+\code{PROTOCOL\_ERROR} & 400 & Gói sai khuôn dạng; server đóng kết nối đó\\
+\code{PROTOCOL\_VERSION} & 400 & Trường \code{v} khác phiên bản server\\
+\code{UNKNOWN\_COMMAND} & 404 & Không có lệnh này (gửi \code{HELP} để xem danh sách)\\
+\code{AUTH\_REQUIRED} & 401 & Chưa đăng nhập trên kết nối này\\
+\code{FORBIDDEN} & 403 & Vai trò không có quyền của lệnh\\
+\code{VALIDATION\_ERROR} & 422 & Thiếu tham số, sai kiểu (UUID, số, ngày), thân lệnh sai schema\\
+\code{INTERNAL\_SERVER\_ERROR} & 500 & Lỗi ngoài dự kiến; server ghi chi tiết, luồng phục vụ không sập\\
+\end{tabularx}
+\end{table}
+
+Các mã lỗi nghiệp vụ (\code{SOD\_VIOLATION} khi người lập tự duyệt, \code{VERSION\_CONFLICT} khi hai người sửa cùng chứng từ, \code{INVENTORY\_INSUFFICIENT\_QTY}...) giữ nguyên như đặc tả ở mục 2.
+
+\subsection{Xử lý một gói tin ở server}
+
+Giải thuật~\ref{alg:xuly-goi} mô tả việc luồng phục vụ một kết nối làm với mỗi gói tin nhận được. Mỗi gói chạy trong một giao dịch CSDL riêng: thành công thì commit, lỗi thì rollback, nên một lệnh lỗi không để lại dữ liệu dở dang.
+
+\begin{algorithm}[H]
+\caption{Luồng phục vụ một kết nối}\label{alg:xuly-goi}
+\begin{algorithmic}[1]
+\While{kết nối còn mở}
+  \State đọc 4 byte độ dài $N$; đọc đủ $N$ byte phần đầu; nếu có \code{file} thì đọc đủ \code{file.size} byte
+  \If{gói sai khuôn dạng} \State gửi \code{PROTOCOL\_ERROR}; đóng kết nối; \Return \EndIf
+  \State tra \code{cmd} trong bảng lệnh; không có thì gửi \code{UNKNOWN\_COMMAND}
+  \State lấy người dùng của phiên gắn với kết nối; lệnh cần đăng nhập mà chưa có thì gửi \code{AUTH\_REQUIRED}
+  \State kiểm mã quyền của lệnh theo vai trò; thiếu quyền thì gửi \code{FORBIDDEN}
+  \State kiểm tham số và \code{data.body} theo schema; sai thì gửi \code{VALIDATION\_ERROR}
+  \State mở giao dịch CSDL; gọi hàm xử lý của phân hệ
+  \State thành công: commit, gửi gói kết quả; lỗi nghiệp vụ: rollback, gửi gói lỗi
+  \State ghi một dòng nhật ký (lệnh, kích thước, người dùng, kết quả, thời gian)
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+\section{Client desktop}\label{sec:client}
+
+Client desktop viết bằng Tkinter, chạy bằng \code{python -m desktop}. Người dùng nhập IP và cổng của server, bấm \emph{Kết nối}, rồi đăng nhập. Menu hiện theo quyền của vai trò. Mọi gói tin gửi và nhận được ghi ở khung \textbf{Nhật ký gói tin} phía dưới cửa sổ: giờ, lệnh, số byte gửi (có \code{+ file} khi gói kèm tệp), số byte nhận, kết quả và thời gian; chọn một dòng để xem nguyên văn gói gửi và gói nhận dạng JSON, với mật khẩu và token đã được che.
+
+Gửi và nhận gói tin chạy ở một \textbf{luồng nền} riêng (\code{desktop/net.py}): giao diện đặt lệnh vào hàng đợi, luồng nền gửi lần lượt theo đúng thứ tự, kết quả được đưa về luồng giao diện để vẽ. Nhờ vậy cửa sổ không bị đơ khi chờ server, và các đối tượng Tkinter chỉ được tạo, sửa trên luồng giao diện.
+
+\begin{table}[H]
+\centering\small
+\caption{Mô đun của client desktop}\label{tab:desktop-modul}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Mô đun} & {\color{white}\bfseries Vai trò}\\
+\code{desktop/app.py} & Cửa sổ chính: kết nối, đăng nhập, menu, màn hình, nhật ký gói tin, thanh trạng thái\\
+\code{desktop/net.py} & \code{NetWorker}: gửi, nhận gói tin ở luồng nền; báo mất kết nối\\
+\code{desktop/packet\_log.py} & Khung nhật ký gói tin, che mật khẩu và token\\
+\code{desktop/menu.py} & Menu và màn đầu tiên theo vai trò, kiểu quyền (thực hiện, giao việc, xem)\\
+\code{desktop/docpanel.py} & Khung danh sách chứng từ, chi tiết và nút thao tác, dùng cho bốn phân hệ có luồng chính\\
+\code{desktop/forms.py} & Hộp thoại nhập liệu có kiểm tra trước khi gửi; lỗi server hiện ngay trong hộp thoại\\
+\code{desktop/screens/*.py} & Các màn hình: Tổng quan, Tồn kho, Nhập kho, Xuất kho, Nhiệm vụ, Kiểm kê, Phê duyệt, Dữ liệu nguồn, Tích hợp ERP\\
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{desktop-dang-nhap.png}\\[2pt]
+{\footnotesize (a) Kết nối tới server, đăng nhập trên kết nối đã mở}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{desktop-erp-gui-file.png}\\[2pt]
+{\footnotesize (b) ERP gửi đơn mua bằng gói tin kèm tệp JSON}
+\end{minipage}
+\caption{Client desktop: kết nối, đăng nhập và gửi gói tệp}\label{fig:desktop-ketnoi}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{desktop-ton-kho-goi-tin.png}
+\caption{Nhật ký gói tin: chọn một dòng để xem nguyên văn gói gửi và gói nhận}\label{fig:desktop-goitin}
+\end{figure}
+
+\section{Phân hệ, chức năng, mô đun và thao tác luồng chính}\label{sec:luongchinh}
+
+Server hỗ trợ 92 lệnh: 3 lệnh của tầng socket (\code{PING}, \code{HELP}, \code{LOGOUT}) và 89 lệnh nghiệp vụ. Bảng~\ref{tab:socket-phanhe} đi từ phân hệ đến chức năng, mô đun cài đặt và lệnh socket tương ứng. Cột ``Mã MOD'' nối với phân rã chức năng ở mục 4; cột ``Tệp xử lý'' là tệp trong \code{server/socket\_app/handlers/} và \code{desktop/screens/}.
+
+\begingroup\footnotesize
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
+\caption{Phân hệ, chức năng, mô đun và lệnh socket}\label{tab:socket-phanhe}\\
+\rowcolor{daunavy}{\color{white}\bfseries Phân hệ (số lệnh)} & {\color{white}\bfseries Mã MOD} & {\color{white}\bfseries Chức năng} & {\color{white}\bfseries Tệp xử lý (handlers / screens)} & {\color{white}\bfseries Lệnh socket chính}\\\endfirsthead
+\multicolumn{5}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Phân hệ (số lệnh)} & {\color{white}\bfseries Mã MOD} & {\color{white}\bfseries Chức năng} & {\color{white}\bfseries Tệp xử lý (handlers / screens)} & {\color{white}\bfseries Lệnh socket chính}\\\endhead
+\hline\endfoot\hline\endlastfoot
+Xác thực (4) & MOD-10 & Đăng nhập, phiên theo kết nối, đổi mật khẩu, thông tin người dùng & \code{auth.py} / \code{app.py} & \code{LOGIN}, \code{ME}\\
+Nhập kho (12) & MOD-01, MOD-02 & Mở phiếu nhận từ PO, đếm mù, chốt đếm, đếm lại, nhập tồn, gợi ý vị trí và cất pallet & \code{inbound.py} / \code{inbound.py} & \code{GRN\_CREATE}, \code{GRN\_ADD\_LINE}, \code{GRN\_SUBMIT}, \code{GRN\_RECOUNT}, \code{GRN\_COMPLETE}, \code{PUTAWAY\_SUGGEST}, \code{PUTAWAY\_CONFIRM}\\
+Xuất kho (11) & MOD-03 & Cấp phát FEFO, FIFO, tạo phiên soạn, xác nhận soạn, báo ngoại lệ, đóng gói, lập và xác nhận phiếu xuất & \code{outbound.py} / \code{outbound.py} & \code{SO\_ALLOCATE}, \code{PICK\_CREATE}, \code{PICK\_CONFIRM\_LINE}, \code{PICK\_EXCEPTION}, \code{PACKAGE\_CREATE}, \code{GI\_CREATE}, \code{GI\_CONFIRM}\\
+Kiểm kê (6) & MOD-05 & Tạo phiếu khóa vị trí, đếm mù, đếm lại, đóng phiếu và ghi điều chỉnh tồn & \code{cycle\_count.py} / \code{cycle\_count.py} & \code{CC\_CREATE}, \code{CC\_COUNT\_LINE}, \code{CC\_RECOUNT\_LINE}, \code{CC\_CLOSE}\\
+Phê duyệt (9) & MOD-07 & Hồ sơ lệch D1, D2, D3, khóa xem, duyệt có xác thực lại, yêu cầu đếm lại, chuyển cấp, từ chối & \code{approvals.py} / \code{approvals.py} & \code{APPROVAL\_GET}, \code{APPROVAL\_APPROVE}, \code{APPROVAL\_REQUEST\_INFO}, \code{APPROVAL\_ESCALATE}, \code{APPROVAL\_REJECT}\\
+Nhiệm vụ (11) & MOD-06 & Danh sách task của tôi và toàn kho, giao, nhận, đổi ưu tiên, tự giao & \code{tasks.py} / \code{lists.py} & \code{TASK\_LIST}, \code{TASK\_ASSIGN}, \code{TASK\_AUTO\_ASSIGN}\\
+Tồn kho (6) & MOD-05 & Số dư theo SKU, vị trí, lô, hạn dùng; lịch sử giao dịch; pallet & \code{inventory.py} / \code{inventory.py} & \code{INV\_BALANCES}, \code{INV\_TRANSACTIONS}, \code{PALLET\_LIST}\\
+Tổng quan (3) & MOD-09 & Số liệu task, tồn kho, đơn hàng; cảnh báo lô sắp hết hạn & \code{dashboard.py} / \code{dashboard.py} & \code{DASH\_TASKS}, \code{DASH\_INVENTORY}, \code{DASH\_ORDERS}\\
+Tích hợp ERP/TMS (9) & MOD-11 & ERP gửi PO, ASN, SO bằng tệp JSON; giả lập lỗi hệ thống ngoài; hàng đợi đồng bộ & \code{integrations.py} / \code{erp.py} & \code{ERP\_PUSH\_PO}, \code{ERP\_PUSH\_ASN}, \code{ERP\_PUSH\_SO} (gói tệp), \code{SYNC\_LOG\_LIST}\\
+Dữ liệu nguồn (18) & MOD-10 & 11 danh mục (kho, khu, vị trí, SKU, nhà cung cấp, khách hàng...), cấu hình kho, người dùng, vai trò & \code{master\_data.py} / \code{lists.py} & \code{MD\_LIST}, \code{MD\_CREATE}, \code{MD\_UPDATE}, \code{USER\_LIST}\\
+\end{longtable}
+\endgroup
+
+\subsection{Thao tác luồng chính}
+
+Bốn phân hệ Nhập kho, Phê duyệt, Xuất kho, Kiểm kê có màn thao tác cùng bố cục: danh sách chứng từ bên trái (lọc theo trạng thái), chi tiết bên phải gồm thông tin, nút thao tác và các dòng. Nút chỉ hiện với vai trò có quyền thực hiện, chỉ bật khi chứng từ đang ở bước cho phép; server vẫn kiểm lại quyền và trạng thái của mọi lệnh. Bảng~\ref{tab:luongchinh} là luồng chính từ lúc ERP gửi đơn mua đến lúc hàng rời kho; mỗi bước là một hoặc vài gói tin.
+
+\begingroup\footnotesize
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{@{}>{\centering\arraybackslash}p{0.6cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{7.6cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\caption{Các bước của luồng chính trên client desktop}\label{tab:luongchinh}\\
+\rowcolor{daunavy}{\color{white}\bfseries Bước} & {\color{white}\bfseries Vai trò} & {\color{white}\bfseries Màn hình $\rightarrow$ thao tác} & {\color{white}\bfseries Gói tin}\\\endfirsthead
+\multicolumn{4}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Bước} & {\color{white}\bfseries Vai trò} & {\color{white}\bfseries Màn hình $\rightarrow$ thao tác} & {\color{white}\bfseries Gói tin}\\\endhead
+\hline\endfoot\hline\endlastfoot
+1 & admin & Tích hợp ERP $\rightarrow$ chọn tệp \code{po-demo-001.json} $\rightarrow$ \emph{Gửi file sang server} & \code{ERP\_PUSH\_PO} (gói tệp)\\
+2 & nv\_nhan & Nhập kho $\rightarrow$ \emph{Mở GRN từ PO} & \code{GRN\_CREATE}\\
+3 & nv\_nhan & \emph{Ghi số đếm}: số tốt, số hư, lý do, lô, hạn dùng; không thấy số lượng đặt (đếm mù) & \code{PO\_GET}, \code{GRN\_ADD\_LINE}\\
+4 & nv\_nhan & \emph{Chốt đếm}: không lệch thì duyệt ngay, lệch thì sinh hồ sơ duyệt theo giá trị & \code{GRN\_SUBMIT}\\
+5 & thukho & Phê duyệt $\rightarrow$ mở hồ sơ (giữ khóa xem 15 phút) $\rightarrow$ \emph{Duyệt}, \emph{Yêu cầu đếm lại}, \emph{Chuyển lên Quản lý} hoặc \emph{Từ chối}; lệch từ 10 triệu đồng phải nhập lại mật khẩu & \code{APPROVAL\_GET}, \code{APPROVAL\_*}\\
+6 & nv\_nhan khác & Nhập kho $\rightarrow$ \emph{Đếm lại} (người đếm lại phải khác người đếm trước) & \code{GRN\_RECOUNT}\\
+7 & nv\_nhan & \emph{Hoàn tất nhập tồn}: ghi tồn, tạo pallet chờ cất & \code{GRN\_COMPLETE}\\
+8 & nv\_cat & Nhập kho $\rightarrow$ Cất hàng $\rightarrow$ chọn vị trí gợi ý $\rightarrow$ \emph{Cất vào vị trí đã chọn} (máy quét điền mã vạch vị trí) & \code{PUTAWAY\_SUGGEST}, \code{PUTAWAY\_CONFIRM}\\
+9 & admin & Tích hợp ERP $\rightarrow$ gửi tệp đơn xuất & \code{ERP\_PUSH\_SO} (gói tệp)\\
+10 & thukho & Xuất kho $\rightarrow$ \emph{Cấp phát tồn} (FEFO hoặc FIFO); thiếu hàng thì đơn tạm dừng $\rightarrow$ \emph{Giao soạn hàng} & \code{SO\_ALLOCATE}, \code{PICK\_CREATE}\\
+11 & nv\_soan & Xuất kho $\rightarrow$ Soạn hàng của tôi $\rightarrow$ \emph{Xác nhận soạn dòng} hoặc \emph{Báo ngoại lệ} & \code{PICK\_GET}, \code{PICK\_CONFIRM\_LINE}\\
+12 & nv\_dongoi & \emph{Đóng gói} $\rightarrow$ \emph{Lập phiếu xuất} (lấy vận đơn TMS) $\rightarrow$ \emph{Xác nhận xuất} (tài xế ký nhận) & \code{PACKAGE\_CREATE}, \code{GI\_CREATE}, \code{GI\_CONFIRM}\\
+13 & thukho & Kiểm kê $\rightarrow$ \emph{Tạo phiếu kiểm kê}: chọn vị trí, vị trí bị khóa & \code{CC\_CREATE}\\
+14 & nv\_kiemke & \emph{Ghi số đếm} (không thấy số sổ sách), \emph{Đếm lại} khi được yêu cầu & \code{CC\_COUNT\_LINE}, \code{CC\_RECOUNT\_LINE}\\
+15 & thukho & Duyệt lệch kiểm kê ở màn Phê duyệt, rồi \emph{Đóng phiếu}: ghi điều chỉnh tồn đã duyệt, mở khóa vị trí & \code{APPROVAL\_APPROVE}, \code{CC\_CLOSE}\\
+\end{longtable}
+\endgroup
+
+Các hình từ~\ref{fig:luong-dem} đến~\ref{fig:luong-dong} là ảnh chụp client desktop ở các bước chính của Bảng~\ref{tab:luongchinh}, chụp trong một lần chạy trọn luồng; khung Nhật ký gói tin phía dưới mỗi ảnh là các gói vừa gửi, nhận.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-luong-01-nhap-kho-ghi-so-dem.png}
+\caption{Bước 3: nhân viên nhận hàng ghi số đếm mù (8 tốt, 1 hư, lý do hàng hư)}\label{fig:luong-dem}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-luong-03-phe-duyet-ho-so-lech.png}
+\caption{Bước 5: thủ kho mở hồ sơ lệch, đang giữ khóa xem; các nút Duyệt, Yêu cầu đếm lại, Chuyển lên Quản lý, Từ chối}\label{fig:luong-duyet}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-luong-07-cat-hang-quet-ma.png}
+\caption{Bước 8: nhân viên cất hàng chọn vị trí gợi ý, mã vạch vị trí được điền sẵn}\label{fig:luong-cat}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-luong-11-soan-xac-nhan-dong.png}
+\caption{Bước 11: nhân viên soạn hàng xác nhận số lượng đã lấy tại vị trí}\label{fig:luong-soan}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-luong-12-xac-nhan-xuat.png}
+\caption{Bước 12: đã lập phiếu xuất (có vận đơn TMS), tài xế ký nhận để xác nhận xuất}\label{fig:luong-xuat}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-luong-15-kiem-ke-dem-mu.png}
+\caption{Bước 14: nhân viên kiểm kê đếm mù, không thấy số sổ sách}\label{fig:luong-kiemke}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-luong-17-kiem-ke-da-dong.png}
+\caption{Bước 15: phiếu kiểm kê đã đóng, chênh lệch đã duyệt được ghi vào tồn}\label{fig:luong-dong}
+\end{figure}
+
+\section{Kiểm thử}\label{sec:kiemthu-socket}
+
+Bộ kiểm thử tự động của dự án có 309 test, chạy trên CSDL riêng được dựng lại từ lược đồ và dữ liệu mẫu trước mỗi lần chạy, và chạy lại trên GitHub Actions cho mọi Pull Request. Các test liên quan đến phần client--server được liệt kê ở Bảng~\ref{tab:test-socket}.
+
+\begin{table}[H]
+\centering\small
+\caption{Các test của phần client -- server}\label{tab:test-socket}
+\rowcolors{2}{white}{gray100}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}X@{}}
+\rowcolor{daunavy}{\color{white}\bfseries Test} & {\color{white}\bfseries Kiểm tra}\\
+\code{test\_socket\_server\_does\_not\_load\_fastapi} & Nạp socket server trong một tiến trình riêng; trong bộ nhớ không được có \code{fastapi}, \code{starlette}, \code{uvicorn}\\
+\code{test\_socket\_protocol.py} & Gói chuỗi giữ đúng tiếng Việt, gói tệp, gói bị chia nhỏ khi truyền được ghép lại, hai gói liền nhau được tách đúng, gói sai khuôn dạng hoặc đứt giữa chừng bị từ chối\\
+\code{test\_socket\_server.py} & Lệnh cần đăng nhập, phiên gắn với kết nối và \code{LOGOUT}, sai mật khẩu, phân quyền, mã lỗi tầng socket, gói rác nhận \code{PROTOCOL\_ERROR} rồi bị đóng kết nối, nhiều client cùng lúc không lẫn phiên; mọi chức năng nghiệp vụ đều có lệnh socket\\
+\code{test\_socket\_parity.py} & Với 9 vai trò, mọi lệnh đọc trả cùng mã trạng thái, mã lỗi, dữ liệu và phân trang như tầng nghiệp vụ dùng chung\\
+\code{test\_demo\_flow\_socket.py} & Kịch bản demo đầu cuối chỉ qua socket: mỗi vai trò là một client riêng như mỗi người một máy, ERP gửi PO, SO bằng gói tệp, đi hết nhập kho, đếm lại, cất hàng, xuất kho, gửi phiếu sang ERP\\
+\code{test\_desktop\_client.py} & Lớp mạng chạy nền giữ đúng thứ tự lệnh, báo mất kết nối; nhật ký gói tin che mật khẩu; mở mọi màn hình của 9 vai trò qua socket không lỗi\\
+\code{test\_desktop\_main\_flow.py} & Chạy trọn luồng chính ở Bảng~\ref{tab:luongchinh} trên cửa sổ Tkinter thật qua socket server thật: 7 vai trò, hơn 100 gói tin; mỗi bước bấm đúng nút, điền hộp thoại như người dùng\\
+\end{tabularx}
+\end{table}
+
+\begin{chuy}
+Kho mã còn giữ một bản giao diện web dùng trong giai đoạn đầu để nhóm phát triển và kiểm thử nghiệp vụ. Ứng dụng nộp và trình bày là socket server cùng client desktop ở mục này; socket server không nạp thành phần web nào (test đầu tiên ở Bảng~\ref{tab:test-socket}).
+\end{chuy}

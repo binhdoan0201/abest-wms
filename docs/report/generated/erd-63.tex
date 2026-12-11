@@ -1,0 +1,218 @@
+\begin{figure}[p]\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, every node/.style={inner sep=2pt},tb/.style={draw=daunavy, line width=0.6pt, fill=white, rounded corners=1.5pt, align=left, text width=3.4cm, anchor=center},gh/.style={draw=gray500, dashed, fill=gray100, rounded corners=1.5pt, align=center, text width=3.0cm},rel/.style={draw=gray700, line width=0.5pt},card/.style={font=\tiny\bfseries, text=daumaroon, fill=white, inner sep=0.6pt}]
+\node[tb] (nwarehouseconfigs) at (0.00,0.00) {{\footnotesize\bfseries\color{daunavy}\code{warehouse\_\allowbreak{}configs}}\\[-1pt]{\tiny\color{gray500}Cấu hình kho}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{config\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}};
+\node[tb] (nwarehouses) at (4.20,0.00) {{\footnotesize\bfseries\color{daunavy}\code{warehouses}}\\[-1pt]{\tiny\color{gray500}Kho và chi nhánh}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{warehouse\_\allowbreak{}id}};
+\node[tb] (nzones) at (8.40,0.00) {{\footnotesize\bfseries\color{daunavy}\code{zones}}\\[-1pt]{\tiny\color{gray500}Khu vực}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{zone\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}};
+\node[tb] (nlocations) at (12.60,0.00) {{\footnotesize\bfseries\color{daunavy}\code{locations}}\\[-1pt]{\tiny\color{gray500}Vị trí}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{zone\_\allowbreak{}id}};
+\node[tb] (nusers) at (4.20,-3.60) {{\footnotesize\bfseries\color{daunavy}\code{users}}\\[-1pt]{\tiny\color{gray500}Người dùng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{primary\_\allowbreak{}warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{primary\_\allowbreak{}role\_\allowbreak{}id}};
+\node[tb] (nssogroupmappings) at (0.00,-7.00) {{\footnotesize\bfseries\color{daunavy}\code{sso\_\allowbreak{}group\_\allowbreak{}mappings}}\\[-1pt]{\tiny\color{gray500}Ánh xạ nhóm SSO}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{mapping\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{role\_\allowbreak{}id}};
+\node[tb] (nroles) at (4.20,-7.00) {{\footnotesize\bfseries\color{daunavy}\code{roles}}\\[-1pt]{\tiny\color{gray500}Vai trò}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{role\_\allowbreak{}id}};
+\node[tb] (nrolepermissions) at (8.40,-7.00) {{\footnotesize\bfseries\color{daunavy}\code{role\_\allowbreak{}permissions}}\\[-1pt]{\tiny\color{gray500}Phân quyền vai trò}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{role\_\allowbreak{}id} \textcolor{daunavy}{(FK)}\\[-1.5pt]\textcolor{daumaroon}{PK} \code{permission\_\allowbreak{}code} \textcolor{daunavy}{(FK)}};
+\node[tb] (npermissions) at (12.60,-7.00) {{\footnotesize\bfseries\color{daunavy}\code{permissions}}\\[-1pt]{\tiny\color{gray500}Chức năng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{permission\_\allowbreak{}code}};
+\node[tb] (nitemcategories) at (0.00,-10.20) {{\footnotesize\bfseries\color{daunavy}\code{item\_\allowbreak{}categories}}\\[-1pt]{\tiny\color{gray500}Nhóm hàng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{category\_\allowbreak{}id}};
+\node[tb] (nskus) at (4.20,-10.20) {{\footnotesize\bfseries\color{daunavy}\code{skus}}\\[-1pt]{\tiny\color{gray500}Hàng hóa (SKU)}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{sku\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{category\_\allowbreak{}id}};
+\node[tb] (nskubarcodes) at (8.40,-10.20) {{\footnotesize\bfseries\color{daunavy}\code{sku\_\allowbreak{}barcodes}}\\[-1pt]{\tiny\color{gray500}Mã vạch quy cách}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{barcode\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}};
+\node[tb] (nsuppliers) at (0.00,-13.20) {{\footnotesize\bfseries\color{daunavy}\code{suppliers}}\\[-1pt]{\tiny\color{gray500}Nhà cung cấp}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{supplier\_\allowbreak{}id}};
+\node[tb] (ncustomers) at (4.20,-13.20) {{\footnotesize\bfseries\color{daunavy}\code{customers}}\\[-1pt]{\tiny\color{gray500}Khách hàng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{customer\_\allowbreak{}id}};
+\node[tb] (nreasoncodes) at (8.40,-13.20) {{\footnotesize\bfseries\color{daunavy}\code{reason\_\allowbreak{}codes}}\\[-1pt]{\tiny\color{gray500}Mã lý do}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{reason\_\allowbreak{}code}};
+\node[tb] (nboxtypes) at (12.60,-10.20) {{\footnotesize\bfseries\color{daunavy}\code{box\_\allowbreak{}types}}\\[-1pt]{\tiny\color{gray500}Loại thùng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{box\_\allowbreak{}type\_\allowbreak{}id}};
+\node[tb] (nvehiclesdrivers) at (12.60,-13.20) {{\footnotesize\bfseries\color{daunavy}\code{vehicles\_\allowbreak{}drivers}}\\[-1pt]{\tiny\color{gray500}Xe và tài xế}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{vehicle\_\allowbreak{}id}};
+\node[tb] (nlabeltemplates) at (12.60,-3.60) {{\footnotesize\bfseries\color{daunavy}\code{label\_\allowbreak{}templates}}\\[-1pt]{\tiny\color{gray500}Mẫu tem}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{template\_\allowbreak{}id}};
+\begin{pgfonlayer}{background}
+\draw[rel] (nwarehouseconfigs) to[] node[card,pos=0.12]{1} node[card,pos=0.88]{1} (nwarehouses);
+\draw[rel] (nzones) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nwarehouses);
+\draw[rel] (nlocations) to[bend right=18] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nwarehouses);
+\draw[rel] (nlocations) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nzones);
+\draw[rel] (nusers) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nwarehouses);
+\draw[rel] (nusers) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nroles);
+\draw[rel] (nssogroupmappings) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nroles);
+\draw[rel] (nrolepermissions) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nroles);
+\draw[rel] (nrolepermissions) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npermissions);
+\draw[rel] (nskus) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nitemcategories);
+\draw[rel] (nskubarcodes) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus);
+\end{pgfonlayer}
+\end{tikzpicture}}
+\caption{ERD nhóm A: Kho, danh mục và người dùng}\label{fig:erd-a}
+\end{figure}
+\begin{figure}[p]\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, every node/.style={inner sep=2pt},tb/.style={draw=daunavy, line width=0.6pt, fill=white, rounded corners=1.5pt, align=left, text width=3.4cm, anchor=center},gh/.style={draw=gray500, dashed, fill=gray100, rounded corners=1.5pt, align=center, text width=3.0cm},rel/.style={draw=gray700, line width=0.5pt},card/.style={font=\tiny\bfseries, text=daumaroon, fill=white, inner sep=0.6pt}]
+\node[gh] (nsuppliers) at (0.00,0.00) {\textit{\code{suppliers}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (npurchaseorders) at (4.20,0.00) {{\footnotesize\bfseries\color{daunavy}\code{purchase\_\allowbreak{}orders}}\\[-1pt]{\tiny\color{gray500}Đơn mua (PO)}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{po\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{supplier\_\allowbreak{}id}};
+\node[tb] (npolines) at (8.40,0.00) {{\footnotesize\bfseries\color{daunavy}\code{po\_\allowbreak{}lines}}\\[-1pt]{\tiny\color{gray500}Dòng đơn mua}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{po\_\allowbreak{}line\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{po\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}};
+\node[gh] (nskus) at (12.60,0.00) {\textit{\code{skus}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (nasns) at (0.00,-3.80) {{\footnotesize\bfseries\color{daunavy}\code{asns}}\\[-1pt]{\tiny\color{gray500}Thông báo giao hàng (ASN)}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{asn\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{po\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{supplier\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{assigned\_\allowbreak{}dock\_\allowbreak{}location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{assigned\_\allowbreak{}zone\_\allowbreak{}id}};
+\node[tb] (ngrns) at (4.20,-3.80) {{\footnotesize\bfseries\color{daunavy}\code{grns}}\\[-1pt]{\tiny\color{gray500}Phiếu nhập kho (GRN)}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{grn\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{po\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{asn\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{received\_\allowbreak{}by}};
+\node[tb] (ngrnlines) at (8.40,-3.80) {{\footnotesize\bfseries\color{daunavy}\code{grn\_\allowbreak{}lines}}\\[-1pt]{\tiny\color{gray500}Dòng phiếu nhập}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{grn\_\allowbreak{}line\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{grn\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{po\_\allowbreak{}line\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{lot\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{pallet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{damaged\_\allowbreak{}pallet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{reason\_\allowbreak{}code}};
+\node[tb] (nlots) at (12.60,-3.80) {{\footnotesize\bfseries\color{daunavy}\code{lots}}\\[-1pt]{\tiny\color{gray500}Lô hàng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{lot\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{supplier\_\allowbreak{}id}};
+\node[gh] (nzones) at (0.00,-7.80) {\textit{\code{zones}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nreasoncodes) at (4.20,-7.80) {\textit{\code{reason\_\allowbreak{}codes}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (npallets) at (8.40,-7.80) {{\footnotesize\bfseries\color{daunavy}\code{pallets}}\\[-1pt]{\tiny\color{gray500}Pallet}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{pallet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{parent\_\allowbreak{}pallet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{current\_\allowbreak{}location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{created\_\allowbreak{}by}};
+\node[gh] (nsuppliers2) at (12.60,-7.80) {\textit{\code{suppliers}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nlocations) at (4.20,-11.80) {\textit{\code{locations}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (ninventorytransactions) at (8.40,-11.80) {{\footnotesize\bfseries\color{daunavy}\code{inventory\_\allowbreak{}transactions}}\\[-1pt]{\tiny\color{gray500}Giao dịch tồn kho}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{tx\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{lot\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{pallet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{from\_\allowbreak{}location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{to\_\allowbreak{}location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{performed\_\allowbreak{}by}};
+\node[gh] (nskus2) at (12.60,-11.80) {\textit{\code{skus}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (ninventorybalances) at (8.40,-16.00) {{\footnotesize\bfseries\color{daunavy}\code{inventory\_\allowbreak{}balances}}\\[-1pt]{\tiny\color{gray500}Tồn kho}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{balance\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{lot\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{pallet\_\allowbreak{}id}};
+\node[gh] (nlots2) at (12.60,-16.00) {\textit{\code{lots}}\\[-1pt]{\tiny\color{gray500}vẽ lặp}};
+\begin{pgfonlayer}{background}
+\draw[rel] (npurchaseorders) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nsuppliers);
+\draw[rel] (npolines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npurchaseorders);
+\draw[rel] (npolines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus);
+\draw[rel] (nasns) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npurchaseorders);
+\draw[rel] (nasns) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nsuppliers);
+\draw[rel] (nasns) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlocations);
+\draw[rel] (nasns) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nzones);
+\draw[rel] (ngrns) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npurchaseorders);
+\draw[rel] (ngrns) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nasns);
+\draw[rel] (ngrnlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (ngrns);
+\draw[rel] (ngrnlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npolines);
+\draw[rel] (ngrnlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus);
+\draw[rel] (ngrnlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlots);
+\draw[rel] (ngrnlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npallets);
+\draw[rel] (ngrnlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nreasoncodes);
+\draw[rel] (nlots) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus);
+\draw[rel] (nlots) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nsuppliers2);
+\draw[rel] (npallets.east) to[out=0,in=-60,looseness=4] node[card,pos=0.85]{N} node[card,pos=0.15]{1} (npallets.south east);
+\draw[rel] (npallets) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlocations);
+\draw[rel] (ninventorytransactions) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus2);
+\draw[rel] (ninventorytransactions) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlots2);
+\draw[rel] (ninventorytransactions) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npallets);
+\draw[rel] (ninventorytransactions) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlocations);
+\draw[rel] (ninventorybalances) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlocations);
+\draw[rel] (ninventorybalances) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus2);
+\draw[rel] (ninventorybalances) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlots2);
+\draw[rel] (ninventorybalances) to[bend left=32] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npallets);
+\end{pgfonlayer}
+\end{tikzpicture}}
+\caption{ERD nhóm B: Nhập kho, cất hàng và tồn kho}\label{fig:erd-b}
+\end{figure}
+\begin{figure}[p]\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, every node/.style={inner sep=2pt},tb/.style={draw=daunavy, line width=0.6pt, fill=white, rounded corners=1.5pt, align=left, text width=3.4cm, anchor=center},gh/.style={draw=gray500, dashed, fill=gray100, rounded corners=1.5pt, align=center, text width=3.0cm},rel/.style={draw=gray700, line width=0.5pt},card/.style={font=\tiny\bfseries, text=daumaroon, fill=white, inner sep=0.6pt}]
+\node[gh] (nsuppliers) at (4.20,3.60) {\textit{\code{suppliers}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (ncustomers) at (0.00,0.00) {\textit{\code{customers}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (noutboundorders) at (4.20,0.00) {{\footnotesize\bfseries\color{daunavy}\code{outbound\_\allowbreak{}orders}}\\[-1pt]{\tiny\color{gray500}Đơn xuất}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{order\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{customer\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{supplier\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{dest\_\allowbreak{}warehouse\_\allowbreak{}id}};
+\node[tb] (noutboundorderlines) at (8.40,0.00) {{\footnotesize\bfseries\color{daunavy}\code{outbound\_\allowbreak{}order\_\allowbreak{}lines}}\\[-1pt]{\tiny\color{gray500}Dòng đơn xuất}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{order\_\allowbreak{}line\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{order\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}};
+\node[gh] (nskus) at (12.60,0.00) {\textit{\code{skus}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (nreturnorderscomplaints) at (0.00,-3.80) {{\footnotesize\bfseries\color{daunavy}\code{return\_\allowbreak{}orders\_\allowbreak{}complaints}}\\[-1pt]{\tiny\color{gray500}Hàng trả}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{return\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{related\_\allowbreak{}order\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{customer\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{return\_\allowbreak{}pallet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{received\_\allowbreak{}by}};
+\node[tb] (ngoodsissues) at (4.20,-3.80) {{\footnotesize\bfseries\color{daunavy}\code{goods\_\allowbreak{}issues}}\\[-1pt]{\tiny\color{gray500}Phiếu xuất kho (GI)}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{gi\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{order\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{vehicle\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{confirmed\_\allowbreak{}by}};
+\node[tb] (npicklines) at (8.40,-3.80) {{\footnotesize\bfseries\color{daunavy}\code{pick\_\allowbreak{}lines}}\\[-1pt]{\tiny\color{gray500}Dòng soạn hàng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{pick\_\allowbreak{}line\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{pick\_\allowbreak{}session\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{order\_\allowbreak{}line\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{source\_\allowbreak{}location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{suggested\_\allowbreak{}lot\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{actual\_\allowbreak{}lot\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{exception\_\allowbreak{}reason}};
+\node[gh] (nlots) at (12.60,-3.80) {\textit{\code{lots}}\\[-1pt]{\tiny\color{gray500}nhóm B}};
+\node[gh] (npallets) at (0.00,-7.80) {\textit{\code{pallets}}\\[-1pt]{\tiny\color{gray500}nhóm B}};
+\node[tb] (npackages) at (4.20,-7.80) {{\footnotesize\bfseries\color{daunavy}\code{packages}}\\[-1pt]{\tiny\color{gray500}Kiện hàng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{package\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{order\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{pick\_\allowbreak{}session\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{gi\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{box\_\allowbreak{}type\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{packed\_\allowbreak{}by}};
+\node[tb] (npicksessions) at (8.40,-7.80) {{\footnotesize\bfseries\color{daunavy}\code{pick\_\allowbreak{}sessions}}\\[-1pt]{\tiny\color{gray500}Phiên soạn hàng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{pick\_\allowbreak{}session\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{picker\_\allowbreak{}user\_\allowbreak{}id}};
+\node[gh] (nlocations) at (12.60,-7.80) {\textit{\code{locations}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nvehiclesdrivers) at (0.00,-11.40) {\textit{\code{vehicles\_\allowbreak{}drivers}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nboxtypes) at (4.20,-11.40) {\textit{\code{box\_\allowbreak{}types}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nreasoncodes) at (12.60,-11.40) {\textit{\code{reason\_\allowbreak{}codes}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\begin{pgfonlayer}{background}
+\draw[rel] (noutboundorders) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (ncustomers);
+\draw[rel] (noutboundorders) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nsuppliers);
+\draw[rel] (noutboundorderlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (noutboundorders);
+\draw[rel] (noutboundorderlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus);
+\draw[rel] (nreturnorderscomplaints) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (noutboundorders);
+\draw[rel] (nreturnorderscomplaints) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (ncustomers);
+\draw[rel] (nreturnorderscomplaints) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npallets);
+\draw[rel] (ngoodsissues) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (noutboundorders);
+\draw[rel] (ngoodsissues.south west) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nvehiclesdrivers.north east);
+\draw[rel] (npicklines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npicksessions);
+\draw[rel] (npicklines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (noutboundorderlines);
+\draw[rel] (npicklines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlocations);
+\draw[rel] (npicklines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlots);
+\draw[rel] (npicklines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nreasoncodes);
+\draw[rel] (npackages.north east) to[bend right=10] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (noutboundorders.south east);
+\draw[rel] (npackages) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npicksessions);
+\draw[rel] (npackages) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (ngoodsissues);
+\draw[rel] (npackages) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nboxtypes);
+\end{pgfonlayer}
+\end{tikzpicture}}
+\caption{ERD nhóm C: Xuất kho và hàng trả}\label{fig:erd-c}
+\end{figure}
+\begin{figure}[p]\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, every node/.style={inner sep=2pt},tb/.style={draw=daunavy, line width=0.6pt, fill=white, rounded corners=1.5pt, align=left, text width=3.4cm, anchor=center},gh/.style={draw=gray500, dashed, fill=gray100, rounded corners=1.5pt, align=center, text width=3.0cm},rel/.style={draw=gray700, line width=0.5pt},card/.style={font=\tiny\bfseries, text=daumaroon, fill=white, inner sep=0.6pt}]
+\node[tb] (ncyclecountsheets) at (0.00,0.00) {{\footnotesize\bfseries\color{daunavy}\code{cycle\_\allowbreak{}count\_\allowbreak{}sheets}}\\[-1pt]{\tiny\color{gray500}Phiếu kiểm kê}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{count\_\allowbreak{}sheet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{created\_\allowbreak{}by}};
+\node[tb] (ncyclecountlines) at (4.20,0.00) {{\footnotesize\bfseries\color{daunavy}\code{cycle\_\allowbreak{}count\_\allowbreak{}lines}}\\[-1pt]{\tiny\color{gray500}Dòng kiểm kê}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{count\_\allowbreak{}line\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{count\_\allowbreak{}sheet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{lot\_\allowbreak{}id}};
+\node[tb] (ncyclecountattempts) at (8.40,0.00) {{\footnotesize\bfseries\color{daunavy}\code{cycle\_\allowbreak{}count\_\allowbreak{}attempts}}\\[-1pt]{\tiny\color{gray500}Lần đếm}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{attempt\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{count\_\allowbreak{}line\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{counter\_\allowbreak{}user\_\allowbreak{}id}};
+\node[tb] (ntasks) at (12.60,0.00) {{\footnotesize\bfseries\color{daunavy}\code{tasks}}\\[-1pt]{\tiny\color{gray500}Công việc (task)}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{task\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{zone\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{assigned\_\allowbreak{}to}\\[-1.5pt]\textcolor{daunavy}{FK} \code{assigned\_\allowbreak{}by}};
+\node[gh] (nlocations) at (0.00,-3.80) {\textit{\code{locations}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nskus) at (4.20,-3.80) {\textit{\code{skus}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nlots) at (8.40,-3.80) {\textit{\code{lots}}\\[-1pt]{\tiny\color{gray500}nhóm B}};
+\node[gh] (nzones) at (12.60,-3.80) {\textit{\code{zones}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nreasoncodes) at (0.00,-7.60) {\textit{\code{reason\_\allowbreak{}codes}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (nstockadjustments) at (4.20,-7.60) {{\footnotesize\bfseries\color{daunavy}\code{stock\_\allowbreak{}adjustments}}\\[-1pt]{\tiny\color{gray500}Điều chỉnh tồn, hủy hàng}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{adjustment\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{sku\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{lot\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{source\_\allowbreak{}pallet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{damaged\_\allowbreak{}pallet\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{reason\_\allowbreak{}code}\\[-1.5pt]\textcolor{daunavy}{FK} \code{proposed\_\allowbreak{}by}\\[-1.5pt]\textcolor{daunavy}{FK} \code{scrap\_\allowbreak{}executed\_\allowbreak{}by}};
+\node[gh] (npallets) at (8.40,-7.60) {\textit{\code{pallets}}\\[-1pt]{\tiny\color{gray500}nhóm B}};
+\node[gh] (nusers) at (12.60,-7.60) {\textit{\code{users}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (napprovalrequests) at (0.00,-11.80) {{\footnotesize\bfseries\color{daunavy}\code{approval\_\allowbreak{}requests}}\\[-1pt]{\tiny\color{gray500}Hồ sơ phê duyệt}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{approval\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{proposer\_\allowbreak{}user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{locked\_\allowbreak{}by\_\allowbreak{}viewer\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{final\_\allowbreak{}decided\_\allowbreak{}by}};
+\node[tb] (napprovalhistories) at (4.20,-11.80) {{\footnotesize\bfseries\color{daunavy}\code{approval\_\allowbreak{}histories}}\\[-1pt]{\tiny\color{gray500}Lịch sử phê duyệt}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{history\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{approval\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{actor\_\allowbreak{}user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{delegated\_\allowbreak{}from\_\allowbreak{}user\_\allowbreak{}id}};
+\node[tb] (napprovaldelegations) at (8.40,-11.80) {{\footnotesize\bfseries\color{daunavy}\code{approval\_\allowbreak{}delegations}}\\[-1pt]{\tiny\color{gray500}Ủy quyền duyệt}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{delegation\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{grantor\_\allowbreak{}user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{grantee\_\allowbreak{}user\_\allowbreak{}id}};
+\begin{pgfonlayer}{background}
+\draw[rel] (ncyclecountsheets) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers);
+\draw[rel] (ncyclecountlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (ncyclecountsheets);
+\draw[rel] (ncyclecountlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlocations);
+\draw[rel] (ncyclecountlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus);
+\draw[rel] (ncyclecountlines) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlots);
+\draw[rel] (ncyclecountattempts) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (ncyclecountlines);
+\draw[rel] (ncyclecountattempts) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers);
+\draw[rel] (ntasks) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nzones);
+\draw[rel] (ntasks) to[bend right=25] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers);
+\draw[rel] (nstockadjustments) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlocations);
+\draw[rel] (nstockadjustments) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nskus);
+\draw[rel] (nstockadjustments) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlots);
+\draw[rel] (nstockadjustments) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (npallets);
+\draw[rel] (nstockadjustments) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nreasoncodes);
+\draw[rel] (nstockadjustments) to[bend right=12] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers);
+\draw[rel] (napprovalrequests) to[bend left=6] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers);
+\draw[rel] (napprovalhistories) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (napprovalrequests);
+\draw[rel] (napprovalhistories) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers);
+\draw[rel] (napprovaldelegations) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers);
+\end{pgfonlayer}
+\end{tikzpicture}}
+\caption{ERD nhóm D: Kiểm kê, điều chỉnh, phê duyệt và task}\label{fig:erd-d}
+\end{figure}
+\begin{figure}[p]\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, every node/.style={inner sep=2pt},tb/.style={draw=daunavy, line width=0.6pt, fill=white, rounded corners=1.5pt, align=left, text width=3.4cm, anchor=center},gh/.style={draw=gray500, dashed, fill=gray100, rounded corners=1.5pt, align=center, text width=3.0cm},rel/.style={draw=gray700, line width=0.5pt},card/.style={font=\tiny\bfseries, text=daumaroon, fill=white, inner sep=0.6pt}]
+\node[tb] (nshiftrosters) at (0.00,0.00) {{\footnotesize\bfseries\color{daunavy}\code{shift\_\allowbreak{}rosters}}\\[-1pt]{\tiny\color{gray500}Lịch ca}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{roster\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{shift\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{user\_\allowbreak{}id}};
+\node[tb] (nshifts) at (6.50,0.00) {{\footnotesize\bfseries\color{daunavy}\code{shifts}}\\[-1pt]{\tiny\color{gray500}Ca làm việc}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{shift\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}};
+\node[tb] (nshifthandovers) at (13.00,0.00) {{\footnotesize\bfseries\color{daunavy}\code{shift\_\allowbreak{}handovers}}\\[-1pt]{\tiny\color{gray500}Bàn giao ca}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{handover\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{from\_\allowbreak{}shift\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{from\_\allowbreak{}supervisor\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{to\_\allowbreak{}supervisor\_\allowbreak{}id}};
+\node[tb] (nshiftswaprequests) at (0.00,-3.00) {{\footnotesize\bfseries\color{daunavy}\code{shift\_\allowbreak{}swap\_\allowbreak{}requests}}\\[-1pt]{\tiny\color{gray500}Yêu cầu đổi ca}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{swap\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{requester\_\allowbreak{}roster\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{target\_\allowbreak{}user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{decided\_\allowbreak{}by}};
+\node[tb] (novertimerequests) at (0.00,-5.80) {{\footnotesize\bfseries\color{daunavy}\code{overtime\_\allowbreak{}requests}}\\[-1pt]{\tiny\color{gray500}Yêu cầu làm thêm}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{ot\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{proposed\_\allowbreak{}by}};
+\node[tb] (novertimeparticipants) at (0.00,-8.60) {{\footnotesize\bfseries\color{daunavy}\code{overtime\_\allowbreak{}participants}}\\[-1pt]{\tiny\color{gray500}Người làm thêm}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{ot\_\allowbreak{}id} \textcolor{daunavy}{(FK)}\\[-1.5pt]\textcolor{daumaroon}{PK} \code{user\_\allowbreak{}id} \textcolor{daunavy}{(FK)}};
+\node[tb] (nusercertifications) at (0.00,-11.40) {{\footnotesize\bfseries\color{daunavy}\code{user\_\allowbreak{}certifications}}\\[-1pt]{\tiny\color{gray500}Chứng nhận nhân viên}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{user\_\allowbreak{}cert\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{revoked\_\allowbreak{}by}};
+\node[tb] (nsafetyincidents) at (0.00,-14.20) {{\footnotesize\bfseries\color{daunavy}\code{safety\_\allowbreak{}incidents}}\\[-1pt]{\tiny\color{gray500}Sự cố an toàn}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{incident\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{location\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{reported\_\allowbreak{}by}\\[-1.5pt]\textcolor{daunavy}{FK} \code{bgd\_\allowbreak{}acknowledged\_\allowbreak{}by}};
+\node[tb] (ncrossstagetransfers) at (13.00,-3.00) {{\footnotesize\bfseries\color{daunavy}\code{cross\_\allowbreak{}stage\_\allowbreak{}transfers}}\\[-1pt]{\tiny\color{gray500}Điều động liên khâu}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{transfer\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{proposed\_\allowbreak{}by}\\[-1.5pt]\textcolor{daunavy}{FK} \code{approved\_\allowbreak{}by}};
+\node[tb] (nalerts) at (13.00,-5.80) {{\footnotesize\bfseries\color{daunavy}\code{alerts}}\\[-1pt]{\tiny\color{gray500}Cảnh báo}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{alert\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{escalated\_\allowbreak{}to\_\allowbreak{}user\_\allowbreak{}id}};
+\node[tb] (nnotifications) at (13.00,-8.60) {{\footnotesize\bfseries\color{daunavy}\code{notifications}}\\[-1pt]{\tiny\color{gray500}Thông báo}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{notification\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{user\_\allowbreak{}id}};
+\node[tb] (nauditlogs) at (13.00,-11.40) {{\footnotesize\bfseries\color{daunavy}\code{audit\_\allowbreak{}logs}}\\[-1pt]{\tiny\color{gray500}Nhật ký kiểm toán}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{audit\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{actor\_\allowbreak{}user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{delegated\_\allowbreak{}from\_\allowbreak{}user\_\allowbreak{}id}};
+\node[tb] (nintegrationsynclogs) at (13.00,-14.20) {{\footnotesize\bfseries\color{daunavy}\code{integration\_\allowbreak{}sync\_\allowbreak{}logs}}\\[-1pt]{\tiny\color{gray500}Nhật ký đồng bộ tích hợp}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{sync\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{resolved\_\allowbreak{}by}};
+\node[gh, minimum height=13.0cm] (nusers) at (6.50,-8.90) {\textit{\code{users}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[gh] (nlocations) at (0.00,-17.80) {\textit{\code{locations}}\\[-1pt]{\tiny\color{gray500}nhóm A}};
+\node[tb] (ndevices) at (6.50,-18.20) {{\footnotesize\bfseries\color{daunavy}\code{devices}}\\[-1pt]{\tiny\color{gray500}Thiết bị}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{device\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{warehouse\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{current\_\allowbreak{}user\_\allowbreak{}id}};
+\node[tb] (nofflinesyncbatches) at (11.20,-18.20) {{\footnotesize\bfseries\color{daunavy}\code{offline\_\allowbreak{}sync\_\allowbreak{}batches}}\\[-1pt]{\tiny\color{gray500}Đồng bộ ngoại tuyến}\\[1pt]\tiny \textcolor{daumaroon}{PK} \code{batch\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{user\_\allowbreak{}id}\\[-1.5pt]\textcolor{daunavy}{FK} \code{device\_\allowbreak{}id}};
+\begin{pgfonlayer}{background}
+\draw[rel] (nshiftrosters) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nshifts);
+\draw[rel] (nshiftrosters.south east) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers.north west);
+\draw[rel] (nshifthandovers) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nshifts);
+\draw[rel] (nshifthandovers.south west) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers.north east);
+\draw[rel] (nshiftswaprequests) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nshiftrosters);
+\draw[rel] (nshiftswaprequests.east) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nshiftswaprequests.east -| nusers.west);
+\draw[rel] (novertimerequests.east) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (novertimerequests.east -| nusers.west);
+\draw[rel] (novertimeparticipants) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (novertimerequests);
+\draw[rel] (novertimeparticipants.east) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (novertimeparticipants.east -| nusers.west);
+\draw[rel] (nusercertifications.east) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusercertifications.east -| nusers.west);
+\draw[rel] (nsafetyincidents) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nlocations);
+\draw[rel] (nsafetyincidents.east) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nsafetyincidents.east -| nusers.west);
+\draw[rel] (ncrossstagetransfers.west) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (ncrossstagetransfers.west -| nusers.east);
+\draw[rel] (nalerts.west) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nalerts.west -| nusers.east);
+\draw[rel] (nnotifications.west) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nnotifications.west -| nusers.east);
+\draw[rel] (nauditlogs.west) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nauditlogs.west -| nusers.east);
+\draw[rel] (nintegrationsynclogs.west) -- node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nintegrationsynclogs.west -| nusers.east);
+\draw[rel] (ndevices) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers);
+\draw[rel] (nofflinesyncbatches.north) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (nusers.south east);
+\draw[rel] (nofflinesyncbatches) to[] node[card,pos=0.12]{N} node[card,pos=0.88]{1} (ndevices);
+\end{pgfonlayer}
+\end{tikzpicture}}
+\caption{ERD nhóm E: Nhân lực, cảnh báo, tích hợp và nhật ký}\label{fig:erd-e}
+\end{figure}

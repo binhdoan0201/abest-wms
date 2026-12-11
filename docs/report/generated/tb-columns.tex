@@ -1,0 +1,1340 @@
+\subsection{Nhóm A: Kho, danh mục và người dùng}
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{warehouses}} \textendash{} Kho và chi nhánh: danh sách kho vật lý, mã kho ERP, chi nhánh.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{warehouses} (Kho và chi nhánh)}\label{tab:t-warehouses}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{warehouse\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh kho và chi nhánh & PK\\
+\code{erp\_\allowbreak{}warehouse\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã kho bên ERP, dùng để đối chiếu khi đồng bộ & UNIQUE\\
+\code{warehouse\_\allowbreak{}name} & \code{VARCHAR(200)} & Không & – & Tên kho & –\\
+\code{branch\_\allowbreak{}code} & \code{VARCHAR(50)} & Có & – & Mã chi nhánh quản lý kho & –\\
+\code{address} & \code{TEXT} & Có & – & Địa chỉ kho & –\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\code{updated\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm cập nhật gần nhất & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{warehouse\_\allowbreak{}configs}} \textendash{} Cấu hình kho: tham số quy tắc Q\#1 đến Q\#27 riêng cho từng kho, mỗi kho một bản ghi.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{warehouse\_\allowbreak{}configs} (Cấu hình kho)}\label{tab:t-warehouse-configs}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{config\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh cấu hình kho & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}; UNIQUE\\
+\code{threshold\_\allowbreak{}x\_\allowbreak{}d1\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Không & \code{5000000.00} & Ngưỡng giá trị X tối đa Thủ kho được duyệt (D1) [Q\#6] & –\\
+\code{threshold\_\allowbreak{}y\_\allowbreak{}d2\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Không & \code{20000000.00} & Ngưỡng giá trị Y tối đa Quản lý kho được duyệt (D2), vượt Y chuyển D3 [Q\#6] & –\\
+\code{tolerance\_\allowbreak{}z\_\allowbreak{}mode} & \code{VARCHAR(20)} & Không & \code{BOTH\_\allowbreak{}AND} & Cách so dung sai Z: theo giá trị, theo phần trăm hoặc cả hai & Giá trị: \code{AMOUNT\_\allowbreak{}ONLY}, \code{PERCENT\_\allowbreak{}ONLY}, \code{BOTH\_\allowbreak{}AND}\\
+\code{tolerance\_\allowbreak{}z\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Không & \code{500000.00} & Dung sai Z theo giá trị, chênh lệch dưới mức này được tự ghi nhận [Q\#15] & –\\
+\code{tolerance\_\allowbreak{}z\_\allowbreak{}percent} & \code{NUMERIC(5, 2)} & Không & \code{1.00} & Dung sai Z theo phần trăm [Q\#15] & –\\
+\code{reauth\_\allowbreak{}min\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Không & \code{10000000.00} & Giá trị từ mức này trở lên phải xác thực lại khi duyệt [Q\#10] & –\\
+\code{picking\_\allowbreak{}rule} & \code{picking\_\allowbreak{}rule\_\allowbreak{}type} & Không & \code{FEFO} & Quy tắc chọn lô khi xuất (FEFO hoặc FIFO) & Giá trị: \code{FEFO}, \code{FIFO}\\
+\code{putaway\_\allowbreak{}rule\_\allowbreak{}config} & \code{JSONB} & Không & \code{\{\}'::jsonb} & Bộ quy tắc gợi ý vị trí cất hàng (JSON) & –\\
+\code{blind\_\allowbreak{}receipt\_\allowbreak{}policy} & \code{VARCHAR(30)} & Không & \code{WARN\_\allowbreak{}HOLD\_\allowbreak{}D1} & Cách xử lý khi nhận đếm mù có lệch: từ chối hoặc giữ chờ D1 [Q\#19] & Giá trị: \code{REJECT}, \code{WARN\_\allowbreak{}HOLD\_\allowbreak{}D1}\\
+\code{missing\_\allowbreak{}cert\_\allowbreak{}policy} & \code{VARCHAR(30)} & Không & \code{HARD\_\allowbreak{}BLOCK} & Cách xử lý khi giao task cho người thiếu chứng nhận: chặn hẳn hoặc cho ghi đè [Q\#8] & Giá trị: \code{HARD\_\allowbreak{}BLOCK}, \code{SOFT\_\allowbreak{}OVERRIDE}\\
+\code{counting\_\allowbreak{}location\_\allowbreak{}tx\_\allowbreak{}policy} & \code{VARCHAR(20)} & Không & \code{BLOCK} & Cách xử lý giao dịch vào vị trí đang kiểm kê: chặn hoặc xếp hàng chờ [Q\#26] & Giá trị: \code{BLOCK}, \code{QUEUE}\\
+\code{task\_\allowbreak{}sla\_\allowbreak{}minutes} & \code{JSONB} & Không & \code{\{"RECEIVING": 60, "PUTAWAY": 30, "PICKING": 45, "PACKING": 30, "CYCLE\_\allowbreak{}COUNT": 60, "RECOUNT": 30, "RETURN\_\allowbreak{}PICKING": 45, "INTERNAL\_\allowbreak{}MOVE": 30, "RETURN\_\allowbreak{}TO\_\allowbreak{}SHELF": 30, "SCRAP\_\allowbreak{}EXECUTION": 60\}'::jsonb} & Thời gian SLA (phút) cho từng loại task (JSON) [Q\#1] & –\\
+\code{dashboard\_\allowbreak{}refresh\_\allowbreak{}seconds} & \code{INT} & Không & \code{30} & Chu kỳ làm mới dashboard (giây) [Q\#2] & –\\
+\code{idle\_\allowbreak{}alert\_\allowbreak{}minutes\_\allowbreak{}n} & \code{INT} & Có & \code{15} & Số phút nhàn rỗi N trước khi cảnh báo; NULL là tắt [Q\#3] & –\\
+\code{offline\_\allowbreak{}task\_\allowbreak{}reclaim\_\allowbreak{}minutes} & \code{INT} & Không & \code{30} & Số phút mất kết nối tối đa trước khi thu hồi task & –\\
+\code{escalation\_\allowbreak{}minutes\_\allowbreak{}m} & \code{INT} & Có & \code{30} & Số phút M chưa xử lý thì cảnh báo leo thang [Q\#4] & –\\
+\code{max\_\allowbreak{}open\_\allowbreak{}tasks\_\allowbreak{}per\_\allowbreak{}user} & \code{INT} & Có & \code{3} & Số task mở tối đa của một nhân viên [Q\#5] & –\\
+\code{max\_\allowbreak{}recount\_\allowbreak{}attempts} & \code{INT} & Có & \code{2} & Số lần đếm lại tối đa trước khi bắt buộc chuyển cấp trên [Q\#7] & –\\
+\code{max\_\allowbreak{}overtime\_\allowbreak{}hours\_\allowbreak{}month} & \code{NUMERIC(5, 2)} & Có & \code{40.00} & Số giờ làm thêm tối đa mỗi tháng [Q\#9] & –\\
+\code{allow\_\allowbreak{}worker\_\allowbreak{}view\_\allowbreak{}own\_\allowbreak{}kpi} & \code{BOOLEAN} & Không & \code{FALSE} & Cho phép nhân viên xem KPI của chính mình [Q\#11] & –\\
+\code{expiry\_\allowbreak{}reminder\_\allowbreak{}days\_\allowbreak{}n} & \code{INT} & Có & \code{7} & Số ngày nhắc trước khi chứng nhận, hợp đồng thời vụ, ủy quyền hết hạn [Q\#12] & –\\
+\code{hr\_\allowbreak{}integration\_\allowbreak{}mode} & \code{VARCHAR(30)} & Không & \code{HR\_\allowbreak{}MASTER} & Nguồn lịch ca: nhận từ HR hoặc lập trong WMS [Q\#13] & –\\
+\code{approval\_\allowbreak{}sla\_\allowbreak{}hours} & \code{JSONB} & Không & \code{\{"D1": 4, "D2": 8, "D3": 24\}'::jsonb} & Thời hạn duyệt (giờ) theo cấp duyệt (JSON) [Q\#14] & –\\
+\code{min\_\allowbreak{}headcount\_\allowbreak{}per\_\allowbreak{}stage} & \code{JSONB} & Không & \code{\{"NHAN\_\allowbreak{}HANG": 1, "CAT\_\allowbreak{}HANG": 1, "SOAN\_\allowbreak{}HANG": 2, "DONG\_\allowbreak{}GOI\_\allowbreak{}XUAT": 1, "KIEM\_\allowbreak{}KE": 1\}'::jsonb} & Số người tối thiểu cho từng khâu (JSON) [Q\#16] & –\\
+\code{pre\_\allowbreak{}shift\_\allowbreak{}alert\_\allowbreak{}hours} & \code{NUMERIC(4, 1)} & Có & \code{2.0} & Số giờ cảnh báo trước ca khi thiếu người [Q\#16] & –\\
+\code{allow\_\allowbreak{}same\_\allowbreak{}counter\_\allowbreak{}recount} & \code{BOOLEAN} & Không & \code{FALSE} & Cho phép người đếm lần trước đếm lại [Q\#18] & –\\
+\code{updated\_\allowbreak{}by} & \code{UUID} & Có & – & Người cập nhật gần nhất & –\\
+\code{updated\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm cập nhật gần nhất & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{CHECK (tolerance\_\allowbreak{}z\_\allowbreak{}mode IN ('AMOUNT\_\allowbreak{}ONLY', 'PERCENT\_\allowbreak{}ONLY', 'BOTH\_\allowbreak{}AND'))}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{zones}} \textendash{} Khu vực: khu trong kho: lưu trữ, cửa nhận, đóng gói, cách ly, lạnh.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{zones} (Khu vực)}\label{tab:t-zones}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{zone\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh khu vực & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{zone\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã khu vực, duy nhất trong kho & –\\
+\code{zone\_\allowbreak{}name} & \code{VARCHAR(150)} & Không & – & Tên khu vực & –\\
+\code{zone\_\allowbreak{}type} & \code{VARCHAR(50)} & Không & – & Loại khu: lưu trữ, cửa nhận, đóng gói, hàng hư, cách ly, tập kết, lạnh, nguy hiểm & Giá trị: \code{STORAGE}, \code{RECEIVING\_\allowbreak{}DOCK}, \code{PACKING}, \code{DAMAGED}, \code{QUARANTINE}, \code{STAGING}, \code{COLD}, \code{HAZMAT}\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{UNIQUE (warehouse\_\allowbreak{}id, zone\_\allowbreak{}code)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{locations}} \textendash{} Vị trí: ô kệ, cửa nhận; sức chứa, trạng thái và khóa vị trí.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{locations} (Vị trí)}\label{tab:t-locations}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{location\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh vị trí & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{zone\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu khu vực & FK \textrightarrow{} \code{zones}\\
+\code{location\_\allowbreak{}code} & \code{VARCHAR(100)} & Không & – & Mã vị trí, duy nhất trong kho & –\\
+\code{barcode} & \code{VARCHAR(100)} & Không & – & Mã vạch dán trên vị trí hoặc quy cách & –\\
+\code{aisle} & \code{VARCHAR(20)} & Có & – & Dãy kệ & –\\
+\code{rack} & \code{VARCHAR(20)} & Có & – & Kệ & –\\
+\code{shelf\_\allowbreak{}level} & \code{VARCHAR(20)} & Có & – & Tầng kệ & –\\
+\code{bin} & \code{VARCHAR(20)} & Có & – & Ô kệ & –\\
+\code{max\_\allowbreak{}weight\_\allowbreak{}kg} & \code{NUMERIC(12, 2)} & Có & – & Tải trọng tối đa của vị trí (kg) & –\\
+\code{max\_\allowbreak{}volume\_\allowbreak{}m3} & \code{NUMERIC(12, 4)} & Có & – & Thể tích tối đa của vị trí (m3) & –\\
+\code{max\_\allowbreak{}pallets} & \code{INT} & Có & – & Số pallet tối đa chứa được & –\\
+\code{current\_\allowbreak{}capacity\_\allowbreak{}pct} & \code{NUMERIC(5, 2)} & Không & \code{0} & Phần trăm sức chứa đang dùng & \code{current\_\allowbreak{}capacity\_\allowbreak{}pct >= 0 AND current\_\allowbreak{}capacity\_\allowbreak{}pct <= 100}\\
+\code{status} & \code{location\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{EMPTY} & Trạng thái vị trí: trống, còn chỗ, đầy, khóa kiểm kê, khóa bảo trì, giữ hàng hư & Giá trị: \code{EMPTY}, \code{PARTIAL}, \code{FULL}, \code{COUNTING\_\allowbreak{}LOCKED}, \code{MAINTENANCE\_\allowbreak{}LOCKED}, \code{DAMAGED\_\allowbreak{}HOLD}\\
+\code{lock\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do khóa vị trí & –\\
+\code{locked\_\allowbreak{}by} & \code{UUID} & Có & – & Người khóa vị trí & –\\
+\code{locked\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm khóa & –\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{UNIQUE (warehouse\_\allowbreak{}id, location\_\allowbreak{}code)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{item\_\allowbreak{}categories}} \textendash{} Nhóm hàng: nhóm hàng và yêu cầu hạn dùng tối thiểu khi nhận.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{item\_\allowbreak{}categories} (Nhóm hàng)}\label{tab:t-item-categories}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{category\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh nhóm hàng & PK\\
+\code{category\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã nhóm hàng & UNIQUE\\
+\code{category\_\allowbreak{}name} & \code{VARCHAR(150)} & Không & – & Tên nhóm hàng & –\\
+\code{min\_\allowbreak{}receiving\_\allowbreak{}shelf\_\allowbreak{}life\_\allowbreak{}days} & \code{INT} & Có & \code{0} & Số ngày hạn dùng còn lại tối thiểu khi nhận hàng & –\\
+\code{shelf\_\allowbreak{}life\_\allowbreak{}violation\_\allowbreak{}action} & \code{VARCHAR(20)} & Không & \code{WARN} & Cách xử lý khi hạn dùng ngắn hơn mức tối thiểu: cảnh báo hoặc chặn & Giá trị: \code{WARN}, \code{BLOCK}\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{skus}} \textendash{} Hàng hóa (SKU): mã hàng đồng bộ từ ERP, giá vốn, cờ theo dõi lô, hạn dùng, serial.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{skus} (Hàng hóa (SKU))}\label{tab:t-skus}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{sku\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh hàng hóa (SKU) & PK\\
+\code{sku\_\allowbreak{}code} & \code{VARCHAR(100)} & Không & – & Mã hàng (SKU), đồng bộ từ ERP & UNIQUE\\
+\code{sku\_\allowbreak{}name} & \code{VARCHAR(255)} & Không & – & Tên hàng & –\\
+\code{category\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu nhóm hàng & FK \textrightarrow{} \code{item\_\allowbreak{}categories}\\
+\code{base\_\allowbreak{}uom} & \code{VARCHAR(30)} & Không & – & Đơn vị tính cơ sở & –\\
+\code{unit\_\allowbreak{}cost} & \code{NUMERIC(18, 4)} & Không & \code{0} & Giá vốn đơn vị lấy từ ERP, dùng tính giá trị chênh lệch [Q\#27] & \code{unit\_\allowbreak{}cost >= 0}\\
+\code{min\_\allowbreak{}stock\_\allowbreak{}level} & \code{NUMERIC(18, 3)} & Có & \code{0} & Mức tồn tối thiểu, dưới mức này thì cảnh báo & –\\
+\code{is\_\allowbreak{}lot\_\allowbreak{}tracked} & \code{BOOLEAN} & Không & \code{TRUE} & Bắt buộc nhập số lô & –\\
+\code{is\_\allowbreak{}expiry\_\allowbreak{}tracked} & \code{BOOLEAN} & Không & \code{TRUE} & Bắt buộc nhập hạn dùng & –\\
+\code{is\_\allowbreak{}serial\_\allowbreak{}tracked} & \code{BOOLEAN} & Không & \code{FALSE} & Bắt buộc quét serial & –\\
+\code{storage\_\allowbreak{}requirement} & \code{VARCHAR(50)} & Có & \code{NORMAL} & Điều kiện bảo quản: thường, lạnh, hàng nguy hiểm & Giá trị: \code{NORMAL}, \code{COLD}, \code{HAZMAT}\\
+\code{erp\_\allowbreak{}last\_\allowbreak{}synced\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Lần đồng bộ gần nhất từ ERP & –\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{sku\_\allowbreak{}barcodes}} \textendash{} Mã vạch quy cách: mã vạch theo từng quy cách đóng gói và hệ số quy đổi.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{sku\_\allowbreak{}barcodes} (Mã vạch quy cách)}\label{tab:t-sku-barcodes}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{barcode\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh mã vạch quy cách & PK\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{barcode} & \code{VARCHAR(150)} & Không & – & Mã vạch của một quy cách đóng gói & UNIQUE\\
+\code{uom\_\allowbreak{}code} & \code{VARCHAR(30)} & Không & – & Đơn vị tính & –\\
+\code{conversion\_\allowbreak{}factor} & \code{NUMERIC(12, 4)} & Không & \code{1} & Hệ số quy đổi sang đơn vị cơ sở & \code{conversion\_\allowbreak{}factor > 0}\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{suppliers}} \textendash{} Nhà cung cấp: nhà cung cấp đồng bộ từ ERP.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{suppliers} (Nhà cung cấp)}\label{tab:t-suppliers}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{supplier\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh nhà cung cấp & PK\\
+\code{erp\_\allowbreak{}supplier\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã nhà cung cấp bên ERP & UNIQUE\\
+\code{supplier\_\allowbreak{}name} & \code{VARCHAR(255)} & Không & – & Tên nhà cung cấp & –\\
+\code{contact\_\allowbreak{}person} & \code{VARCHAR(150)} & Có & – & Người liên hệ & –\\
+\code{phone} & \code{VARCHAR(50)} & Có & – & Số điện thoại liên hệ & –\\
+\code{email} & \code{VARCHAR(150)} & Có & – & Địa chỉ thư điện tử & –\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{customers}} \textendash{} Khách hàng: khách hàng, cửa hàng đồng bộ từ ERP.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{customers} (Khách hàng)}\label{tab:t-customers}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{customer\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh khách hàng & PK\\
+\code{erp\_\allowbreak{}customer\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã khách hàng bên ERP & UNIQUE\\
+\code{customer\_\allowbreak{}name} & \code{VARCHAR(255)} & Không & – & Tên khách hàng, cửa hàng & –\\
+\code{shipping\_\allowbreak{}address} & \code{TEXT} & Có & – & Địa chỉ giao hàng & –\\
+\code{phone} & \code{VARCHAR(50)} & Có & – & Số điện thoại liên hệ & –\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{reason\_\allowbreak{}codes}} \textendash{} Mã lý do: danh mục lý do dùng cho hư hỏng, chênh lệch, từ chối, hủy.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{reason\_\allowbreak{}codes} (Mã lý do)}\label{tab:t-reason-codes}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{reason\_\allowbreak{}code}} & \code{VARCHAR(50)} & Không & – & Mã lý do (khóa chính) & PK\\
+\code{reason\_\allowbreak{}category} & \code{VARCHAR(50)} & Không & – & Nhóm lý do: hư hỏng, chênh lệch, từ chối task, hủy đơn, hủy hàng, ghi đè, ngoại lệ đóng gói & Giá trị: \code{DAMAGED}, \code{DISCREPANCY}, \code{TASK\_\allowbreak{}REJECT}, \code{ORDER\_\allowbreak{}CANCEL}, \code{SCRAP}, \code{OVERRIDE}, \code{PACKING\_\allowbreak{}EXCEPTION}\\
+\code{description} & \code{VARCHAR(255)} & Không & – & Nội dung lý do hiển thị cho người dùng & –\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{box\_\allowbreak{}types}} \textendash{} Loại thùng: quy cách thùng đóng gói.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{box\_\allowbreak{}types} (Loại thùng)}\label{tab:t-box-types}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{box\_\allowbreak{}type\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh loại thùng & PK\\
+\code{box\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã loại thùng & UNIQUE\\
+\code{box\_\allowbreak{}name} & \code{VARCHAR(100)} & Không & – & Tên loại thùng & –\\
+\code{length\_\allowbreak{}cm} & \code{NUMERIC(8, 2)} & Không & – & Chiều dài (cm) & –\\
+\code{width\_\allowbreak{}cm} & \code{NUMERIC(8, 2)} & Không & – & Chiều rộng (cm) & –\\
+\code{height\_\allowbreak{}cm} & \code{NUMERIC(8, 2)} & Không & – & Chiều cao (cm) & –\\
+\code{tare\_\allowbreak{}weight\_\allowbreak{}kg} & \code{NUMERIC(8, 3)} & Không & \code{0} & Khối lượng vỏ thùng (kg) & –\\
+\code{max\_\allowbreak{}weight\_\allowbreak{}kg} & \code{NUMERIC(8, 2)} & Có & – & Tải trọng tối đa của thùng (kg) & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{vehicles\_\allowbreak{}drivers}} \textendash{} Xe và tài xế: phương tiện, tài xế, đơn vị vận chuyển.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{vehicles\_\allowbreak{}drivers} (Xe và tài xế)}\label{tab:t-vehicles-drivers}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{vehicle\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh xe và tài xế & PK\\
+\code{license\_\allowbreak{}plate} & \code{VARCHAR(30)} & Không & – & Biển số xe & UNIQUE\\
+\code{vehicle\_\allowbreak{}type} & \code{VARCHAR(50)} & Có & – & Loại xe & –\\
+\code{driver\_\allowbreak{}name} & \code{VARCHAR(150)} & Không & – & Tên tài xế & –\\
+\code{driver\_\allowbreak{}phone} & \code{VARCHAR(30)} & Có & – & Số điện thoại tài xế & –\\
+\code{carrier\_\allowbreak{}name} & \code{VARCHAR(150)} & Có & – & Đơn vị vận chuyển & –\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{label\_\allowbreak{}templates}} \textendash{} Mẫu tem: mẫu in tem pallet, kiện, vận đơn, vị trí.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{label\_\allowbreak{}templates} (Mẫu tem)}\label{tab:t-label-templates}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{template\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh mẫu tem & PK\\
+\code{template\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã mẫu tem & UNIQUE\\
+\code{template\_\allowbreak{}name} & \code{VARCHAR(150)} & Không & – & Tên mẫu tem & –\\
+\code{label\_\allowbreak{}type} & \code{VARCHAR(50)} & Không & – & Loại tem: pallet, kiện, vận đơn, vị trí, hàng & Giá trị: \code{PALLET}, \code{PACKAGE}, \code{WAYBILL}, \code{LOCATION}, \code{SKU}\\
+\code{zpl\_\allowbreak{}content} & \code{TEXT} & Không & – & Nội dung mẫu in theo ngôn ngữ ZPL & –\\
+\code{is\_\allowbreak{}active} & \code{BOOLEAN} & Không & \code{TRUE} & Còn sử dụng hay đã ngưng & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{roles}} \textendash{} Vai trò: 9 vai trò của ma trận phân quyền.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{roles} (Vai trò)}\label{tab:t-roles}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{role\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh vai trò & PK\\
+\code{role\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã vai trò (9 vai trò của ma trận phân quyền) & UNIQUE; Giá trị: \code{nv-nhan}, \code{nv-cat}, \code{nv-soan}, \code{nv-dongoi}, \code{nv-kiemke}, \code{thukho}, \code{quanly}, \code{bgd}, \code{admin}\\
+\code{role\_\allowbreak{}name} & \code{VARCHAR(150)} & Không & – & Tên vai trò & –\\
+\code{actor\_\allowbreak{}group} & \code{actor\_\allowbreak{}group\_\allowbreak{}type} & Không & – & Nhóm tác nhân của vai trò & Giá trị: \code{THUC\_\allowbreak{}THI}, \code{DIEU\_\allowbreak{}HANH}, \code{LANH\_\allowbreak{}DAO}, \code{HE\_\allowbreak{}THONG}\\
+\code{default\_\allowbreak{}channel} & \code{VARCHAR(20)} & Không & \code{MOBILE} & Kênh sử dụng mặc định: mobile, web hoặc cả hai & Giá trị: \code{MOBILE}, \code{WEB}, \code{MOBILE\_\allowbreak{}WEB}\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{permissions}} \textendash{} Chức năng: danh mục chức năng theo mã phân rã.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{permissions} (Chức năng)}\label{tab:t-permissions}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{permission\_\allowbreak{}code}} & \code{VARCHAR(50)} & Không & – & Mã chức năng theo tài liệu phân rã (khóa chính) & PK\\
+\code{feature\_\allowbreak{}name} & \code{VARCHAR(200)} & Không & – & Tên chức năng & –\\
+\code{module\_\allowbreak{}tab} & \code{VARCHAR(50)} & Không & – & Nhóm màn hình: vận hành, giám sát nhân lực, ngoại lệ và cấu hình & Giá trị: \code{VAN\_\allowbreak{}HANH}, \code{GIAM\_\allowbreak{}SAT\_\allowbreak{}NHAN\_\allowbreak{}LUC}, \code{NGOAI\_\allowbreak{}LE\_\allowbreak{}CAU\_\allowbreak{}HINH}\\
+\code{channel} & \code{VARCHAR(20)} & Không & – & Kênh chức năng được dùng & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{role\_\allowbreak{}permissions}} \textendash{} Phân quyền vai trò: bảng trung gian vai trò và chức năng, kèm mức truy cập.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{role\_\allowbreak{}permissions} (Phân quyền vai trò)}\label{tab:t-role-permissions}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{role\_\allowbreak{}id}} & \code{UUID} & Không & – & Tham chiếu vai trò & PK; FK \textrightarrow{} \code{roles}\\
+\textbf{\code{permission\_\allowbreak{}code}} & \code{VARCHAR(50)} & Không & – & Tham chiếu chức năng & PK; FK \textrightarrow{} \code{permissions}\\
+\code{access\_\allowbreak{}type} & \code{VARCHAR(20)} & Không & – & Mức truy cập: thực hiện, thực hiện phần của mình, xem, xem phần của mình, giao việc, sửa, duyệt D1, D2, D3 & Giá trị: \code{X}, \code{X\_\allowbreak{}OWN}, \code{V}, \code{V\_\allowbreak{}OWN}, \code{G}, \code{E}, \code{D1}, \code{D2}, \code{D3}\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{sso\_\allowbreak{}group\_\allowbreak{}mappings}} \textendash{} Ánh xạ nhóm SSO: ánh xạ nhóm SSO, LDAP sang vai trò WMS.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{sso\_\allowbreak{}group\_\allowbreak{}mappings} (Ánh xạ nhóm SSO)}\label{tab:t-sso-group-mappings}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{mapping\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh ánh xạ nhóm SSO & PK\\
+\code{sso\_\allowbreak{}group\_\allowbreak{}name} & \code{VARCHAR(150)} & Không & – & Tên nhóm người dùng bên SSO, LDAP & UNIQUE\\
+\code{role\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu vai trò & FK \textrightarrow{} \code{roles}\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{users}} \textendash{} Người dùng: tài khoản nhân viên, cách xác thực, kho và vai trò chính.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{users} (Người dùng)}\label{tab:t-users}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{user\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh người dùng & PK\\
+\code{username} & \code{VARCHAR(100)} & Không & – & Tên đăng nhập & UNIQUE\\
+\code{full\_\allowbreak{}name} & \code{VARCHAR(150)} & Không & – & Họ tên nhân viên & –\\
+\code{email} & \code{VARCHAR(150)} & Có & – & Địa chỉ thư điện tử & UNIQUE\\
+\code{phone} & \code{VARCHAR(30)} & Có & – & Số điện thoại liên hệ & –\\
+\code{auth\_\allowbreak{}provider} & \code{auth\_\allowbreak{}provider\_\allowbreak{}type} & Không & \code{SSO\_\allowbreak{}LDAP} & Cách xác thực: SSO, LDAP hoặc tài khoản cục bộ cho thời vụ [Q\#24] & Giá trị: \code{SSO\_\allowbreak{}LDAP}, \code{LOCAL\_\allowbreak{}SEASONAL}\\
+\code{password\_\allowbreak{}hash} & \code{TEXT} & Có & – & Mật khẩu đã băm, chỉ dùng cho tài khoản cục bộ & –\\
+\code{must\_\allowbreak{}change\_\allowbreak{}password} & \code{BOOLEAN} & Không & \code{FALSE} & Bắt buộc đổi mật khẩu ở lần đăng nhập đầu & –\\
+\code{failed\_\allowbreak{}login\_\allowbreak{}attempts} & \code{INT} & Không & \code{0} & Số lần đăng nhập sai liên tiếp & –\\
+\code{primary\_\allowbreak{}warehouse\_\allowbreak{}id} & \code{UUID} & Có & – & Kho làm việc chính & FK \textrightarrow{} \code{warehouses}\\
+\code{primary\_\allowbreak{}role\_\allowbreak{}id} & \code{UUID} & Không & – & Vai trò chính & FK \textrightarrow{} \code{roles}\\
+\code{is\_\allowbreak{}role\_\allowbreak{}manual\_\allowbreak{}override} & \code{BOOLEAN} & Không & \code{FALSE} & Vai trò được Quản trị gán tay, không theo ánh xạ SSO & –\\
+\code{primary\_\allowbreak{}stage} & \code{work\_\allowbreak{}stage\_\allowbreak{}type} & Có & – & Khâu làm việc chính & Giá trị: \code{NHAN\_\allowbreak{}HANG}, \code{CAT\_\allowbreak{}HANG}, \code{SOAN\_\allowbreak{}HANG}, \code{DONG\_\allowbreak{}GOI\_\allowbreak{}XUAT}, \code{KIEM\_\allowbreak{}KE}, \code{QUAN\_\allowbreak{}LY\_\allowbreak{}CHUNG}\\
+\code{status} & \code{user\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{ACTIVE} & Trạng thái hiện tại của bản ghi & Giá trị: \code{ACTIVE}, \code{LOCKED}, \code{INACTIVE}, \code{EXPIRED}\\
+\code{is\_\allowbreak{}seasonal} & \code{BOOLEAN} & Không & \code{FALSE} & Nhân viên thời vụ & –\\
+\code{valid\_\allowbreak{}from} & \code{TIMESTAMPTZ} & Có & – & Ngày bắt đầu hiệu lực tài khoản & –\\
+\code{valid\_\allowbreak{}until} & \code{TIMESTAMPTZ} & Có & – & Ngày hết hiệu lực tài khoản (thời vụ) & –\\
+\code{is\_\allowbreak{}safety\_\allowbreak{}checked} & \code{BOOLEAN} & Không & \code{TRUE} & Đã qua huấn luyện an toàn; thời vụ phải có mới được nhận task & –\\
+\code{biometric\_\allowbreak{}enabled} & \code{BOOLEAN} & Không & \code{FALSE} & Bật xác thực sinh trắc học khi duyệt [Q\#10] & –\\
+\code{dnd\_\allowbreak{}start\_\allowbreak{}time} & \code{TIME} & Có & – & Giờ bắt đầu không làm phiền & –\\
+\code{dnd\_\allowbreak{}end\_\allowbreak{}time} & \code{TIME} & Có & – & Giờ kết thúc không làm phiền & –\\
+\code{last\_\allowbreak{}login\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Lần đăng nhập gần nhất & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\code{updated\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm cập nhật gần nhất & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{CONSTRAINT chk\_\allowbreak{}seasonal\_\allowbreak{}expiry CHECK (NOT is\_\allowbreak{}seasonal OR valid\_\allowbreak{}until IS NOT NULL)}; \code{CONSTRAINT chk\_\allowbreak{}local\_\allowbreak{}auth\_\allowbreak{}password CHECK (auth\_\allowbreak{}provider <> 'LOCAL\_\allowbreak{}SEASONAL' OR password\_\allowbreak{}hash IS NOT NULL)}\par}\medskip
+\subsection{Nhóm B: Nhập kho, cất hàng và tồn kho}
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{purchase\_\allowbreak{}orders}} \textendash{} Đơn mua (PO): đơn mua nhận từ ERP.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{purchase\_\allowbreak{}orders} (Đơn mua (PO))}\label{tab:t-purchase-orders}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{po\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh đơn mua (PO) & PK\\
+\code{erp\_\allowbreak{}po\_\allowbreak{}number} & \code{VARCHAR(100)} & Không & – & Số PO bên ERP & UNIQUE\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{supplier\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu nhà cung cấp & FK \textrightarrow{} \code{suppliers}\\
+\code{status} & \code{po\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{PENDING} & Trạng thái PO: chờ nhận, đang nhận, nhận một phần, đủ, đã đóng, hủy & Giá trị: \code{PENDING}, \code{RECEIVING}, \code{PARTIAL\_\allowbreak{}RECEIVED}, \code{FULLY\_\allowbreak{}RECEIVED}, \code{CLOSED}, \code{CANCELLED}\\
+\code{expected\_\allowbreak{}date} & \code{DATE} & Có & – & Ngày giao dự kiến & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{po\_\allowbreak{}lines}} \textendash{} Dòng đơn mua: dòng hàng của PO, số lượng đặt và đã nhận.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{po\_\allowbreak{}lines} (Dòng đơn mua)}\label{tab:t-po-lines}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{po\_\allowbreak{}line\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh dòng đơn mua & PK\\
+\code{po\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu đơn mua (PO) & FK \textrightarrow{} \code{purchase\_\allowbreak{}orders}\\
+\code{line\_\allowbreak{}number} & \code{INT} & Không & – & Số thứ tự dòng trong chứng từ & –\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{uom\_\allowbreak{}code} & \code{VARCHAR(30)} & Không & – & Đơn vị tính & –\\
+\code{qty\_\allowbreak{}ordered} & \code{NUMERIC(18, 3)} & Không & – & Số lượng đặt & \code{qty\_\allowbreak{}ordered > 0}\\
+\code{qty\_\allowbreak{}received} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đã nhận (chỉ cộng từ GRN đã duyệt) & \code{qty\_\allowbreak{}received >= 0}\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{UNIQUE (po\_\allowbreak{}id, line\_\allowbreak{}number)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{asns}} \textendash{} Thông báo giao hàng (ASN): lịch giao dự kiến, cửa và khu nhận được gán.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{asns} (Thông báo giao hàng (ASN))}\label{tab:t-asns}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{asn\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh thông báo giao hàng (ASN) & PK\\
+\code{erp\_\allowbreak{}asn\_\allowbreak{}number} & \code{VARCHAR(100)} & Không & – & Số ASN & UNIQUE\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{po\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu đơn mua (PO) & FK \textrightarrow{} \code{purchase\_\allowbreak{}orders}\\
+\code{supplier\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu nhà cung cấp & FK \textrightarrow{} \code{suppliers}\\
+\code{assigned\_\allowbreak{}dock\_\allowbreak{}location\_\allowbreak{}id} & \code{UUID} & Có & – & Cửa nhận được gán & FK \textrightarrow{} \code{locations}\\
+\code{assigned\_\allowbreak{}zone\_\allowbreak{}id} & \code{UUID} & Có & – & Khu nhận được gán & FK \textrightarrow{} \code{zones}\\
+\code{expected\_\allowbreak{}arrival\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & – & Giờ đến dự kiến & –\\
+\code{actual\_\allowbreak{}arrival\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Giờ đến thực tế & –\\
+\code{expected\_\allowbreak{}pallets} & \code{INT} & Có & – & Số pallet dự kiến & –\\
+\code{status} & \code{VARCHAR(30)} & Không & \code{SCHEDULED} & Trạng thái hiện tại của bản ghi & Giá trị: \code{SCHEDULED}, \code{ARRIVED}, \code{RECEIVING}, \code{COMPLETED}, \code{CANCELLED}\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{grns}} \textendash{} Phiếu nhập kho (GRN): phiếu nhận hàng, đếm mù, chênh lệch, đếm lại.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{grns} (Phiếu nhập kho (GRN))}\label{tab:t-grns}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{grn\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh phiếu nhập kho (GRN) & PK\\
+\code{grn\_\allowbreak{}number} & \code{VARCHAR(100)} & Không & – & Số phiếu nhập kho & UNIQUE\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{po\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu đơn mua (PO) & FK \textrightarrow{} \code{purchase\_\allowbreak{}orders}\\
+\code{asn\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu thông báo giao hàng (ASN) & FK \textrightarrow{} \code{asns}\\
+\code{shift\_\allowbreak{}id} & \code{UUID} & Có & – & Ca nhận hàng & –\\
+\code{is\_\allowbreak{}blind\_\allowbreak{}receipt} & \code{BOOLEAN} & Không & \code{TRUE} & Nhận theo cách đếm mù & –\\
+\code{received\_\allowbreak{}by} & \code{UUID} & Không & – & Người nhận hàng & FK \textrightarrow{} \code{users}\\
+\code{started\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm bắt đầu nhận & –\\
+\code{status} & \code{grn\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{DRAFT} & Trạng thái GRN: nháp, đang nhận, chờ duyệt, đã duyệt, đóng, từ chối & Giá trị: \code{DRAFT}, \code{COUNTING}, \code{PENDING\_\allowbreak{}D1}, \code{PENDING\_\allowbreak{}D2}, \code{PENDING\_\allowbreak{}D3}, \code{APPROVED}, \code{REJECTED}, \code{CLOSED}, \code{SYNCED\_\allowbreak{}ERP}\\
+\code{has\_\allowbreak{}discrepancy} & \code{BOOLEAN} & Không & \code{FALSE} & Phiếu có chênh lệch & –\\
+\code{total\_\allowbreak{}discrepancy\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Không & \code{0} & Tổng giá trị chênh lệch, tính theo giá vốn ERP & –\\
+\code{recount\_\allowbreak{}count} & \code{INT} & Không & \code{0} & Số lần đã đếm lại phiếu & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{closed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm đóng chứng từ & –\\
+\code{erp\_\allowbreak{}synced\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm đã đẩy phiếu lên ERP & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{grn\_\allowbreak{}lines}} \textendash{} Dòng phiếu nhập: kết quả đếm từng dòng, lô, serial, hàng hư, cách ly.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{grn\_\allowbreak{}lines} (Dòng phiếu nhập)}\label{tab:t-grn-lines}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{grn\_\allowbreak{}line\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh dòng phiếu nhập & PK\\
+\code{grn\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu phiếu nhập kho (GRN) & FK \textrightarrow{} \code{grns}\\
+\code{po\_\allowbreak{}line\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu dòng đơn mua & FK \textrightarrow{} \code{po\_\allowbreak{}lines}\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{lot\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu lô hàng & FK \textrightarrow{} \code{lots}\\
+\code{pallet\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu pallet & FK \textrightarrow{} \code{pallets}\\
+\code{damaged\_\allowbreak{}pallet\_\allowbreak{}id} & \code{UUID} & Có & – & Pallet tách riêng chứa phần hàng hư & FK \textrightarrow{} \code{pallets}\\
+\code{uom\_\allowbreak{}code} & \code{VARCHAR(30)} & Không & – & Đơn vị tính & –\\
+\code{qty\_\allowbreak{}expected} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng theo PO, ASN; ẩn khi đếm mù & –\\
+\code{qty\_\allowbreak{}actual} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng thực đếm & –\\
+\code{qty\_\allowbreak{}damaged} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng hư khi nhận & –\\
+\code{qty\_\allowbreak{}variance} & \code{NUMERIC(18, 3)} & Có & – & Số lượng chênh lệch & –\\
+\code{variance\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Không & \code{0} & Giá trị chênh lệch của dòng & –\\
+\code{serial\_\allowbreak{}numbers} & \code{TEXT[]} & Có & – & Danh sách số serial đã quét & –\\
+\code{is\_\allowbreak{}quarantined} & \code{BOOLEAN} & Không & \code{FALSE} & Đang cách ly chờ duyệt, chưa được sinh task cất & –\\
+\code{reason\_\allowbreak{}code} & \code{VARCHAR(50)} & Có & – & Tham chiếu mã lý do & FK \textrightarrow{} \code{reason\_\allowbreak{}codes}\\
+\code{damage\_\allowbreak{}photo\_\allowbreak{}urls} & \code{TEXT[]} & Có & – & Ảnh chụp hàng hư & –\\
+\code{notes} & \code{TEXT} & Có & – & Ghi chú & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{lots}} \textendash{} Lô hàng: lô sản xuất của SKU, hạn dùng, cờ ưu tiên xuất.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{lots} (Lô hàng)}\label{tab:t-lots}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{lot\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh lô hàng & PK\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{lot\_\allowbreak{}number} & \code{VARCHAR(100)} & Không & – & Số lô của nhà sản xuất & –\\
+\code{manufacture\_\allowbreak{}date} & \code{DATE} & Có & – & Ngày sản xuất & –\\
+\code{expiry\_\allowbreak{}date} & \code{DATE} & Có & – & Hạn dùng của lô & –\\
+\code{supplier\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu nhà cung cấp & FK \textrightarrow{} \code{suppliers}\\
+\code{is\_\allowbreak{}priority\_\allowbreak{}dispatch} & \code{BOOLEAN} & Không & \code{FALSE} & Ưu tiên xuất trước (lô cận hạn) & –\\
+\code{received\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Ngày nhận lô vào kho, dùng cho FIFO & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{UNIQUE (sku\_\allowbreak{}id, lot\_\allowbreak{}number)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{pallets}} \textendash{} Pallet: pallet và trạng thái, vị trí hiện tại, pallet gốc khi tách.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{pallets} (Pallet)}\label{tab:t-pallets}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{pallet\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh pallet & PK\\
+\code{pallet\_\allowbreak{}code} & \code{VARCHAR(100)} & Không & – & Mã pallet in trên tem & UNIQUE\\
+\code{parent\_\allowbreak{}pallet\_\allowbreak{}id} & \code{UUID} & Có & – & Pallet gốc khi tách pallet (hàng hư, cất lẻ) & FK \textrightarrow{} \code{pallets}\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{current\_\allowbreak{}location\_\allowbreak{}id} & \code{UUID} & Có & – & Vị trí hiện tại của pallet & FK \textrightarrow{} \code{locations}\\
+\code{source\_\allowbreak{}grn\_\allowbreak{}id} & \code{UUID} & Có & – & Phiếu nhập tạo ra pallet & –\\
+\code{status} & \code{pallet\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{RECEIVING} & Trạng thái pallet: đang nhận, cách ly, hư, tập kết, đang cất, đã cất, rỗng & Giá trị: \code{RECEIVING}, \code{QUARANTINE\_\allowbreak{}HOLD}, \code{DAMAGED\_\allowbreak{}HOLD}, \code{STAGED}, \code{PUTAWAY\_\allowbreak{}IN\_\allowbreak{}PROGRESS}, \code{STORED}, \code{EMPTY}\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{created\_\allowbreak{}by} & \code{UUID} & Có & – & Người tạo bản ghi & FK \textrightarrow{} \code{users}\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{inventory\_\allowbreak{}balances}} \textendash{} Tồn kho: tồn theo kho, vị trí, SKU, lô, pallet, serial ở 5 trạng thái.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{inventory\_\allowbreak{}balances} (Tồn kho)}\label{tab:t-inventory-balances}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{balance\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh tồn kho & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{location\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu vị trí & FK \textrightarrow{} \code{locations}\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{lot\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu lô hàng & FK \textrightarrow{} \code{lots}\\
+\code{pallet\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu pallet & FK \textrightarrow{} \code{pallets}\\
+\code{serial\_\allowbreak{}number} & \code{VARCHAR(100)} & Có & – & Số serial của đơn vị hàng & –\\
+\code{qty\_\allowbreak{}available} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng khả dụng & \code{qty\_\allowbreak{}available >= 0}\\
+\code{qty\_\allowbreak{}allocated} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đã giữ chỗ cho đơn xuất & \code{qty\_\allowbreak{}allocated >= 0}\\
+\code{qty\_\allowbreak{}counting} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đang kiểm kê & \code{qty\_\allowbreak{}counting >= 0}\\
+\code{qty\_\allowbreak{}locked} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng bị khóa & \code{qty\_\allowbreak{}locked >= 0}\\
+\code{qty\_\allowbreak{}damaged} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng hư & \code{qty\_\allowbreak{}damaged >= 0}\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{updated\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm cập nhật gần nhất & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{UNIQUE NULLS NOT DISTINCT (warehouse\_\allowbreak{}id, location\_\allowbreak{}id, sku\_\allowbreak{}id, lot\_\allowbreak{}id, pallet\_\allowbreak{}id, serial\_\allowbreak{}number)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{inventory\_\allowbreak{}transactions}} \textendash{} Giao dịch tồn kho: sổ cái bất biến mọi biến động tồn.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{inventory\_\allowbreak{}transactions} (Giao dịch tồn kho)}\label{tab:t-inventory-transactions}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{tx\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh giao dịch tồn kho & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{tx\_\allowbreak{}type} & \code{VARCHAR(40)} & Không & – & Loại giao dịch: nhận, cất, cấp phát, lấy, trả kệ, xuất, chuyển nội bộ, khóa kiểm, kiểm kê, điều chỉnh, hủy, nhận trả & Giá trị: \code{RECEIVE}, \code{PUTAWAY}, \code{ALLOCATE}, \code{PICK}, \code{RETURN\_\allowbreak{}TO\_\allowbreak{}SHELF}, \code{SHIP\_\allowbreak{}GI}, \code{INTERNAL\_\allowbreak{}MOVE}, \code{LOCK\_\allowbreak{}COUNT}, \code{CYCLE\_\allowbreak{}COUNT}, \code{ADJUSTMENT}, \code{SCRAP}, \code{RETURN\_\allowbreak{}IN}\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{lot\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu lô hàng & FK \textrightarrow{} \code{lots}\\
+\code{pallet\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu pallet & FK \textrightarrow{} \code{pallets}\\
+\code{serial\_\allowbreak{}number} & \code{VARCHAR(100)} & Có & – & Số serial của đơn vị hàng & –\\
+\code{from\_\allowbreak{}location\_\allowbreak{}id} & \code{UUID} & Có & – & Vị trí nguồn & FK \textrightarrow{} \code{locations}\\
+\code{to\_\allowbreak{}location\_\allowbreak{}id} & \code{UUID} & Có & – & Vị trí đích & FK \textrightarrow{} \code{locations}\\
+\code{qty\_\allowbreak{}change} & \code{NUMERIC(18, 3)} & Không & – & Số lượng thay đổi (dương là tăng, âm là giảm) & –\\
+\code{unit\_\allowbreak{}cost\_\allowbreak{}snapshot} & \code{NUMERIC(18, 4)} & Không & – & Giá vốn tại thời điểm giao dịch & –\\
+\code{ref\_\allowbreak{}doc\_\allowbreak{}type} & \code{VARCHAR(40)} & Không & – & Loại chứng từ gốc & Giá trị: \code{GRN}, \code{TASK}, \code{PICK\_\allowbreak{}SESSION}, \code{SO}, \code{GI}, \code{CYCLE\_\allowbreak{}COUNT}, \code{STOCK\_\allowbreak{}ADJ}, \code{RMA}\\
+\code{ref\_\allowbreak{}doc\_\allowbreak{}id} & \code{UUID} & Không & – & Mã chứng từ gốc & –\\
+\code{performed\_\allowbreak{}by} & \code{UUID} & Không & – & Người thực hiện & FK \textrightarrow{} \code{users}\\
+\code{performed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm thực hiện & –\\
+\end{longtable}\endgroup\par
+
+\subsection{Nhóm C: Xuất kho và hàng trả}
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{outbound\_\allowbreak{}orders}} \textendash{} Đơn xuất: đơn bán, chuyển kho, trả NCC nhận từ ERP.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{outbound\_\allowbreak{}orders} (Đơn xuất)}\label{tab:t-outbound-orders}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{order\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh đơn xuất & PK\\
+\code{erp\_\allowbreak{}order\_\allowbreak{}number} & \code{VARCHAR(100)} & Không & – & Số đơn xuất bên ERP & UNIQUE\\
+\code{order\_\allowbreak{}type} & \code{VARCHAR(30)} & Không & \code{SO} & Loại đơn: bán hàng, chuyển kho, trả nhà cung cấp & –\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{customer\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu khách hàng & FK \textrightarrow{} \code{customers}\\
+\code{supplier\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu nhà cung cấp & FK \textrightarrow{} \code{suppliers}\\
+\code{dest\_\allowbreak{}warehouse\_\allowbreak{}id} & \code{UUID} & Có & – & Kho nhận (đơn chuyển kho) & FK \textrightarrow{} \code{warehouses}\\
+\code{status} & \code{order\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{NEW} & Trạng thái đơn xuất & Giá trị: \code{NEW}, \code{PICKING}, \code{PICKED}, \code{PACKING}, \code{WAITING\_\allowbreak{}WAYBILL}, \code{READY\_\allowbreak{}TO\_\allowbreak{}SHIP}, \code{SHIPPED}, \code{IN\_\allowbreak{}TRANSIT}, \code{DELIVERED}, \code{PARTIAL\_\allowbreak{}DELIVERED}, \code{DELIVERY\_\allowbreak{}FAILED}, \code{ON\_\allowbreak{}HOLD}, \code{CANCELLED}\\
+\code{is\_\allowbreak{}urgent} & \code{BOOLEAN} & Không & \code{FALSE} & Đơn khẩn & –\\
+\code{urgent\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do đơn khẩn & –\\
+\code{cutoff\_\allowbreak{}time} & \code{TIMESTAMPTZ} & Không & – & Giờ cắt xe phải xuất & –\\
+\code{route\_\allowbreak{}code} & \code{VARCHAR(50)} & Có & – & Mã tuyến giao & –\\
+\code{delay\_\allowbreak{}reason} & \code{VARCHAR(50)} & Có & – & Lý do trễ: thiếu hàng, thiếu người, thiếu xe, chờ duyệt & Giá trị: \code{SHORTAGE}, \code{NO\_\allowbreak{}STAFF}, \code{NO\_\allowbreak{}VEHICLE}, \code{PENDING\_\allowbreak{}APPROVAL}\\
+\code{erp\_\allowbreak{}change\_\allowbreak{}pending} & \code{BOOLEAN} & Không & \code{FALSE} & ERP đã gửi thay đổi hoặc hủy, chờ Quản lý kho chốt & –\\
+\code{erp\_\allowbreak{}change\_\allowbreak{}payload} & \code{JSONB} & Có & – & Nội dung thay đổi ERP gửi (JSON) & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\code{updated\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm cập nhật gần nhất & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{CHECK (order\_\allowbreak{}type IN ('SO', 'INTER\_\allowbreak{}WH\_\allowbreak{}TRANSFER', 'SUPPLIER\_\allowbreak{}RETURN'))}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{outbound\_\allowbreak{}order\_\allowbreak{}lines}} \textendash{} Dòng đơn xuất: số lượng đặt, cấp phát, lấy, đóng gói, xuất.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{outbound\_\allowbreak{}order\_\allowbreak{}lines} (Dòng đơn xuất)}\label{tab:t-outbound-order-lines}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{order\_\allowbreak{}line\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh dòng đơn xuất & PK\\
+\code{order\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu đơn xuất & FK \textrightarrow{} \code{outbound\_\allowbreak{}orders}\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{qty\_\allowbreak{}ordered} & \code{NUMERIC(18, 3)} & Không & – & Số lượng đặt xuất & \code{qty\_\allowbreak{}ordered > 0}\\
+\code{qty\_\allowbreak{}allocated} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đã cấp phát tồn & –\\
+\code{qty\_\allowbreak{}picked} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đã lấy & –\\
+\code{qty\_\allowbreak{}packed} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đã đóng gói & –\\
+\code{qty\_\allowbreak{}shipped} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đã xuất & –\\
+\code{shortage\_\allowbreak{}resolution} & \code{VARCHAR(30)} & Có & – & Cách xử lý thiếu hàng: chờ hàng, xuất một phần, đề nghị ERP hủy & Giá trị: \code{WAIT\_\allowbreak{}STOCK}, \code{PARTIAL\_\allowbreak{}SHIP}, \code{REQUEST\_\allowbreak{}ERP\_\allowbreak{}CANCEL}\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{pick\_\allowbreak{}sessions}} \textendash{} Phiên soạn hàng: phiên pick theo đơn, batch hoặc wave.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{pick\_\allowbreak{}sessions} (Phiên soạn hàng)}\label{tab:t-pick-sessions}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{pick\_\allowbreak{}session\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh phiên soạn hàng & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{shift\_\allowbreak{}id} & \code{UUID} & Có & – & Ca soạn hàng & –\\
+\code{pick\_\allowbreak{}mode} & \code{pick\_\allowbreak{}mode\_\allowbreak{}type} & Không & \code{SINGLE\_\allowbreak{}ORDER} & Cách soạn: theo đơn, theo lô đơn (batch) hoặc theo đợt (wave) [Q\#23] & Giá trị: \code{SINGLE\_\allowbreak{}ORDER}, \code{BATCH}, \code{WAVE}\\
+\code{picker\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Không & – & Người soạn hàng & FK \textrightarrow{} \code{users}\\
+\code{status} & \code{VARCHAR(30)} & Không & \code{OPEN} & Trạng thái hiện tại của bản ghi & Giá trị: \code{OPEN}, \code{IN\_\allowbreak{}PROGRESS}, \code{COMPLETED}, \code{ON\_\allowbreak{}HOLD\_\allowbreak{}SHORTAGE}, \code{CANCELLED}\\
+\code{started\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm bắt đầu thực hiện & –\\
+\code{completed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm hoàn tất & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{pick\_\allowbreak{}lines}} \textendash{} Dòng soạn hàng: vị trí, lô gợi ý và lô thực lấy của từng dòng.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{pick\_\allowbreak{}lines} (Dòng soạn hàng)}\label{tab:t-pick-lines}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{pick\_\allowbreak{}line\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh dòng soạn hàng & PK\\
+\code{pick\_\allowbreak{}session\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu phiên soạn hàng & FK \textrightarrow{} \code{pick\_\allowbreak{}sessions}\\
+\code{order\_\allowbreak{}line\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu dòng đơn xuất & FK \textrightarrow{} \code{outbound\_\allowbreak{}order\_\allowbreak{}lines}\\
+\code{source\_\allowbreak{}location\_\allowbreak{}id} & \code{UUID} & Không & – & Vị trí lấy hàng & FK \textrightarrow{} \code{locations}\\
+\code{suggested\_\allowbreak{}lot\_\allowbreak{}id} & \code{UUID} & Có & – & Lô gợi ý theo FEFO hoặc FIFO & FK \textrightarrow{} \code{lots}\\
+\code{actual\_\allowbreak{}lot\_\allowbreak{}id} & \code{UUID} & Có & – & Lô thực tế đã lấy & FK \textrightarrow{} \code{lots}\\
+\code{serial\_\allowbreak{}numbers} & \code{TEXT[]} & Có & – & Danh sách số serial đã quét & –\\
+\code{target\_\allowbreak{}tote\_\allowbreak{}barcode} & \code{VARCHAR(100)} & Có & – & Mã giỏ, thùng chứa hàng đã lấy & –\\
+\code{qty\_\allowbreak{}to\_\allowbreak{}pick} & \code{NUMERIC(18, 3)} & Không & – & Số lượng cần lấy & –\\
+\code{qty\_\allowbreak{}picked} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đã lấy & –\\
+\code{status} & \code{VARCHAR(30)} & Không & \code{PENDING} & Trạng thái hiện tại của bản ghi & Giá trị: \code{PENDING}, \code{SKIPPED}, \code{PICKED}, \code{EXCEPTION\_\allowbreak{}SHORT}, \code{EXCEPTION\_\allowbreak{}DAMAGED}, \code{EXCEPTION\_\allowbreak{}WRONG\_\allowbreak{}LOT}\\
+\code{exception\_\allowbreak{}reason} & \code{VARCHAR(50)} & Có & – & Lý do ngoại lệ khi soạn & FK \textrightarrow{} \code{reason\_\allowbreak{}codes}\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{goods\_\allowbreak{}issues}} \textendash{} Phiếu xuất kho (GI): phiếu xuất, xe, vận đơn TMS, chữ ký tài xế.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{goods\_\allowbreak{}issues} (Phiếu xuất kho (GI))}\label{tab:t-goods-issues}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{gi\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh phiếu xuất kho (GI) & PK\\
+\code{gi\_\allowbreak{}number} & \code{VARCHAR(100)} & Không & – & Số phiếu xuất kho & UNIQUE\\
+\code{gi\_\allowbreak{}type} & \code{gi\_\allowbreak{}doc\_\allowbreak{}type} & Không & \code{SO\_\allowbreak{}SHIPMENT} & Loại phiếu xuất: giao bán, trả nhà cung cấp, chuyển kho & Giá trị: \code{SO\_\allowbreak{}SHIPMENT}, \code{INTER\_\allowbreak{}WH\_\allowbreak{}TRANSFER}, \code{SUPPLIER\_\allowbreak{}RETURN}\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{order\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu đơn xuất & FK \textrightarrow{} \code{outbound\_\allowbreak{}orders}\\
+\code{vehicle\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu xe và tài xế & FK \textrightarrow{} \code{vehicles\_\allowbreak{}drivers}\\
+\code{tms\_\allowbreak{}waybill\_\allowbreak{}code} & \code{VARCHAR(100)} & Có & – & Mã vận đơn bên TMS & –\\
+\code{tms\_\allowbreak{}waybill\_\allowbreak{}status} & \code{VARCHAR(30)} & Có & \code{PENDING} & Trạng thái vận đơn & Giá trị: \code{PENDING}, \code{CREATED}, \code{CANCELLED}\\
+\code{total\_\allowbreak{}packages} & \code{INT} & Không & \code{0} & Tổng số kiện, hệ thống tự đếm & –\\
+\code{handover\_\allowbreak{}photo\_\allowbreak{}urls} & \code{TEXT[]} & Có & – & Ảnh bàn giao hàng lên xe & –\\
+\code{driver\_\allowbreak{}signature\_\allowbreak{}data} & \code{TEXT} & Có & – & Chữ ký tài xế, bắt buộc trước khi xác nhận GI (trừ trả NCC) & –\\
+\code{driver\_\allowbreak{}signed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm tài xế ký & –\\
+\code{confirmed\_\allowbreak{}by} & \code{UUID} & Có & – & Người xác nhận & FK \textrightarrow{} \code{users}\\
+\code{confirmed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm xác nhận & –\\
+\code{status} & \code{VARCHAR(30)} & Không & \code{PACKING} & Trạng thái hiện tại của bản ghi & Giá trị: \code{PACKING}, \code{WAITING\_\allowbreak{}WAYBILL}, \code{LOADED}, \code{GI\_\allowbreak{}CONFIRMED}, \code{CANCELLED}\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{status} & \code{<>} & Có & – & Trạng thái hiện tại của bản ghi & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{CONSTRAINT chk\_\allowbreak{}driver\_\allowbreak{}sig\_\allowbreak{}before\_\allowbreak{}gi CHECK (status <> 'GI\_\allowbreak{}CONFIRMED' OR gi\_\allowbreak{}type = 'SUPPLIER\_\allowbreak{}RETURN' OR (driver\_\allowbreak{}signature\_\allowbreak{}data IS NOT NULL AND driver\_\allowbreak{}signed\_\allowbreak{}at <= confirmed\_\allowbreak{}at))}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{packages}} \textendash{} Kiện hàng: kiện đóng gói, kích thước, trạng thái lên xe.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{packages} (Kiện hàng)}\label{tab:t-packages}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{package\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh kiện hàng & PK\\
+\code{package\_\allowbreak{}barcode} & \code{VARCHAR(100)} & Không & – & Mã vạch kiện & UNIQUE\\
+\code{order\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu đơn xuất & FK \textrightarrow{} \code{outbound\_\allowbreak{}orders}\\
+\code{pick\_\allowbreak{}session\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu phiên soạn hàng & FK \textrightarrow{} \code{pick\_\allowbreak{}sessions}\\
+\code{gi\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu phiếu xuất kho (GI) & FK \textrightarrow{} \code{goods\_\allowbreak{}issues}\\
+\code{box\_\allowbreak{}type\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu loại thùng & FK \textrightarrow{} \code{box\_\allowbreak{}types}\\
+\code{weight\_\allowbreak{}kg} & \code{NUMERIC(10, 3)} & Không & – & Khối lượng kiện (kg) & –\\
+\code{length\_\allowbreak{}cm} & \code{NUMERIC(8, 2)} & Có & – & Chiều dài kiện (cm) & –\\
+\code{width\_\allowbreak{}cm} & \code{NUMERIC(8, 2)} & Có & – & Chiều rộng kiện (cm) & –\\
+\code{height\_\allowbreak{}cm} & \code{NUMERIC(8, 2)} & Có & – & Chiều cao kiện (cm) & –\\
+\code{packed\_\allowbreak{}by} & \code{UUID} & Có & – & Người đóng gói & FK \textrightarrow{} \code{users}\\
+\code{packed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm đóng gói & –\\
+\code{is\_\allowbreak{}loaded\_\allowbreak{}on\_\allowbreak{}truck} & \code{BOOLEAN} & Không & \code{FALSE} & Kiện đã được quét lên xe & –\\
+\code{loaded\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm lên xe & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{return\_\allowbreak{}orders\_\allowbreak{}complaints}} \textendash{} Hàng trả: hồ sơ RMA từ ERP và giao thất bại từ TMS.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{return\_\allowbreak{}orders\_\allowbreak{}complaints} (Hàng trả)}\label{tab:t-return-orders-complaints}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{return\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh hàng trả & PK\\
+\code{erp\_\allowbreak{}rma\_\allowbreak{}number} & \code{VARCHAR(100)} & Không & – & Số hồ sơ trả hàng (RMA) bên ERP & UNIQUE\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{record\_\allowbreak{}type} & \code{VARCHAR(30)} & Không & \code{RMA\_\allowbreak{}RETURN} & Nguồn hồ sơ: RMA từ ERP hoặc giao thất bại từ TMS & –\\
+\code{related\_\allowbreak{}order\_\allowbreak{}id} & \code{UUID} & Có & – & Đơn xuất gốc & FK \textrightarrow{} \code{outbound\_\allowbreak{}orders}\\
+\code{customer\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu khách hàng & FK \textrightarrow{} \code{customers}\\
+\code{issue\_\allowbreak{}type} & \code{VARCHAR(30)} & Không & – & Vấn đề: thiếu, hư, sai hàng, giao thất bại & Giá trị: \code{SHORTAGE}, \code{DAMAGED}, \code{WRONG\_\allowbreak{}ITEM}, \code{DELIVERY\_\allowbreak{}FAILED}\\
+\code{inspection\_\allowbreak{}photo\_\allowbreak{}urls} & \code{TEXT[]} & Có & – & Ảnh kiểm tra hàng trả & –\\
+\code{manager\_\allowbreak{}decision} & \code{VARCHAR(40)} & Có & – & Quyết định xử lý của Quản lý kho & –\\
+\code{decision\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do của quyết định & –\\
+\code{physical\_\allowbreak{}disposition} & \code{VARCHAR(30)} & Có & – & Hướng xử lý hàng: nhập lại kệ, cách ly, hủy, trả NCC & –\\
+\code{return\_\allowbreak{}pallet\_\allowbreak{}id} & \code{UUID} & Có & – & Pallet hàng trả dùng để sinh task cất & FK \textrightarrow{} \code{pallets}\\
+\code{received\_\allowbreak{}by} & \code{UUID} & Có & – & Người nhận hàng trả & FK \textrightarrow{} \code{users}\\
+\code{status} & \code{VARCHAR(30)} & Không & \code{PENDING\_\allowbreak{}RECEIPT} & Trạng thái hiện tại của bản ghi & Giá trị: \code{PENDING\_\allowbreak{}RECEIPT}, \code{INSPECTED}, \code{PUTAWAY\_\allowbreak{}PENDING}, \code{CLOSED}\\
+\code{closed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm đóng chứng từ & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{CHECK (record\_\allowbreak{}type IN ('RMA\_\allowbreak{}RETURN', 'FAILED\_\allowbreak{}DELIVERY'))}; \code{CHECK (manager\_\allowbreak{}decision IS NULL OR manager\_\allowbreak{}decision IN ('ACCEPT\_\allowbreak{}RETURN', 'REJECT'))}; \code{CHECK (physical\_\allowbreak{}disposition IS NULL OR physical\_\allowbreak{}disposition IN ('RESTOCK', 'DAMAGED\_\allowbreak{}ZONE'))}\par}\medskip
+\subsection{Nhóm D: Kiểm kê, điều chỉnh, phê duyệt và task}
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{cycle\_\allowbreak{}count\_\allowbreak{}sheets}} \textendash{} Phiếu kiểm kê: phiếu kiểm kê định kỳ, ngẫu nhiên, toàn bộ.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{cycle\_\allowbreak{}count\_\allowbreak{}sheets} (Phiếu kiểm kê)}\label{tab:t-cycle-count-sheets}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{count\_\allowbreak{}sheet\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh phiếu kiểm kê & PK\\
+\code{sheet\_\allowbreak{}number} & \code{VARCHAR(100)} & Không & – & Số phiếu kiểm kê & UNIQUE\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{count\_\allowbreak{}type} & \code{VARCHAR(30)} & Không & – & Loại kiểm kê: định kỳ, ngẫu nhiên, toàn bộ, do thiếu hàng & Giá trị: \code{PERIODIC}, \code{RANDOM}, \code{FULL}, \code{SHORTAGE\_\allowbreak{}TRIGGERED}\\
+\code{created\_\allowbreak{}by} & \code{UUID} & Không & – & Người tạo bản ghi & FK \textrightarrow{} \code{users}\\
+\code{due\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & – & Hạn hoàn thành phiếu & –\\
+\code{status} & \code{VARCHAR(30)} & Không & \code{OPEN} & Trạng thái hiện tại của bản ghi & Giá trị: \code{OPEN}, \code{COUNTING}, \code{PENDING\_\allowbreak{}APPROVAL}, \code{COMPLETED}, \code{CLOSED}\\
+\code{closed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm đóng chứng từ & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{cycle\_\allowbreak{}count\_\allowbreak{}lines}} \textendash{} Dòng kiểm kê: số hệ thống chụp lại, số đếm cuối, chênh lệch.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{cycle\_\allowbreak{}count\_\allowbreak{}lines} (Dòng kiểm kê)}\label{tab:t-cycle-count-lines}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{count\_\allowbreak{}line\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh dòng kiểm kê & PK\\
+\code{count\_\allowbreak{}sheet\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu phiếu kiểm kê & FK \textrightarrow{} \code{cycle\_\allowbreak{}count\_\allowbreak{}sheets}\\
+\code{location\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu vị trí & FK \textrightarrow{} \code{locations}\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{lot\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu lô hàng & FK \textrightarrow{} \code{lots}\\
+\code{system\_\allowbreak{}qty\_\allowbreak{}snapshot} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng hệ thống chụp lúc khóa vị trí; ẩn khi đếm mù & –\\
+\code{final\_\allowbreak{}counted\_\allowbreak{}qty} & \code{NUMERIC(18, 3)} & Có & – & Số lượng đếm của lần mới nhất & –\\
+\code{variance\_\allowbreak{}qty} & \code{NUMERIC(18, 3)} & Có & – & Số lượng lệch & –\\
+\code{variance\_\allowbreak{}pct} & \code{NUMERIC(8, 2)} & Có & – & Phần trăm lệch, để so với dung sai Z & –\\
+\code{variance\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Có & – & Giá trị lệch & –\\
+\code{recount\_\allowbreak{}count} & \code{INT} & Không & \code{0} & Số lần đã đếm lại dòng & –\\
+\code{anomaly\_\allowbreak{}type} & \code{VARCHAR(30)} & Có & \code{NONE} & Bất thường: vị trí trống, hàng lạ & Giá trị: \code{NONE}, \code{EMPTY\_\allowbreak{}LOCATION}, \code{UNKNOWN\_\allowbreak{}ITEM}\\
+\code{status} & \code{VARCHAR(30)} & Không & \code{PENDING} & Trạng thái hiện tại của bản ghi & Giá trị: \code{PENDING}, \code{COUNTED}, \code{RECOUNTING}, \code{AUTO\_\allowbreak{}APPROVED\_\allowbreak{}Z}, \code{PENDING\_\allowbreak{}D1}, \code{PENDING\_\allowbreak{}D2}, \code{PENDING\_\allowbreak{}D3}, \code{APPROVED}\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{cycle\_\allowbreak{}count\_\allowbreak{}attempts}} \textendash{} Lần đếm: từng lần đếm mù và đếm lại của một dòng.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{cycle\_\allowbreak{}count\_\allowbreak{}attempts} (Lần đếm)}\label{tab:t-cycle-count-attempts}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{attempt\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh lần đếm & PK\\
+\code{count\_\allowbreak{}line\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu dòng kiểm kê & FK \textrightarrow{} \code{cycle\_\allowbreak{}count\_\allowbreak{}lines}\\
+\code{attempt\_\allowbreak{}no} & \code{INT} & Không & – & Lần đếm (1 là lần đầu, từ 2 là đếm lại mù) & –\\
+\code{counter\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Không & – & Người đếm & FK \textrightarrow{} \code{users}\\
+\code{blind\_\allowbreak{}counted\_\allowbreak{}qty} & \code{NUMERIC(18, 3)} & Không & – & Số lượng đếm mù & –\\
+\code{same\_\allowbreak{}counter\_\allowbreak{}override\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do để người đếm cũ đếm lại [Q\#18] & –\\
+\code{counted\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm đếm & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{UNIQUE (count\_\allowbreak{}line\_\allowbreak{}id, attempt\_\allowbreak{}no)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{stock\_\allowbreak{}adjustments}} \textendash{} Điều chỉnh tồn, hủy hàng: đề xuất điều chỉnh tồn và hủy hàng, bước tiêu hủy.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{stock\_\allowbreak{}adjustments} (Điều chỉnh tồn, hủy hàng)}\label{tab:t-stock-adjustments}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{adjustment\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh điều chỉnh tồn, hủy hàng & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{adjustment\_\allowbreak{}type} & \code{VARCHAR(30)} & Không & – & Loại đề xuất: điều chỉnh tồn hoặc hủy hàng & \code{adjustment\_\allowbreak{}type IN ('ADJUSTMENT', 'SCRAP')}\\
+\code{location\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu vị trí & FK \textrightarrow{} \code{locations}\\
+\code{sku\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hàng hóa (SKU) & FK \textrightarrow{} \code{skus}\\
+\code{lot\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu lô hàng & FK \textrightarrow{} \code{lots}\\
+\code{source\_\allowbreak{}pallet\_\allowbreak{}id} & \code{UUID} & Có & – & Pallet chứa hàng cần điều chỉnh & FK \textrightarrow{} \code{pallets}\\
+\code{damaged\_\allowbreak{}pallet\_\allowbreak{}id} & \code{UUID} & Có & – & Pallet tách riêng chứa phần hàng hư & FK \textrightarrow{} \code{pallets}\\
+\code{qty\_\allowbreak{}adjustment} & \code{NUMERIC(18, 3)} & Không & – & Số lượng điều chỉnh & –\\
+\code{total\_\allowbreak{}value\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Không & – & Tổng giá trị điều chỉnh, theo giá vốn ERP & –\\
+\code{reason\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Lý do điều chỉnh & FK \textrightarrow{} \code{reason\_\allowbreak{}codes}\\
+\code{proposal\_\allowbreak{}photo\_\allowbreak{}urls} & \code{TEXT[]} & Có & – & Ảnh kèm đề xuất & –\\
+\code{proposed\_\allowbreak{}by} & \code{UUID} & Không & – & Người đề xuất & FK \textrightarrow{} \code{users}\\
+\code{proposed\_\allowbreak{}by\_\allowbreak{}role} & \code{VARCHAR(30)} & Không & – & Vai trò người đề xuất, quyết định cấp duyệt bắt đầu & –\\
+\code{status} & \code{approval\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{PENDING\_\allowbreak{}D2} & Trạng thái hiện tại của bản ghi & Giá trị: \code{PENDING\_\allowbreak{}D1}, \code{PENDING\_\allowbreak{}D2}, \code{PENDING\_\allowbreak{}D3}, \code{NEED\_\allowbreak{}INFO}, \code{APPROVED}, \code{REJECTED}, \code{EXPIRED}\\
+\code{execution\_\allowbreak{}status} & \code{post\_\allowbreak{}approval\_\allowbreak{}exec\_\allowbreak{}status} & Không & \code{WAITING\_\allowbreak{}EXECUTION} & Trạng thái thực thi sau khi duyệt & Giá trị: \code{NOT\_\allowbreak{}APPLICABLE}, \code{WAITING\_\allowbreak{}EXECUTION}, \code{WAITING\_\allowbreak{}SCRAP\_\allowbreak{}EXECUTION}, \code{EXECUTED\_\allowbreak{}INVENTORY}, \code{SCRAP\_\allowbreak{}EXECUTED}, \code{SYNCED\_\allowbreak{}ERP}, \code{FAILED\_\allowbreak{}SYNC}\\
+\code{scrap\_\allowbreak{}executed\_\allowbreak{}by} & \code{UUID} & Có & – & Người thực hiện tiêu hủy & FK \textrightarrow{} \code{users}\\
+\code{scrap\_\allowbreak{}execution\_\allowbreak{}photos} & \code{TEXT[]} & Có & – & Ảnh tiêu hủy & –\\
+\code{scrap\_\allowbreak{}report\_\allowbreak{}doc\_\allowbreak{}url} & \code{TEXT} & Có & – & Biên bản tiêu hủy & –\\
+\code{scrap\_\allowbreak{}executed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm tiêu hủy & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{approval\_\allowbreak{}requests}} \textendash{} Hồ sơ phê duyệt: hồ sơ duyệt nhiều cấp D1, D2, D3: lệch nhận, lệch kiểm kê, điều chỉnh, hủy hàng, làm thêm.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{approval\_\allowbreak{}requests} (Hồ sơ phê duyệt)}\label{tab:t-approval-requests}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{approval\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh hồ sơ phê duyệt & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{object\_\allowbreak{}type} & \code{approval\_\allowbreak{}object\_\allowbreak{}type} & Không & – & Loại hồ sơ cần duyệt: lệch nhận hàng, lệch kiểm kê, điều chỉnh tồn, hủy hàng, làm thêm giờ & Giá trị: \code{GRN\_\allowbreak{}DISCREPANCY}, \code{CYCLE\_\allowbreak{}COUNT\_\allowbreak{}DIFF}, \code{STOCK\_\allowbreak{}ADJUSTMENT}, \code{STOCK\_\allowbreak{}SCRAP}, \code{OVERTIME\_\allowbreak{}REQUEST}\\
+\code{object\_\allowbreak{}id} & \code{UUID} & Không & – & Mã hồ sơ gốc & –\\
+\code{proposer\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Không & – & Người lập hồ sơ (không được tự duyệt) & FK \textrightarrow{} \code{users}\\
+\code{current\_\allowbreak{}tier} & \code{approval\_\allowbreak{}tier\_\allowbreak{}type} & Không & – & Cấp duyệt hiện tại & Giá trị: \code{AUTO\_\allowbreak{}TOLERANCE\_\allowbreak{}Z}, \code{D1\_\allowbreak{}THUKHO}, \code{D2\_\allowbreak{}QUANLY}, \code{D3\_\allowbreak{}BGD}\\
+\code{status} & \code{approval\_\allowbreak{}status\_\allowbreak{}type} & Không & – & Trạng thái hồ sơ: chờ D1, D2, D3, cần bổ sung thông tin, đã duyệt, từ chối, quá hạn & Giá trị: \code{PENDING\_\allowbreak{}D1}, \code{PENDING\_\allowbreak{}D2}, \code{PENDING\_\allowbreak{}D3}, \code{NEED\_\allowbreak{}INFO}, \code{APPROVED}, \code{REJECTED}, \code{EXPIRED}\\
+\code{execution\_\allowbreak{}status} & \code{post\_\allowbreak{}approval\_\allowbreak{}exec\_\allowbreak{}status} & Không & \code{WAITING\_\allowbreak{}EXECUTION} & Trạng thái thực thi sau khi duyệt & Giá trị: \code{NOT\_\allowbreak{}APPLICABLE}, \code{WAITING\_\allowbreak{}EXECUTION}, \code{WAITING\_\allowbreak{}SCRAP\_\allowbreak{}EXECUTION}, \code{EXECUTED\_\allowbreak{}INVENTORY}, \code{SCRAP\_\allowbreak{}EXECUTED}, \code{SYNCED\_\allowbreak{}ERP}, \code{FAILED\_\allowbreak{}SYNC}\\
+\code{discrepancy\_\allowbreak{}value\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Không & \code{0} & Giá trị chênh lệch, dùng để chọn cấp duyệt & –\\
+\code{locked\_\allowbreak{}by\_\allowbreak{}viewer\_\allowbreak{}id} & \code{UUID} & Có & – & Người đang mở hồ sơ, chặn hai người duyệt cùng lúc & FK \textrightarrow{} \code{users}\\
+\code{locked\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm khóa hồ sơ để xem & –\\
+\code{sla\_\allowbreak{}due\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Hạn xử lý theo SLA [Q\#14] & –\\
+\code{final\_\allowbreak{}decided\_\allowbreak{}by} & \code{UUID} & Có & – & Người ra quyết định cuối & FK \textrightarrow{} \code{users}\\
+\code{final\_\allowbreak{}decided\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm ra quyết định cuối & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{CONSTRAINT chk\_\allowbreak{}sod\_\allowbreak{}no\_\allowbreak{}self\_\allowbreak{}approval CHECK (final\_\allowbreak{}decided\_\allowbreak{}by IS NULL OR final\_\allowbreak{}decided\_\allowbreak{}by <> proposer\_\allowbreak{}user\_\allowbreak{}id)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{approval\_\allowbreak{}histories}} \textendash{} Lịch sử phê duyệt: từng bước duyệt, từ chối, chuyển cấp.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{approval\_\allowbreak{}histories} (Lịch sử phê duyệt)}\label{tab:t-approval-histories}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{history\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh lịch sử phê duyệt & PK\\
+\code{approval\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu hồ sơ phê duyệt & FK \textrightarrow{} \code{approval\_\allowbreak{}requests}\\
+\code{tier} & \code{approval\_\allowbreak{}tier\_\allowbreak{}type} & Không & – & Cấp duyệt của bước & Giá trị: \code{AUTO\_\allowbreak{}TOLERANCE\_\allowbreak{}Z}, \code{D1\_\allowbreak{}THUKHO}, \code{D2\_\allowbreak{}QUANLY}, \code{D3\_\allowbreak{}BGD}\\
+\code{actor\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Không & – & Người thực hiện thao tác & FK \textrightarrow{} \code{users}\\
+\code{delegated\_\allowbreak{}from\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Có & – & Duyệt thay cho người ủy quyền nào & FK \textrightarrow{} \code{users}\\
+\code{action} & \code{VARCHAR(30)} & Không & – & Thao tác: duyệt, từ chối, chuyển cấp, yêu cầu đếm lại & –\\
+\code{recommendation\_\allowbreak{}or\_\allowbreak{}reason} & \code{TEXT} & Có & – & Ý kiến hoặc lý do kèm thao tác & –\\
+\code{reauth\_\allowbreak{}method} & \code{VARCHAR(30)} & Có & – & Cách xác thực lại: sinh trắc học hoặc mật khẩu [Q\#10] & Giá trị: \code{BIOMETRIC}, \code{PASSWORD}\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{CHECK (action IN ('APPROVE', 'REJECT', 'REQUEST\_\allowbreak{}RECOUNT', 'ESCALATE\_\allowbreak{}NEXT\_\allowbreak{}TIER', 'RETURN\_\allowbreak{}FOR\_\allowbreak{}INFO', 'RESUBMIT\_\allowbreak{}INFO'))}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{approval\_\allowbreak{}delegations}} \textendash{} Ủy quyền duyệt: ủy quyền duyệt D1, D2, D3 khi vắng mặt.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{approval\_\allowbreak{}delegations} (Ủy quyền duyệt)}\label{tab:t-approval-delegations}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{delegation\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh ủy quyền duyệt & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{grantor\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Không & – & Người ủy quyền & FK \textrightarrow{} \code{users}\\
+\code{grantee\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Không & – & Người được ủy quyền & FK \textrightarrow{} \code{users}\\
+\code{approval\_\allowbreak{}tier} & \code{approval\_\allowbreak{}tier\_\allowbreak{}type} & Không & – & Cấp duyệt được ủy quyền (D1, D2, D3) & Giá trị: \code{AUTO\_\allowbreak{}TOLERANCE\_\allowbreak{}Z}, \code{D1\_\allowbreak{}THUKHO}, \code{D2\_\allowbreak{}QUANLY}, \code{D3\_\allowbreak{}BGD}\\
+\code{allowed\_\allowbreak{}object\_\allowbreak{}types} & \code{approval\_\allowbreak{}object\_\allowbreak{}type[]} & Không & – & Các loại hồ sơ được duyệt thay & Giá trị: \code{GRN\_\allowbreak{}DISCREPANCY}, \code{CYCLE\_\allowbreak{}COUNT\_\allowbreak{}DIFF}, \code{STOCK\_\allowbreak{}ADJUSTMENT}, \code{STOCK\_\allowbreak{}SCRAP}, \code{OVERTIME\_\allowbreak{}REQUEST}\\
+\code{max\_\allowbreak{}limit\_\allowbreak{}amount} & \code{NUMERIC(18, 2)} & Có & – & Giá trị tối đa được duyệt thay & –\\
+\code{valid\_\allowbreak{}from} & \code{TIMESTAMPTZ} & Không & – & Thời điểm ủy quyền bắt đầu & –\\
+\code{valid\_\allowbreak{}until} & \code{TIMESTAMPTZ} & Không & – & Thời điểm ủy quyền hết hạn & –\\
+\code{status} & \code{VARCHAR(20)} & Không & \code{ACTIVE} & Trạng thái: hiệu lực, thu hồi sớm, tự hết hạn & Giá trị: \code{ACTIVE}, \code{REVOKED\_\allowbreak{}EARLY}, \code{EXPIRED\_\allowbreak{}AUTO}\\
+\code{revoked\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm thu hồi & –\\
+\code{revoked\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do thu hồi & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{CONSTRAINT chk\_\allowbreak{}no\_\allowbreak{}self\_\allowbreak{}delegation CHECK (grantor\_\allowbreak{}user\_\allowbreak{}id <> grantee\_\allowbreak{}user\_\allowbreak{}id)}; \code{CONSTRAINT chk\_\allowbreak{}delegation\_\allowbreak{}dates CHECK (valid\_\allowbreak{}until > valid\_\allowbreak{}from)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{tasks}} \textendash{} Công việc (task): task nhận, cất, soạn, đóng gói, kiểm kê giao cho nhân viên.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{tasks} (Công việc (task))}\label{tab:t-tasks}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{task\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh công việc (task) & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{task\_\allowbreak{}type} & \code{task\_\allowbreak{}type} & Không & – & Loại task: nhận, cất, soạn, đóng gói, kiểm kê, đếm lại, lấy hàng trả, chuyển nội bộ, trả kệ, tiêu hủy & Giá trị: \code{RECEIVING}, \code{PUTAWAY}, \code{PICKING}, \code{PACKING}, \code{CYCLE\_\allowbreak{}COUNT}, \code{RECOUNT}, \code{RETURN\_\allowbreak{}PICKING}, \code{INTERNAL\_\allowbreak{}MOVE}, \code{RETURN\_\allowbreak{}TO\_\allowbreak{}SHELF}, \code{SCRAP\_\allowbreak{}EXECUTION}\\
+\code{stage} & \code{work\_\allowbreak{}stage\_\allowbreak{}type} & Không & – & Khâu của task & Giá trị: \code{NHAN\_\allowbreak{}HANG}, \code{CAT\_\allowbreak{}HANG}, \code{SOAN\_\allowbreak{}HANG}, \code{DONG\_\allowbreak{}GOI\_\allowbreak{}XUAT}, \code{KIEM\_\allowbreak{}KE}, \code{QUAN\_\allowbreak{}LY\_\allowbreak{}CHUNG}\\
+\code{zone\_\allowbreak{}id} & \code{UUID} & Có & – & Khu vực thực hiện & FK \textrightarrow{} \code{zones}\\
+\code{ref\_\allowbreak{}doc\_\allowbreak{}type} & \code{VARCHAR(40)} & Không & – & Loại chứng từ gốc & Giá trị: \code{GRN}, \code{PALLET}, \code{PICK\_\allowbreak{}SESSION}, \code{SO}, \code{GI}, \code{CYCLE\_\allowbreak{}COUNT}, \code{STOCK\_\allowbreak{}ADJ}, \code{RMA}\\
+\code{ref\_\allowbreak{}doc\_\allowbreak{}id} & \code{UUID} & Không & – & Mã chứng từ gốc & –\\
+\code{priority} & \code{task\_\allowbreak{}priority\_\allowbreak{}type} & Không & \code{NORMAL} & Mức ưu tiên & Giá trị: \code{NORMAL}, \code{HIGH}, \code{URGENT}\\
+\code{status} & \code{task\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{UNASSIGNED} & Trạng thái task: chưa giao, đã giao, đang làm, tạm dừng do mất mạng, xong, bị từ chối, hủy & Giá trị: \code{UNASSIGNED}, \code{ASSIGNED}, \code{IN\_\allowbreak{}PROGRESS}, \code{PAUSED\_\allowbreak{}OFFLINE}, \code{COMPLETED}, \code{REJECTED}, \code{CANCELLED}\\
+\code{assigned\_\allowbreak{}to} & \code{UUID} & Có & – & Nhân viên được giao & FK \textrightarrow{} \code{users}\\
+\code{assigned\_\allowbreak{}by} & \code{UUID} & Có & – & Người giao task & FK \textrightarrow{} \code{users}\\
+\code{sla\_\allowbreak{}due\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Hạn xử lý theo SLA & –\\
+\code{progress\_\allowbreak{}pct} & \code{NUMERIC(5, 2)} & Không & \code{0} & Phần trăm hoàn thành & –\\
+\code{completed\_\allowbreak{}qty} & \code{NUMERIC(18, 3)} & Không & \code{0} & Số lượng đã làm & –\\
+\code{rejection\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do nhân viên từ chối task & –\\
+\code{version\_\allowbreak{}no} & \code{INT} & Không & \code{1} & Số phiên bản bản ghi, chống ghi đè khi nhiều người sửa cùng lúc & –\\
+\code{started\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm bắt đầu thực hiện & –\\
+\code{completed\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm hoàn tất & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\code{updated\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm cập nhật gần nhất & –\\
+\end{longtable}\endgroup\par
+
+\subsection{Nhóm E: Nhân lực, cảnh báo, tích hợp và nhật ký}
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{shifts}} \textendash{} Ca làm việc: danh mục ca của kho.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{shifts} (Ca làm việc)}\label{tab:t-shifts}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{shift\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh ca làm việc & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{shift\_\allowbreak{}code} & \code{VARCHAR(30)} & Không & – & Mã ca & –\\
+\code{shift\_\allowbreak{}name} & \code{VARCHAR(100)} & Không & – & Tên ca & –\\
+\code{start\_\allowbreak{}time} & \code{TIME} & Không & – & Giờ bắt đầu ca & –\\
+\code{end\_\allowbreak{}time} & \code{TIME} & Không & – & Giờ kết thúc ca & –\\
+\code{is\_\allowbreak{}overnight} & \code{BOOLEAN} & Không & \code{FALSE} & Ca qua nửa đêm & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{UNIQUE (warehouse\_\allowbreak{}id, shift\_\allowbreak{}code)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{shift\_\allowbreak{}rosters}} \textendash{} Lịch ca: phân ca theo ngày, khâu và chuyên cần.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{shift\_\allowbreak{}rosters} (Lịch ca)}\label{tab:t-shift-rosters}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{roster\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh lịch ca & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{shift\_\allowbreak{}date} & \code{DATE} & Không & – & Ngày làm việc & –\\
+\code{shift\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu ca làm việc & FK \textrightarrow{} \code{shifts}\\
+\code{user\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu người dùng & FK \textrightarrow{} \code{users}\\
+\code{assigned\_\allowbreak{}stage} & \code{work\_\allowbreak{}stage\_\allowbreak{}type} & Không & – & Khâu được phân trong ca & Giá trị: \code{NHAN\_\allowbreak{}HANG}, \code{CAT\_\allowbreak{}HANG}, \code{SOAN\_\allowbreak{}HANG}, \code{DONG\_\allowbreak{}GOI\_\allowbreak{}XUAT}, \code{KIEM\_\allowbreak{}KE}, \code{QUAN\_\allowbreak{}LY\_\allowbreak{}CHUNG}\\
+\code{attendance\_\allowbreak{}status} & \code{VARCHAR(30)} & Không & \code{SCHEDULED} & Chuyên cần: theo lịch, có mặt, trễ, vắng, nghỉ phép & Giá trị: \code{SCHEDULED}, \code{PRESENT}, \code{LATE}, \code{ABSENT}, \code{ON\_\allowbreak{}LEAVE}\\
+\code{is\_\allowbreak{}incident\_\allowbreak{}shift\_\allowbreak{}excluded} & \code{BOOLEAN} & Không & \code{FALSE} & Ca có sự cố, loại khỏi so sánh KPI [Q\#17] & –\\
+\code{incident\_\allowbreak{}exclusion\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do loại ca khỏi KPI & –\\
+\end{longtable}\endgroup\par
+
+{\footnotesize\noindent\textit{Ràng buộc mức bảng:} \code{UNIQUE (shift\_\allowbreak{}date, shift\_\allowbreak{}id, user\_\allowbreak{}id)}\par}\medskip
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{shift\_\allowbreak{}swap\_\allowbreak{}requests}} \textendash{} Yêu cầu đổi ca: đổi ca, chỉ dùng khi lập lịch ca trong WMS.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{shift\_\allowbreak{}swap\_\allowbreak{}requests} (Yêu cầu đổi ca)}\label{tab:t-shift-swap-requests}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{swap\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh yêu cầu đổi ca & PK\\
+\code{requester\_\allowbreak{}roster\_\allowbreak{}id} & \code{UUID} & Không & – & Lịch ca của người xin đổi & FK \textrightarrow{} \code{shift\_\allowbreak{}rosters}\\
+\code{target\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Có & – & Người được đề nghị đổi ca & FK \textrightarrow{} \code{users}\\
+\code{reason} & \code{TEXT} & Không & – & Lý do của yêu cầu & –\\
+\code{status} & \code{VARCHAR(20)} & Không & \code{PENDING} & Trạng thái: chờ, đồng ý, từ chối & Giá trị: \code{PENDING}, \code{APPROVED}, \code{REJECTED}\\
+\code{decided\_\allowbreak{}by} & \code{UUID} & Có & – & Người quyết định & FK \textrightarrow{} \code{users}\\
+\code{decision\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do của quyết định & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{overtime\_\allowbreak{}requests}} \textendash{} Yêu cầu làm thêm: đề xuất làm thêm theo khâu.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{overtime\_\allowbreak{}requests} (Yêu cầu làm thêm)}\label{tab:t-overtime-requests}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{ot\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh yêu cầu làm thêm & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{shift\_\allowbreak{}date} & \code{DATE} & Không & – & Ngày làm việc & –\\
+\code{stage} & \code{work\_\allowbreak{}stage\_\allowbreak{}type} & Không & – & Khâu cần làm thêm & Giá trị: \code{NHAN\_\allowbreak{}HANG}, \code{CAT\_\allowbreak{}HANG}, \code{SOAN\_\allowbreak{}HANG}, \code{DONG\_\allowbreak{}GOI\_\allowbreak{}XUAT}, \code{KIEM\_\allowbreak{}KE}, \code{QUAN\_\allowbreak{}LY\_\allowbreak{}CHUNG}\\
+\code{requested\_\allowbreak{}headcount} & \code{INT} & Không & – & Số người cần làm thêm & –\\
+\code{planned\_\allowbreak{}hours} & \code{NUMERIC(4, 2)} & Không & – & Số giờ dự kiến & –\\
+\code{reason} & \code{TEXT} & Không & – & Lý do của yêu cầu & –\\
+\code{proposed\_\allowbreak{}by} & \code{UUID} & Không & – & Người đề xuất & FK \textrightarrow{} \code{users}\\
+\code{approval\_\allowbreak{}status} & \code{approval\_\allowbreak{}status\_\allowbreak{}type} & Không & \code{PENDING\_\allowbreak{}D2} & Trạng thái duyệt làm thêm & Giá trị: \code{PENDING\_\allowbreak{}D1}, \code{PENDING\_\allowbreak{}D2}, \code{PENDING\_\allowbreak{}D3}, \code{NEED\_\allowbreak{}INFO}, \code{APPROVED}, \code{REJECTED}, \code{EXPIRED}\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{overtime\_\allowbreak{}participants}} \textendash{} Người làm thêm: nhân viên được mời làm thêm và giờ thực tế.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{overtime\_\allowbreak{}participants} (Người làm thêm)}\label{tab:t-overtime-participants}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{ot\_\allowbreak{}id}} & \code{UUID} & Không & – & Tham chiếu yêu cầu làm thêm & PK; FK \textrightarrow{} \code{overtime\_\allowbreak{}requests}\\
+\textbf{\code{user\_\allowbreak{}id}} & \code{UUID} & Không & – & Tham chiếu người dùng & PK; FK \textrightarrow{} \code{users}\\
+\code{worker\_\allowbreak{}response} & \code{VARCHAR(20)} & Không & \code{INVITED} & Phản hồi của nhân viên: được mời, nhận, từ chối & Giá trị: \code{INVITED}, \code{ACCEPTED}, \code{DECLINED}\\
+\code{decline\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do từ chối làm thêm & –\\
+\code{actual\_\allowbreak{}hours\_\allowbreak{}logged} & \code{NUMERIC(4, 2)} & Có & – & Giờ làm thêm thực tế, đẩy sang HR & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{cross\_\allowbreak{}stage\_\allowbreak{}transfers}} \textendash{} Điều động liên khâu: điều động nhân viên tạm thời sang khâu khác.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{cross\_\allowbreak{}stage\_\allowbreak{}transfers} (Điều động liên khâu)}\label{tab:t-cross-stage-transfers}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{transfer\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh điều động liên khâu & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{user\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu người dùng & FK \textrightarrow{} \code{users}\\
+\code{from\_\allowbreak{}stage} & \code{work\_\allowbreak{}stage\_\allowbreak{}type} & Không & – & Khâu cũ & Giá trị: \code{NHAN\_\allowbreak{}HANG}, \code{CAT\_\allowbreak{}HANG}, \code{SOAN\_\allowbreak{}HANG}, \code{DONG\_\allowbreak{}GOI\_\allowbreak{}XUAT}, \code{KIEM\_\allowbreak{}KE}, \code{QUAN\_\allowbreak{}LY\_\allowbreak{}CHUNG}\\
+\code{to\_\allowbreak{}stage} & \code{work\_\allowbreak{}stage\_\allowbreak{}type} & Không & – & Khâu mới & Giá trị: \code{NHAN\_\allowbreak{}HANG}, \code{CAT\_\allowbreak{}HANG}, \code{SOAN\_\allowbreak{}HANG}, \code{DONG\_\allowbreak{}GOI\_\allowbreak{}XUAT}, \code{KIEM\_\allowbreak{}KE}, \code{QUAN\_\allowbreak{}LY\_\allowbreak{}CHUNG}\\
+\code{proposed\_\allowbreak{}by} & \code{UUID} & Có & – & Thủ kho đề xuất điều động & FK \textrightarrow{} \code{users}\\
+\code{approved\_\allowbreak{}by} & \code{UUID} & Có & – & Quản lý duyệt & FK \textrightarrow{} \code{users}\\
+\code{effective\_\allowbreak{}from} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm bắt đầu điều động & –\\
+\code{effective\_\allowbreak{}until} & \code{TIMESTAMPTZ} & Không & – & Thời điểm kết thúc, tự trả về khâu cũ & –\\
+\code{status} & \code{VARCHAR(20)} & Không & \code{ACTIVE} & Trạng thái hiện tại của bản ghi & –\\
+\code{worker\_\allowbreak{}reject\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do nhân viên từ chối điều động & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{shift\_\allowbreak{}handovers}} \textendash{} Bàn giao ca: số liệu và ghi chú bàn giao giữa hai ca.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{shift\_\allowbreak{}handovers} (Bàn giao ca)}\label{tab:t-shift-handovers}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{handover\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh bàn giao ca & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{shift\_\allowbreak{}date} & \code{DATE} & Không & – & Ngày làm việc & –\\
+\code{from\_\allowbreak{}shift\_\allowbreak{}id} & \code{UUID} & Không & – & Ca bàn giao & FK \textrightarrow{} \code{shifts}\\
+\code{from\_\allowbreak{}supervisor\_\allowbreak{}id} & \code{UUID} & Không & – & Trưởng ca giao & FK \textrightarrow{} \code{users}\\
+\code{to\_\allowbreak{}supervisor\_\allowbreak{}id} & \code{UUID} & Không & – & Trưởng ca nhận & FK \textrightarrow{} \code{users}\\
+\code{unfinished\_\allowbreak{}tasks\_\allowbreak{}count} & \code{INT} & Không & \code{0} & Số task chưa xong khi bàn giao & –\\
+\code{urgent\_\allowbreak{}orders\_\allowbreak{}count} & \code{INT} & Không & \code{0} & Số đơn khẩn còn tồn & –\\
+\code{locked\_\allowbreak{}locations\_\allowbreak{}count} & \code{INT} & Không & \code{0} & Số vị trí đang khóa & –\\
+\code{pending\_\allowbreak{}approvals\_\allowbreak{}count} & \code{INT} & Không & \code{0} & Số hồ sơ chờ duyệt & –\\
+\code{handover\_\allowbreak{}notes} & \code{TEXT} & Có & – & Ghi chú bàn giao & –\\
+\code{shift\_\allowbreak{}report\_\allowbreak{}summary} & \code{JSONB} & Có & – & Tóm tắt báo cáo ca & –\\
+\code{acknowledged\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm trưởng ca sau xác nhận nhận ca & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{user\_\allowbreak{}certifications}} \textendash{} Chứng nhận nhân viên: chứng nhận xe nâng, kho lạnh, hàng nguy hiểm.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{user\_\allowbreak{}certifications} (Chứng nhận nhân viên)}\label{tab:t-user-certifications}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{user\_\allowbreak{}cert\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh chứng nhận nhân viên & PK\\
+\code{user\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu người dùng & FK \textrightarrow{} \code{users}\\
+\code{cert\_\allowbreak{}type\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Loại chứng nhận: xe nâng, kho lạnh, hàng nguy hiểm, đủ điều kiện khâu & Giá trị: \code{FORKLIFT}, \code{COLD\_\allowbreak{}STORAGE}, \code{HAZMAT}, \code{STAGE\_\allowbreak{}QUALIFICATION}\\
+\code{issued\_\allowbreak{}date} & \code{DATE} & Không & – & Ngày cấp & –\\
+\code{expiry\_\allowbreak{}date} & \code{DATE} & Có & – & Ngày hết hạn chứng nhận & –\\
+\code{attachment\_\allowbreak{}url} & \code{TEXT} & Có & – & Tệp đính kèm chứng nhận & –\\
+\code{status} & \code{VARCHAR(20)} & Không & \code{VALID} & Trạng thái: còn hiệu lực, hết hạn, thu hồi & Giá trị: \code{VALID}, \code{EXPIRED}, \code{REVOKED}\\
+\code{revoked\_\allowbreak{}reason} & \code{TEXT} & Có & – & Lý do thu hồi & –\\
+\code{revoked\_\allowbreak{}by} & \code{UUID} & Có & – & Người thu hồi & FK \textrightarrow{} \code{users}\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{safety\_\allowbreak{}incidents}} \textendash{} Sự cố an toàn: tai nạn, sự cố suýt xảy ra.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{safety\_\allowbreak{}incidents} (Sự cố an toàn)}\label{tab:t-safety-incidents}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{incident\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh sự cố an toàn & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{incident\_\allowbreak{}type} & \code{VARCHAR(30)} & Không & – & Loại sự cố: tai nạn hoặc suýt xảy ra & Giá trị: \code{ACCIDENT}, \code{NEAR\_\allowbreak{}MISS}\\
+\code{severity} & \code{VARCHAR(20)} & Không & \code{NORMAL} & Mức độ nghiêm trọng & Giá trị: \code{NORMAL}, \code{CRITICAL}\\
+\code{occurred\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & – & Thời điểm xảy ra & –\\
+\code{location\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu vị trí & FK \textrightarrow{} \code{locations}\\
+\code{reported\_\allowbreak{}by} & \code{UUID} & Không & – & Người báo cáo & FK \textrightarrow{} \code{users}\\
+\code{involved\_\allowbreak{}user\_\allowbreak{}ids} & \code{UUID[]} & Có & – & Danh sách người liên quan & –\\
+\code{description} & \code{TEXT} & Không & – & Mô tả sự cố & –\\
+\code{photo\_\allowbreak{}urls} & \code{TEXT[]} & Có & – & Ảnh hiện trường & –\\
+\code{bgd\_\allowbreak{}acknowledged\_\allowbreak{}by} & \code{UUID} & Có & – & Thành viên Ban giám đốc đã xác nhận & FK \textrightarrow{} \code{users}\\
+\code{bgd\_\allowbreak{}acknowledged\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Thời điểm Ban giám đốc xác nhận & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{devices}} \textendash{} Thiết bị: pDA, máy quét, máy in và token thông báo đẩy.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{devices} (Thiết bị)}\label{tab:t-devices}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{device\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh thiết bị & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{device\_\allowbreak{}serial} & \code{VARCHAR(100)} & Không & – & Số serial thiết bị & UNIQUE\\
+\code{device\_\allowbreak{}type} & \code{VARCHAR(30)} & Không & – & Loại thiết bị: PDA, máy quét Bluetooth, đầu đọc RFID, máy in & Giá trị: \code{MOBILE\_\allowbreak{}PDA}, \code{SCANNER\_\allowbreak{}BT}, \code{RFID\_\allowbreak{}READER}, \code{PRINTER}\\
+\code{device\_\allowbreak{}name} & \code{VARCHAR(150)} & Không & – & Tên thiết bị & –\\
+\code{app\_\allowbreak{}version} & \code{VARCHAR(30)} & Có & – & Phiên bản ứng dụng đang cài & –\\
+\code{force\_\allowbreak{}update\_\allowbreak{}required} & \code{BOOLEAN} & Không & \code{FALSE} & Bắt buộc cập nhật ứng dụng & –\\
+\code{remote\_\allowbreak{}wipe\_\allowbreak{}requested} & \code{BOOLEAN} & Không & \code{FALSE} & Yêu cầu xóa dữ liệu từ xa khi mất máy & –\\
+\code{status} & \code{VARCHAR(30)} & Không & \code{ONLINE} & Trạng thái: trực tuyến, ngoại tuyến, hết giấy, lỗi, khóa & Giá trị: \code{ONLINE}, \code{OFFLINE}, \code{PAPER\_\allowbreak{}OUT}, \code{ERROR}, \code{LOCKED}\\
+\code{fcm\_\allowbreak{}apns\_\allowbreak{}token} & \code{TEXT} & Có & – & Token nhận thông báo đẩy & –\\
+\code{current\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Có & – & Người đang đăng nhập trên thiết bị & FK \textrightarrow{} \code{users}\\
+\code{last\_\allowbreak{}heartbeat\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Có & – & Lần cuối thiết bị báo còn kết nối & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{offline\_\allowbreak{}sync\_\allowbreak{}batches}} \textendash{} Đồng bộ ngoại tuyến: lô thao tác ghi khi mất mạng và kết quả đồng bộ.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{offline\_\allowbreak{}sync\_\allowbreak{}batches} (Đồng bộ ngoại tuyến)}\label{tab:t-offline-sync-batches}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{batch\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh đồng bộ ngoại tuyến & PK\\
+\code{user\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu người dùng & FK \textrightarrow{} \code{users}\\
+\code{device\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu thiết bị & FK \textrightarrow{} \code{devices}\\
+\code{offline\_\allowbreak{}actions\_\allowbreak{}json} & \code{JSONB} & Không & – & Danh sách thao tác ghi khi mất mạng (JSON) & –\\
+\code{conflict\_\allowbreak{}actions\_\allowbreak{}json} & \code{JSONB} & Có & – & Thao tác bị loại do xung đột (JSON) & –\\
+\code{sync\_\allowbreak{}status} & \code{VARCHAR(30)} & Không & \code{PROCESSED} & Kết quả đồng bộ: xong, xung đột một phần, lỗi & Giá trị: \code{PROCESSED}, \code{PARTIAL\_\allowbreak{}CONFLICT}, \code{FAILED}\\
+\code{synced\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm đồng bộ & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{alerts}} \textendash{} Cảnh báo: cảnh báo vận hành, gộp, tạm ẩn, leo thang.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{alerts} (Cảnh báo)}\label{tab:t-alerts}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{alert\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh cảnh báo & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{alert\_\allowbreak{}type} & \code{VARCHAR(50)} & Không & – & Loại cảnh báo: task trễ, nhàn rỗi, quá tải khu, lỗi thiết bị, tồn thấp, lô cận hạn, lệch ERP, sự cố nghiêm trọng & Giá trị: \code{TASK\_\allowbreak{}OVERDUE}, \code{WORKER\_\allowbreak{}IDLE}, \code{ZONE\_\allowbreak{}OVERLOAD}, \code{DEVICE\_\allowbreak{}ERROR}, \code{LOW\_\allowbreak{}STOCK}, \code{EXPIRING\_\allowbreak{}LOT}, \code{ERP\_\allowbreak{}RECON\_\allowbreak{}DIFF}, \code{CRITICAL\_\allowbreak{}INCIDENT}\\
+\code{severity} & \code{VARCHAR(20)} & Không & \code{WARNING} & Mức độ nghiêm trọng & Giá trị: \code{INFO}, \code{WARNING}, \code{CRITICAL}\\
+\code{target\_\allowbreak{}role\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Vai trò nhận cảnh báo & –\\
+\code{ref\_\allowbreak{}object\_\allowbreak{}type} & \code{VARCHAR(40)} & Có & – & Loại đối tượng gây cảnh báo & –\\
+\code{ref\_\allowbreak{}object\_\allowbreak{}id} & \code{UUID} & Có & – & Mã đối tượng gây cảnh báo & –\\
+\code{grouped\_\allowbreak{}count} & \code{INT} & Không & \code{1} & Số cảnh báo cùng loại đã gộp & –\\
+\code{status} & \code{VARCHAR(20)} & Không & \code{OPEN} & Trạng thái: mở, đã xem, tạm ẩn, đã leo thang, đóng & Giá trị: \code{OPEN}, \code{ACKNOWLEDGED}, \code{SNOOZED}, \code{ESCALATED}, \code{CLOSED}\\
+\code{snoozed\_\allowbreak{}until} & \code{TIMESTAMPTZ} & Có & – & Tạm ẩn đến thời điểm & –\\
+\code{escalated\_\allowbreak{}to\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Có & – & Người nhận khi leo thang [Q\#4] & FK \textrightarrow{} \code{users}\\
+\code{resolution\_\allowbreak{}notes} & \code{TEXT} & Có & – & Ghi chú xử lý & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{notifications}} \textendash{} Thông báo: thông báo đẩy và hộp thư trong ứng dụng.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{notifications} (Thông báo)}\label{tab:t-notifications}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{notification\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh thông báo & PK\\
+\code{user\_\allowbreak{}id} & \code{UUID} & Không & – & Tham chiếu người dùng & FK \textrightarrow{} \code{users}\\
+\code{title} & \code{VARCHAR(200)} & Không & – & Tiêu đề thông báo & –\\
+\code{body} & \code{TEXT} & Không & – & Nội dung thông báo & –\\
+\code{deep\_\allowbreak{}link\_\allowbreak{}route} & \code{VARCHAR(200)} & Có & – & Đường dẫn mở đúng màn hình trong ứng dụng & –\\
+\code{push\_\allowbreak{}status} & \code{VARCHAR(20)} & Không & \code{PENDING} & Trạng thái đẩy: chờ, đã gửi, đã nhận, đã mở, lỗi chuyển hộp thư & Giá trị: \code{PENDING}, \code{SENT}, \code{DELIVERED}, \code{CLICKED}, \code{FAILED\_\allowbreak{}FALLBACK\_\allowbreak{}INBOX}\\
+\code{is\_\allowbreak{}read\_\allowbreak{}in\_\allowbreak{}app} & \code{BOOLEAN} & Không & \code{FALSE} & Đã đọc trong ứng dụng & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{integration\_\allowbreak{}sync\_\allowbreak{}logs}} \textendash{} Nhật ký đồng bộ tích hợp: chứng từ trao đổi với ERP, TMS, SSO, HR và lỗi.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{integration\_\allowbreak{}sync\_\allowbreak{}logs} (Nhật ký đồng bộ tích hợp)}\label{tab:t-integration-sync-logs}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{sync\_\allowbreak{}id}} & \code{UUID} & Không & \code{uuid\_\allowbreak{}generate\_\allowbreak{}v4()} & Khóa chính, định danh nhật ký đồng bộ tích hợp & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Có & – & Tham chiếu kho và chi nhánh & FK \textrightarrow{} \code{warehouses}\\
+\code{external\_\allowbreak{}system} & \code{VARCHAR(20)} & Không & – & Hệ thống ngoài: ERP, TMS, SSO, HR & Giá trị: \code{ERP}, \code{TMS}, \code{SSO}, \code{HR}\\
+\code{direction} & \code{VARCHAR(10)} & Không & – & Chiều đồng bộ: vào WMS hoặc ra ngoài & Giá trị: \code{INBOUND}, \code{OUTBOUND}\\
+\code{doc\_\allowbreak{}type} & \code{VARCHAR(40)} & Không & – & Loại chứng từ đồng bộ & Giá trị: \code{SKU}, \code{PO}, \code{SO}, \code{ASN}, \code{GRN}, \code{GI}, \code{ADJUSTMENT}, \code{SCRAP}, \code{WAYBILL}, \code{RECONCILIATION}, \code{RMA}\\
+\code{doc\_\allowbreak{}id} & \code{UUID} & Có & – & Mã chứng từ trong WMS & –\\
+\code{business\_\allowbreak{}payload} & \code{JSONB} & Có & – & Dữ liệu nghiệp vụ; chỉ Thủ kho xem, sửa khi lỗi nghiệp vụ & –\\
+\code{technical\_\allowbreak{}meta} & \code{JSONB} & Có & – & Thông tin kỹ thuật của lần gọi (JSON) & –\\
+\code{error\_\allowbreak{}category} & \code{sync\_\allowbreak{}error\_\allowbreak{}category} & Không & \code{NONE} & Phân loại lỗi: nghiệp vụ hoặc kỹ thuật & Giá trị: \code{NONE}, \code{BUSINESS\_\allowbreak{}ERROR}, \code{TECHNICAL\_\allowbreak{}ERROR}\\
+\code{error\_\allowbreak{}message} & \code{TEXT} & Có & – & Nội dung lỗi & –\\
+\code{retry\_\allowbreak{}count} & \code{INT} & Không & \code{0} & Số lần gửi lại & –\\
+\code{status} & \code{VARCHAR(20)} & Không & \code{SUCCESS} & Trạng thái: chờ, thành công, lỗi nghiệp vụ, lỗi kỹ thuật, đã xử lý & Giá trị: \code{PENDING}, \code{SUCCESS}, \code{FAILED\_\allowbreak{}BUSINESS}, \code{FAILED\_\allowbreak{}TECHNICAL}, \code{RESOLVED}\\
+\code{resolved\_\allowbreak{}by} & \code{UUID} & Có & – & Người xử lý lỗi & FK \textrightarrow{} \code{users}\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\code{updated\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm cập nhật gần nhất & –\\
+\end{longtable}\endgroup\par
+
+\needspace{8\baselineskip}\noindent{\sffamily\bfseries\color{daunavy}Bảng: \code{audit\_\allowbreak{}logs}} \textendash{} Nhật ký kiểm toán: nhật ký bất biến các thao tác duyệt, từ chối, hủy.\par
+\begingroup\scriptsize\setlength{\tabcolsep}{3.5pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.90cm}>{\raggedright\arraybackslash}p{2.20cm}>{\centering\arraybackslash}p{0.97cm}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{3.79cm}>{\raggedright\arraybackslash}p{2.82cm}}
+\caption{Bảng \code{audit\_\allowbreak{}logs} (Nhật ký kiểm toán)}\label{tab:t-audit-logs}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endfirsthead
+\multicolumn{6}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên cột} & {\color{white}\bfseries Kiểu dữ liệu} & {\color{white}\bfseries Null} & {\color{white}\bfseries Default} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Ràng buộc}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\textbf{\code{audit\_\allowbreak{}id}} & \code{BIGSERIAL} & Không & – & Khóa chính, định danh nhật ký kiểm toán & PK\\
+\code{warehouse\_\allowbreak{}id} & \code{UUID} & Có & – & Mã kho và chi nhánh (tham chiếu logic, không đặt khóa ngoại) & –\\
+\code{actor\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Có & – & Người thực hiện thao tác & FK \textrightarrow{} \code{users}\\
+\code{delegated\_\allowbreak{}from\_\allowbreak{}user\_\allowbreak{}id} & \code{UUID} & Có & – & Duyệt thay cho người ủy quyền nào & FK \textrightarrow{} \code{users}\\
+\code{action\_\allowbreak{}code} & \code{VARCHAR(50)} & Không & – & Mã chức năng đã thực hiện & –\\
+\code{entity\_\allowbreak{}name} & \code{VARCHAR(50)} & Không & – & Tên bảng bị tác động & –\\
+\code{entity\_\allowbreak{}id} & \code{UUID} & Có & – & Mã bản ghi bị tác động & –\\
+\code{old\_\allowbreak{}values} & \code{JSONB} & Có & – & Giá trị trước thay đổi (JSON) & –\\
+\code{new\_\allowbreak{}values} & \code{JSONB} & Có & – & Giá trị sau thay đổi (JSON) & –\\
+\code{reauth\_\allowbreak{}verified} & \code{BOOLEAN} & Không & \code{FALSE} & Đã xác thực lại khi thao tác & –\\
+\code{ip\_\allowbreak{}address} & \code{VARCHAR(45)} & Có & – & Địa chỉ IP của thiết bị & –\\
+\code{device\_\allowbreak{}id} & \code{UUID} & Có & – & Mã thiết bị (tham chiếu logic, không đặt khóa ngoại) & –\\
+\code{created\_\allowbreak{}at} & \code{TIMESTAMPTZ} & Không & \code{NOW()} & Thời điểm tạo bản ghi & –\\
+\end{longtable}\endgroup\par
+

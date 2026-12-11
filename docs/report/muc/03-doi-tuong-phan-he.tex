@@ -1,0 +1,40 @@
+% !TEX root = ../main.tex
+\chapter{PHÂN TÍCH ĐỐI TƯỢNG \& NHÓM CHỨC NĂNG (PHÂN HỆ)}
+
+\section{Danh sách Đối tượng (Entities)}
+
+Lược đồ CSDL gồm \stntab{} bảng, được gom thành \stnent{} đối tượng dữ liệu ở mức nghiệp vụ (Bảng~\ref{tab:entities}) để dễ phân tích. Mỗi đối tượng có thể gồm một bảng chính và các bảng chi tiết (ví dụ phiếu nhập GRN gồm \code{grns} và \code{grn\_lines}). Cột thuộc tính liệt kê các cột đầu của bảng chính; danh sách đầy đủ ở mục 6. Cột quan hệ rút ra từ các khóa ngoại của lược đồ. Cách xác định đối tượng dữ liệu và nhóm chức năng tham khảo~\cite{dennis2018,kendall2019}.
+
+\input{generated/tb-entities}
+
+\section{Phân hệ (Nhóm chức năng)}
+
+Hệ thống chia thành \stnph{} phân hệ, gồm \stncn{} nhóm chức năng và \stnmod{} module. Hình~\ref{fig:phanhe} cho thấy vị trí các phân hệ: bốn phân hệ thuộc luồng hàng hóa chính, ba phân hệ kiểm soát và điều phối, bốn phân hệ hỗ trợ.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  ph/.style={rectangle, rounded corners=3pt, draw=daumaroon, line width=0.9pt, fill=white, align=center,
+             minimum width=3.45cm, minimum height=1.05cm, font=\scriptsize, soft},
+  grp/.style={font=\scriptsize\bfseries\sffamily, text=daunavy, anchor=west},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.9pt, color=daumaroon}]
+\node[grp] at (-0.2,3.55) {Luồng hàng hóa chính};
+\node[ph] (p1) at (1.75,2.7) {\textbf{01}\\Nhập kho};
+\node[ph] (p2) at (5.4,2.7) {\textbf{02}\\Cất hàng};
+\node[ph] (p3) at (9.05,2.7) {\textbf{03}\\Xuất kho};
+\node[ph] (p4) at (12.7,2.7) {\textbf{04}\\Hàng trả};
+\draw[arr] (p1)--(p2); \draw[arr] (p2)--(p3); \draw[arr] (p3)--(p4);
+\node[grp] at (-0.2,1.5) {Kiểm soát và điều phối};
+\node[ph, draw=daunavy] (p5) at (1.75,0.65) {\textbf{05}\\Tồn kho và kiểm kê};
+\node[ph, draw=daunavy] (p6) at (5.4,0.65) {\textbf{06}\\Điều phối task, ca};
+\node[ph, draw=daunavy] (p7) at (9.05,0.65) {\textbf{07}\\Phê duyệt D1, D2, D3};
+\node[grp] at (-0.2,-0.55) {Hỗ trợ và nền tảng};
+\node[ph, draw=agentragreen] (p8) at (1.75,-1.4) {\textbf{08}\\Nhân lực, ca, an toàn};
+\node[ph, draw=agentragreen] (p9) at (5.4,-1.4) {\textbf{09}\\Cảnh báo, báo cáo};
+\node[ph, draw=agentragreen] (p10) at (9.05,-1.4) {\textbf{10}\\Quản trị hệ thống};
+\node[ph, draw=agentragreen] (p11) at (12.7,-1.4) {\textbf{11}\\Tích hợp, thiết bị};
+\end{tikzpicture}
+\caption{Sơ đồ các phân hệ của ABest WMS}\label{fig:phanhe}
+\end{figure}
+
+\input{generated/tb-phanhe}

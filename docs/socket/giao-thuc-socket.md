@@ -124,7 +124,7 @@ wms[admin]> ERP_PUSH_PO @docs/demo/socket/po-demo-001.json
   ← nhận 201 OK (1.0 KB, 33 ms)
 wms[admin]> LOGOUT
 wms[chưa đăng nhập]> LOGIN nv_nhan
-wms[nv_nhan]> PO_LIST {"status": "OPEN"}
+wms[nv_nhan]> PO_LIST {"status": "PENDING"}
 wms[nv_nhan]> GRN_CREATE {"body": {"po_id": "…"}}
 ```
 

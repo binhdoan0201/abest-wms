@@ -1,0 +1,13 @@
+NFR-01|Hiệu năng|Thao tác quét và xác nhận trên thiết bị phản hồi trong khoảng 2 giây ở điều kiện mạng nội bộ (đề xuất, cần chốt với ABest)|Cao
+NFR-02|Khả dụng|Hệ thống chạy liên tục trong giờ làm việc của kho; sao lưu định kỳ và có quy trình khôi phục|Cao
+NFR-03|Làm việc offline|Thiết bị mất mạng vẫn lưu thao tác đang làm và đồng bộ lại khi có mạng; task bị thu hồi sau thời gian cấu hình|Trung bình
+NFR-04|Bảo mật truy cập|Phân quyền theo vai trò (RBAC), phiên đăng nhập có thời hạn, khóa tài khoản khi đăng nhập sai nhiều lần, hỗ trợ sinh trắc học cho cấp duyệt cao|Cao
+NFR-05|Toàn vẹn dữ liệu|Sổ cái tồn kho bất biến; số lượng không âm; ràng buộc khóa ngoại và trigger kiểm tra nghiệp vụ ở tầng cơ sở dữ liệu|Cao
+NFR-06|Truy vết|Mọi thao tác từ chối, hủy, duyệt, điều chỉnh đều ghi audit log không sửa được, kèm người làm và thời điểm|Cao
+NFR-07|Cấu hình được|Ngưỡng, SLA, quy tắc FEFO hoặc FIFO, chính sách đếm mù đặt theo từng kho, không viết cứng trong mã|Cao
+NFR-08|Đa kho|Dữ liệu tách theo kho; người dùng chỉ thấy dữ liệu kho được gán|Cao
+NFR-09|Khả năng dùng trên di động|Giao diện nhập liệu một tay, nút lớn, hỗ trợ quét liên tục, hiển thị tốt trên màn hình nhỏ|Trung bình
+NFR-10|Tương thích thiết bị|Chạy trên điện thoại Android, iOS và máy quét cầm tay; ghép nối Bluetooth, USB, Wi-Fi|Trung bình
+NFR-11|Tích hợp bền vững|Đồng bộ ERP, TMS phân biệt lỗi nghiệp vụ và lỗi kỹ thuật, có thử lại và không gửi trùng chứng từ|Cao
+NFR-12|Ngôn ngữ giao diện|Giao diện và thông báo bằng tiếng Việt; mã trạng thái nội bộ bằng tiếng Anh|Thấp
+NFR-13|Bảo trì|Mã nguồn tổ chức theo module, có quy ước đặt tên, kiểm thử tự động cho nghiệp vụ lõi|Trung bình

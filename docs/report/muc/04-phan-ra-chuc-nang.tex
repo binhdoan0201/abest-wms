@@ -1,0 +1,28 @@
+% !TEX root = ../main.tex
+\chapter{PHÂN TÍCH CHỨC NĂNG ĐẾN TẬN CÙNG (Chức năng con \texorpdfstring{\ensuremath{\rightarrow}}{→} Module)}
+
+\section{Cấu trúc phân rã chức năng}
+
+Hệ thống được phân rã theo ba cấp: \textbf{phân hệ} \textrightarrow{} \textbf{nhóm chức năng} \textrightarrow{} \textbf{module}. Module là chức năng ở mức cuối cùng (cấp n), không phân rã tiếp, và được mô tả bằng bảng IPO ở mục 4.2. Mã module có dạng \code{MOD-xx-yy}, trong đó xx là mã phân hệ và yy là số thứ tự trong phân hệ. Cách phân rã chức năng và mô tả module bằng bảng IPO tham khảo~\cite{kendall2019,dennis2018}. Các cây dưới đây liệt kê \stnmod{} module của \stnph{} phân hệ theo cấu trúc:
+
+\begin{center}\small
+\dirtree{%
+.1 \textbf{Phân hệ} (MOD-xx).
+.2 \textbf{Nhóm chức năng} (x.y).
+.3 \textbf{Module}: chức năng cấp cuối (MOD-xx-yy).
+}
+\end{center}
+
+\input{generated/tree-41}
+
+\section{Mô tả Module (IPO -- Input / Process / Output)}
+
+Mỗi module được mô tả theo mẫu: mã, tên, phân hệ và nhóm chức năng, mức ưu tiên, sau đó là bảng gồm đầu vào (\emph{Input}), xử lý (\emph{Process}, kèm ngoại lệ), đầu ra (\emph{Output}), tác nhân, quyền hạn, luồng dữ liệu và ghi chú.
+
+\begin{itemize}[leftmargin=2em, itemsep=2pt]
+\item \textbf{Mã gốc} là mã trong tài liệu nguồn. Với tác nhân chính nhóm số (ví dụ ``Nhận hàng 1'') là số thứ tự nhóm chức năng trong PPTX; mã TK-x.y, QL-x.y lấy nguyên từ PPTX. Dấu \dag{} đánh dấu module bổ sung từ SQL v4.1 hoặc drawio, chưa có trong PPTX.
+\item \textbf{Luồng dữ liệu} dùng mã đối tượng ENT-xx ở mục 3.1: \emph{Tạo}, \emph{Đọc}, \emph{Cập nhật}, \emph{Xóa}. Các mục này cũng là nguồn sinh ma trận CRUD ở mục 5.1.
+\item Dấu [Q\#n] chỉ quy tắc nghiệp vụ cấu hình được ở Bảng~\ref{tab:rules}.
+\end{itemize}
+
+\input{generated/ipo-42}

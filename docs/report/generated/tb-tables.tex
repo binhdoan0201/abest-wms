@@ -1,0 +1,71 @@
+\begingroup\footnotesize\setlength{\tabcolsep}{6pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.78cm}>{\raggedright\arraybackslash}p{4.41cm}>{\raggedright\arraybackslash}p{2.12cm}>{\raggedright\arraybackslash}p{2.94cm}>{\raggedright\arraybackslash}p{1.63cm}}
+\caption{Danh sách 57 bảng của CSDL ABest WMS}\label{tab:tables}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên bảng} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Khóa chính} & {\color{white}\bfseries Khóa ngoại tới bảng} & {\color{white}\bfseries Ghi chú}\\\endfirsthead
+\multicolumn{5}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tên bảng} & {\color{white}\bfseries Mô tả} & {\color{white}\bfseries Khóa chính} & {\color{white}\bfseries Khóa ngoại tới bảng} & {\color{white}\bfseries Ghi chú}\\\endhead
+\hline\endfoot\hline\endlastfoot
+\multicolumn{5}{l}{\cellcolor{lightnavy}\bfseries Nhóm A. Kho, danh mục và người dùng}\\
+\code{warehouses} & \textbf{Kho và chi nhánh}\par Danh sách kho vật lý, mã kho ERP, chi nhánh & \code{warehouse\_\allowbreak{}id} & – & ENT-01\\
+\code{warehouse\_\allowbreak{}configs} & \textbf{Cấu hình kho}\par Tham số quy tắc Q\#1 đến Q\#27 riêng cho từng kho, mỗi kho một bản ghi & \code{config\_\allowbreak{}id} & \code{warehouses} & ENT-01\\
+\code{zones} & \textbf{Khu vực}\par Khu trong kho: lưu trữ, cửa nhận, đóng gói, cách ly, lạnh & \code{zone\_\allowbreak{}id} & \code{warehouses} & ENT-02\\
+\code{locations} & \textbf{Vị trí}\par Ô kệ, cửa nhận; sức chứa, trạng thái và khóa vị trí & \code{location\_\allowbreak{}id} & \code{warehouses}, \code{zones} & ENT-02\\
+\code{item\_\allowbreak{}categories} & \textbf{Nhóm hàng}\par Nhóm hàng và yêu cầu hạn dùng tối thiểu khi nhận & \code{category\_\allowbreak{}id} & – & ENT-03\\
+\code{skus} & \textbf{Hàng hóa (SKU)}\par Mã hàng đồng bộ từ ERP, giá vốn, cờ theo dõi lô, hạn dùng, serial & \code{sku\_\allowbreak{}id} & \code{item\_\allowbreak{}categories} & ENT-03\\
+\code{sku\_\allowbreak{}barcodes} & \textbf{Mã vạch quy cách}\par Mã vạch theo từng quy cách đóng gói và hệ số quy đổi & \code{barcode\_\allowbreak{}id} & \code{skus} & ENT-03\\
+\code{suppliers} & \textbf{Nhà cung cấp}\par Nhà cung cấp đồng bộ từ ERP & \code{supplier\_\allowbreak{}id} & – & ENT-04\\
+\code{customers} & \textbf{Khách hàng}\par Khách hàng, cửa hàng đồng bộ từ ERP & \code{customer\_\allowbreak{}id} & – & ENT-04\\
+\code{reason\_\allowbreak{}codes} & \textbf{Mã lý do}\par Danh mục lý do dùng cho hư hỏng, chênh lệch, từ chối, hủy & \code{reason\_\allowbreak{}code} & – & ENT-05\\
+\code{box\_\allowbreak{}types} & \textbf{Loại thùng}\par Quy cách thùng đóng gói & \code{box\_\allowbreak{}type\_\allowbreak{}id} & – & ENT-05\\
+\code{vehicles\_\allowbreak{}drivers} & \textbf{Xe và tài xế}\par Phương tiện, tài xế, đơn vị vận chuyển & \code{vehicle\_\allowbreak{}id} & – & ENT-05\\
+\code{label\_\allowbreak{}templates} & \textbf{Mẫu tem}\par Mẫu in tem pallet, kiện, vận đơn, vị trí & \code{template\_\allowbreak{}id} & – & ENT-05\\
+\code{roles} & \textbf{Vai trò}\par 9 vai trò của ma trận phân quyền & \code{role\_\allowbreak{}id} & – & ENT-06\\
+\code{permissions} & \textbf{Chức năng}\par Danh mục chức năng theo mã phân rã & \code{permission\_\allowbreak{}code} & – & ENT-06\\
+\code{role\_\allowbreak{}permissions} & \textbf{Phân quyền vai trò}\par Bảng trung gian vai trò và chức năng, kèm mức truy cập & \code{role\_\allowbreak{}id}, \code{permission\_\allowbreak{}code} & \code{permissions}, \code{roles} & ENT-06; bảng trung gian N--M\\
+\code{sso\_\allowbreak{}group\_\allowbreak{}mappings} & \textbf{Ánh xạ nhóm SSO}\par Ánh xạ nhóm SSO, LDAP sang vai trò WMS & \code{mapping\_\allowbreak{}id} & \code{roles} & ENT-06\\
+\code{users} & \textbf{Người dùng}\par Tài khoản nhân viên, cách xác thực, kho và vai trò chính & \code{user\_\allowbreak{}id} & \code{roles}, \code{warehouses} & ENT-06\\
+\multicolumn{5}{l}{\cellcolor{lightnavy}\bfseries Nhóm B. Nhập kho, cất hàng và tồn kho}\\
+\code{purchase\_\allowbreak{}orders} & \textbf{Đơn mua (PO)}\par Đơn mua nhận từ ERP & \code{po\_\allowbreak{}id} & \code{suppliers}, \code{warehouses} & ENT-12\\
+\code{po\_\allowbreak{}lines} & \textbf{Dòng đơn mua}\par Dòng hàng của PO, số lượng đặt và đã nhận & \code{po\_\allowbreak{}line\_\allowbreak{}id} & \code{purchase\_\allowbreak{}orders}, \code{skus} & ENT-12\\
+\code{asns} & \textbf{Thông báo giao hàng (ASN)}\par Lịch giao dự kiến, cửa và khu nhận được gán & \code{asn\_\allowbreak{}id} & \code{locations}, \code{purchase\_\allowbreak{}orders}, \code{suppliers}, \code{warehouses}, \code{zones} & ENT-13\\
+\code{grns} & \textbf{Phiếu nhập kho (GRN)}\par Phiếu nhận hàng, đếm mù, chênh lệch, đếm lại & \code{grn\_\allowbreak{}id} & \code{asns}, \code{purchase\_\allowbreak{}orders}, \code{users}, \code{warehouses} & ENT-14\\
+\code{grn\_\allowbreak{}lines} & \textbf{Dòng phiếu nhập}\par Kết quả đếm từng dòng, lô, serial, hàng hư, cách ly & \code{grn\_\allowbreak{}line\_\allowbreak{}id} & \code{grns}, \code{lots}, \code{pallets}, \code{po\_\allowbreak{}lines}, \code{reason\_\allowbreak{}codes}, \code{skus} & ENT-14\\
+\code{lots} & \textbf{Lô hàng}\par Lô sản xuất của SKU, hạn dùng, cờ ưu tiên xuất & \code{lot\_\allowbreak{}id} & \code{skus}, \code{suppliers} & ENT-08\\
+\code{pallets} & \textbf{Pallet}\par Pallet và trạng thái, vị trí hiện tại, pallet gốc khi tách & \code{pallet\_\allowbreak{}id} & \code{locations}, \code{pallets}, \code{users}, \code{warehouses} & ENT-09\\
+\code{inventory\_\allowbreak{}balances} & \textbf{Tồn kho}\par Tồn theo kho, vị trí, SKU, lô, pallet, serial ở 5 trạng thái & \code{balance\_\allowbreak{}id} & \code{locations}, \code{lots}, \code{pallets}, \code{skus}, \code{warehouses} & ENT-10\\
+\code{inventory\_\allowbreak{}transactions} & \textbf{Giao dịch tồn kho}\par Sổ cái bất biến mọi biến động tồn & \code{tx\_\allowbreak{}id} & \code{locations}, \code{lots}, \code{pallets}, \code{skus}, \code{users}, \code{warehouses} & ENT-11\\
+\multicolumn{5}{l}{\cellcolor{lightnavy}\bfseries Nhóm C. Xuất kho và hàng trả}\\
+\code{outbound\_\allowbreak{}orders} & \textbf{Đơn xuất}\par Đơn bán, chuyển kho, trả NCC nhận từ ERP & \code{order\_\allowbreak{}id} & \code{customers}, \code{suppliers}, \code{warehouses} & ENT-15\\
+\code{outbound\_\allowbreak{}order\_\allowbreak{}lines} & \textbf{Dòng đơn xuất}\par Số lượng đặt, cấp phát, lấy, đóng gói, xuất & \code{order\_\allowbreak{}line\_\allowbreak{}id} & \code{outbound\_\allowbreak{}orders}, \code{skus} & ENT-15\\
+\code{pick\_\allowbreak{}sessions} & \textbf{Phiên soạn hàng}\par Phiên pick theo đơn, batch hoặc wave & \code{pick\_\allowbreak{}session\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-16\\
+\code{pick\_\allowbreak{}lines} & \textbf{Dòng soạn hàng}\par Vị trí, lô gợi ý và lô thực lấy của từng dòng & \code{pick\_\allowbreak{}line\_\allowbreak{}id} & \code{locations}, \code{lots}, \code{outbound\_\allowbreak{}order\_\allowbreak{}lines}, \code{pick\_\allowbreak{}sessions}, \code{reason\_\allowbreak{}codes} & ENT-16\\
+\code{goods\_\allowbreak{}issues} & \textbf{Phiếu xuất kho (GI)}\par Phiếu xuất, xe, vận đơn TMS, chữ ký tài xế & \code{gi\_\allowbreak{}id} & \code{outbound\_\allowbreak{}orders}, \code{users}, \code{vehicles\_\allowbreak{}drivers}, \code{warehouses} & ENT-18\\
+\code{packages} & \textbf{Kiện hàng}\par Kiện đóng gói, kích thước, trạng thái lên xe & \code{package\_\allowbreak{}id} & \code{box\_\allowbreak{}types}, \code{goods\_\allowbreak{}issues}, \code{outbound\_\allowbreak{}orders}, \code{pick\_\allowbreak{}sessions}, \code{users} & ENT-17\\
+\code{return\_\allowbreak{}orders\_\allowbreak{}complaints} & \textbf{Hàng trả}\par Hồ sơ RMA từ ERP và giao thất bại từ TMS & \code{return\_\allowbreak{}id} & \code{customers}, \code{outbound\_\allowbreak{}orders}, \code{pallets}, \code{users}, \code{warehouses} & ENT-19\\
+\multicolumn{5}{l}{\cellcolor{lightnavy}\bfseries Nhóm D. Kiểm kê, điều chỉnh, phê duyệt và task}\\
+\code{cycle\_\allowbreak{}count\_\allowbreak{}sheets} & \textbf{Phiếu kiểm kê}\par Phiếu kiểm kê định kỳ, ngẫu nhiên, toàn bộ & \code{count\_\allowbreak{}sheet\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-20\\
+\code{cycle\_\allowbreak{}count\_\allowbreak{}lines} & \textbf{Dòng kiểm kê}\par Số hệ thống chụp lại, số đếm cuối, chênh lệch & \code{count\_\allowbreak{}line\_\allowbreak{}id} & \code{cycle\_\allowbreak{}count\_\allowbreak{}sheets}, \code{locations}, \code{lots}, \code{skus} & ENT-20\\
+\code{cycle\_\allowbreak{}count\_\allowbreak{}attempts} & \textbf{Lần đếm}\par Từng lần đếm mù và đếm lại của một dòng & \code{attempt\_\allowbreak{}id} & \code{cycle\_\allowbreak{}count\_\allowbreak{}lines}, \code{users} & ENT-20\\
+\code{stock\_\allowbreak{}adjustments} & \textbf{Điều chỉnh tồn, hủy hàng}\par Đề xuất điều chỉnh tồn và hủy hàng, bước tiêu hủy & \code{adjustment\_\allowbreak{}id} & \code{locations}, \code{lots}, \code{pallets}, \code{reason\_\allowbreak{}codes}, \code{skus}, \code{users}, \code{warehouses} & ENT-21\\
+\code{approval\_\allowbreak{}requests} & \textbf{Hồ sơ phê duyệt}\par Hồ sơ duyệt nhiều cấp D1, D2, D3: lệch nhận, lệch kiểm kê, điều chỉnh, hủy hàng, làm thêm & \code{approval\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-22\\
+\code{approval\_\allowbreak{}histories} & \textbf{Lịch sử phê duyệt}\par Từng bước duyệt, từ chối, chuyển cấp & \code{history\_\allowbreak{}id} & \code{approval\_\allowbreak{}requests}, \code{users} & ENT-22\\
+\code{approval\_\allowbreak{}delegations} & \textbf{Ủy quyền duyệt}\par Ủy quyền duyệt D1, D2, D3 khi vắng mặt & \code{delegation\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-22\\
+\code{tasks} & \textbf{Công việc (task)}\par Task nhận, cất, soạn, đóng gói, kiểm kê giao cho nhân viên & \code{task\_\allowbreak{}id} & \code{users}, \code{warehouses}, \code{zones} & ENT-23\\
+\multicolumn{5}{l}{\cellcolor{lightnavy}\bfseries Nhóm E. Nhân lực, cảnh báo, tích hợp và nhật ký}\\
+\code{shifts} & \textbf{Ca làm việc}\par Danh mục ca của kho & \code{shift\_\allowbreak{}id} & \code{warehouses} & ENT-24\\
+\code{shift\_\allowbreak{}rosters} & \textbf{Lịch ca}\par Phân ca theo ngày, khâu và chuyên cần & \code{roster\_\allowbreak{}id} & \code{shifts}, \code{users}, \code{warehouses} & ENT-24\\
+\code{shift\_\allowbreak{}swap\_\allowbreak{}requests} & \textbf{Yêu cầu đổi ca}\par Đổi ca, chỉ dùng khi lập lịch ca trong WMS & \code{swap\_\allowbreak{}id} & \code{shift\_\allowbreak{}rosters}, \code{users} & ENT-24\\
+\code{overtime\_\allowbreak{}requests} & \textbf{Yêu cầu làm thêm}\par Đề xuất làm thêm theo khâu & \code{ot\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-25\\
+\code{overtime\_\allowbreak{}participants} & \textbf{Người làm thêm}\par Nhân viên được mời làm thêm và giờ thực tế & \code{ot\_\allowbreak{}id}, \code{user\_\allowbreak{}id} & \code{overtime\_\allowbreak{}requests}, \code{users} & ENT-25; bảng trung gian N--M\\
+\code{cross\_\allowbreak{}stage\_\allowbreak{}transfers} & \textbf{Điều động liên khâu}\par Điều động nhân viên tạm thời sang khâu khác & \code{transfer\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-25\\
+\code{shift\_\allowbreak{}handovers} & \textbf{Bàn giao ca}\par Số liệu và ghi chú bàn giao giữa hai ca & \code{handover\_\allowbreak{}id} & \code{shifts}, \code{users}, \code{warehouses} & ENT-24\\
+\code{user\_\allowbreak{}certifications} & \textbf{Chứng nhận nhân viên}\par Chứng nhận xe nâng, kho lạnh, hàng nguy hiểm & \code{user\_\allowbreak{}cert\_\allowbreak{}id} & \code{users} & ENT-26\\
+\code{safety\_\allowbreak{}incidents} & \textbf{Sự cố an toàn}\par Tai nạn, sự cố suýt xảy ra & \code{incident\_\allowbreak{}id} & \code{locations}, \code{users}, \code{warehouses} & ENT-27\\
+\code{devices} & \textbf{Thiết bị}\par PDA, máy quét, máy in và token thông báo đẩy & \code{device\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-07\\
+\code{offline\_\allowbreak{}sync\_\allowbreak{}batches} & \textbf{Đồng bộ ngoại tuyến}\par Lô thao tác ghi khi mất mạng và kết quả đồng bộ & \code{batch\_\allowbreak{}id} & \code{devices}, \code{users} & ENT-23\\
+\code{alerts} & \textbf{Cảnh báo}\par Cảnh báo vận hành, gộp, tạm ẩn, leo thang & \code{alert\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-28\\
+\code{notifications} & \textbf{Thông báo}\par Thông báo đẩy và hộp thư trong ứng dụng & \code{notification\_\allowbreak{}id} & \code{users} & ENT-28\\
+\code{integration\_\allowbreak{}sync\_\allowbreak{}logs} & \textbf{Nhật ký đồng bộ tích hợp}\par Chứng từ trao đổi với ERP, TMS, SSO, HR và lỗi & \code{sync\_\allowbreak{}id} & \code{users}, \code{warehouses} & ENT-29\\
+\code{audit\_\allowbreak{}logs} & \textbf{Nhật ký kiểm toán}\par Nhật ký bất biến các thao tác duyệt, từ chối, hủy & \code{audit\_\allowbreak{}id} & \code{users} & ENT-30\\
+\end{longtable}\endgroup\par
