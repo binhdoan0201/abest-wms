@@ -1,0 +1,47 @@
+% !TEX root = ../main.tex
+\chapter{LUỒNG DỮ LIỆU LIÊN QUAN ĐẾN ĐỐI TƯỢNG \& CHỨC NĂNG}
+
+\section{Ma trận Đối tượng -- Chức năng (CRUD)}
+
+Ma trận CRUD cho biết đối tượng dữ liệu nào được tạo (C), đọc (R), cập nhật (U), xóa (D) bởi module nào. Dữ liệu được tổng hợp tự động từ phần ``Luồng dữ liệu'' của từng bảng IPO ở mục 4.2, nên hai mục luôn khớp nhau. Bảng~\ref{tab:crudsum} là bản tóm tắt theo phân hệ, Bảng~\ref{tab:crud} là bản chi tiết theo module. Ma trận CRUD và mô tả luồng dữ liệu là hai công cụ phân tích dữ liệu thường dùng trong phân tích hệ thống~\cite{dennis2018,kendall2019}.
+
+\input{generated/tb-crud-sum}
+
+\begin{chuy}
+Không có đối tượng nào bị xóa vật lý bởi nghiệp vụ thông thường: danh mục được ngưng dùng thay vì xóa, chứng từ được hủy bằng trạng thái, sổ cái giao dịch tồn kho và nhật ký kiểm toán chỉ ghi thêm. Ký hiệu D chỉ xuất hiện ở quản trị phân quyền và danh mục phụ trợ, và ở việc dọn nhật ký hết hạn lưu giữ.
+\end{chuy}
+
+\begin{landscape}
+\input{generated/tb-crud}
+\end{landscape}
+
+\section{Mô tả luồng dữ liệu chính}
+
+Hình~\ref{fig:context} là sơ đồ ngữ cảnh của hệ thống: người dùng ứng dụng ở phía trên, hệ thống ngoài và thiết bị hai bên. Bảng~\ref{tab:df} liệt kê \stndf{} luồng dữ liệu chính, đi theo các quy trình nhập kho, xuất kho, hàng trả, kiểm kê, phê duyệt và vận hành.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  ext/.style={rectangle, rounded corners=2pt, draw=daunavy, fill=lightnavy, align=center, minimum width=2.9cm, minimum height=0.75cm, font=\scriptsize},
+  usr/.style={rectangle, rounded corners=2pt, draw=agentragreen, fill=lightforest, align=center, minimum width=9.5cm, minimum height=0.9cm, font=\scriptsize},
+  wms/.style={rectangle, rounded corners=4pt, draw=daumaroon, line width=1.4pt, fill=lightwarm, align=center, minimum width=3.4cm, minimum height=3.4cm, font=\small\bfseries},
+  df/.style={<->, line width=0.8pt, color=gray700, >={Stealth[length=2mm]}}]
+\node[wms] (w) at (0,0) {ABest WMS\\[2pt]\scriptsize\mdseries 11 phân hệ};
+\node[usr] (u) at (0,3.6) {Người dùng ứng dụng (ACT-01 đến ACT-09)};
+\draw[df] (u)--(w);
+\node[ext] (e1) at (-5.0,1.8) {ERP, kế toán\\(ACT-10)};
+\node[ext] (e2) at (-5.0,0.6) {Nhà cung cấp\\(ACT-11)};
+\node[ext] (e3) at (-5.0,-0.6) {Khách hàng\\(ACT-12)};
+\node[ext] (e4) at (-5.0,-1.8) {Vận chuyển, TMS\\(ACT-13)};
+\node[ext] (r1) at (5.0,2.5) {Máy quét, RFID, in\\(ACT-14)};
+\node[ext] (r2) at (5.0,1.25) {SSO, LDAP\\(ACT-15)};
+\node[ext] (r3) at (5.0,0) {FCM, APNs\\(ACT-16)};
+\node[ext] (r4) at (5.0,-1.25) {Scheduler\\(ACT-17)};
+\node[ext] (r5) at (5.0,-2.5) {Hóa đơn điện tử\\(ACT-18)};
+\foreach \a in {e1,e2,e3,e4} \draw[df] (\a.east)--(w.west);
+\foreach \a in {r1,r2,r3,r4,r5} \draw[df] (\a.west)--(w.east);
+\end{tikzpicture}
+\caption{Sơ đồ ngữ cảnh luồng dữ liệu của ABest WMS}\label{fig:context}
+\end{figure}
+
+\input{generated/tb-df}

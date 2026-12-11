@@ -1,0 +1,153 @@
+{
+ "auth_provider_type": [
+  "SSO_LDAP",
+  "LOCAL_SEASONAL"
+ ],
+ "user_status_type": [
+  "ACTIVE",
+  "LOCKED",
+  "INACTIVE",
+  "EXPIRED"
+ ],
+ "actor_group_type": [
+  "THUC_THI",
+  "DIEU_HANH",
+  "LANH_DAO",
+  "HE_THONG"
+ ],
+ "work_stage_type": [
+  "NHAN_HANG",
+  "CAT_HANG",
+  "SOAN_HANG",
+  "DONG_GOI_XUAT",
+  "KIEM_KE",
+  "QUAN_LY_CHUNG"
+ ],
+ "location_status_type": [
+  "EMPTY",
+  "PARTIAL",
+  "FULL",
+  "COUNTING_LOCKED",
+  "MAINTENANCE_LOCKED",
+  "DAMAGED_HOLD"
+ ],
+ "pallet_status_type": [
+  "RECEIVING",
+  "QUARANTINE_HOLD",
+  "DAMAGED_HOLD",
+  "STAGED",
+  "PUTAWAY_IN_PROGRESS",
+  "STORED",
+  "EMPTY"
+ ],
+ "picking_rule_type": [
+  "FEFO",
+  "FIFO"
+ ],
+ "pick_mode_type": [
+  "SINGLE_ORDER",
+  "BATCH",
+  "WAVE"
+ ],
+ "task_type": [
+  "RECEIVING",
+  "PUTAWAY",
+  "PICKING",
+  "PACKING",
+  "CYCLE_COUNT",
+  "RECOUNT",
+  "RETURN_PICKING",
+  "INTERNAL_MOVE",
+  "RETURN_TO_SHELF",
+  "SCRAP_EXECUTION"
+ ],
+ "task_priority_type": [
+  "NORMAL",
+  "HIGH",
+  "URGENT"
+ ],
+ "task_status_type": [
+  "UNASSIGNED",
+  "ASSIGNED",
+  "IN_PROGRESS",
+  "PAUSED_OFFLINE",
+  "COMPLETED",
+  "REJECTED",
+  "CANCELLED"
+ ],
+ "po_status_type": [
+  "PENDING",
+  "RECEIVING",
+  "PARTIAL_RECEIVED",
+  "FULLY_RECEIVED",
+  "CLOSED",
+  "CANCELLED"
+ ],
+ "grn_status_type": [
+  "DRAFT",
+  "COUNTING",
+  "PENDING_D1",
+  "PENDING_D2",
+  "PENDING_D3",
+  "APPROVED",
+  "REJECTED",
+  "CLOSED",
+  "SYNCED_ERP"
+ ],
+ "order_status_type": [
+  "NEW",
+  "PICKING",
+  "PICKED",
+  "PACKING",
+  "WAITING_WAYBILL",
+  "READY_TO_SHIP",
+  "SHIPPED",
+  "IN_TRANSIT",
+  "DELIVERED",
+  "PARTIAL_DELIVERED",
+  "DELIVERY_FAILED",
+  "ON_HOLD",
+  "CANCELLED"
+ ],
+ "gi_doc_type": [
+  "SO_SHIPMENT",
+  "INTER_WH_TRANSFER",
+  "SUPPLIER_RETURN"
+ ],
+ "approval_tier_type": [
+  "AUTO_TOLERANCE_Z",
+  "D1_THUKHO",
+  "D2_QUANLY",
+  "D3_BGD"
+ ],
+ "approval_object_type": [
+  "GRN_DISCREPANCY",
+  "CYCLE_COUNT_DIFF",
+  "STOCK_ADJUSTMENT",
+  "STOCK_SCRAP",
+  "OVERTIME_REQUEST"
+ ],
+ "approval_status_type": [
+  "PENDING_D1",
+  "PENDING_D2",
+  "PENDING_D3",
+  "NEED_INFO",
+  "APPROVED",
+  "REJECTED",
+  "EXPIRED"
+ ],
+ "post_approval_exec_status": [
+  "NOT_APPLICABLE",
+  "WAITING_EXECUTION",
+  "WAITING_SCRAP_EXECUTION",
+  "EXECUTED_INVENTORY",
+  "SCRAP_EXECUTED",
+  "SYNCED_ERP",
+  "FAILED_SYNC"
+ ],
+ "sync_error_category": [
+  "NONE",
+  "BUSINESS_ERROR",
+  "TECHNICAL_ERROR"
+ ]
+}

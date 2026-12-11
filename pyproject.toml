@@ -1,10 +1,13 @@
 [tool.black]
 line-length = 100
 target-version = ["py311", "py312"]
+# docs/report: mã LaTeX và script sinh bảng của báo cáo, không phải mã ứng dụng
+extend-exclude = "^/docs/report/"
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+extend-exclude = ["docs/report"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B"]

@@ -1,0 +1,7938 @@
+[
+ {
+  "name": "warehouses",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "1. Bảng Kho & Chi nhánh (AD-8, ER-1)",
+  "cols": [
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_warehouse_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "warehouse_name",
+    "type": "VARCHAR(200)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "branch_code",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "address",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "warehouse_id"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "warehouse_configs",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "2. Bảng Cấu hình Quy tắc Nghiệp vụ & Tham số Vận hành theo Kho (AD-5, AD-6, AD-9, [Q#1..Q#27]) [CẬP NHẬT v4.1 - F09, F16, F46] Bổ sung tolerance_z_mode, offline_task_reclaim_minutes & gán DEFAULT cho 8 quy tắc Q#",
+  "cols": [
+   {
+    "name": "config_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "threshold_x_d1_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": false,
+    "default": "5000000.00",
+    "comment": "[Q#6] Ngưỡng tối đa Thủ kho duyệt (D1)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "threshold_y_d2_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": false,
+    "default": "20000000.00",
+    "comment": "[Q#6] Ngưỡng tối đa Quản lý kho duyệt (D2), vượt Y lên D3",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "tolerance_z_mode",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'BOTH_AND'",
+    "comment": "[Q-5 / F09] AMOUNT_ONLY, PERCENT_ONLY, BOTH_AND",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "tolerance_z_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": false,
+    "default": "500000.00",
+    "comment": "[Q#15] Dung sai kiểm kê tự ghi nhận theo giá trị",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "tolerance_z_percent",
+    "type": "NUMERIC(5, 2)",
+    "null": false,
+    "default": "1.00",
+    "comment": "[Q#15] Dung sai kiểm kê theo %",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "reauth_min_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": false,
+    "default": "10000000.00",
+    "comment": "[Q#10] Giá trị từ mức này phải xác thực sinh trắc học/mật khẩu",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "picking_rule",
+    "type": "picking_rule_type",
+    "null": false,
+    "default": "'FEFO'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "putaway_rule_config",
+    "type": "JSONB",
+    "null": false,
+    "default": "'{}'::jsonb",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "blind_receipt_policy",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'WARN_HOLD_D1'",
+    "comment": "[Q#19] REJECT hoặc WARN_HOLD_D1",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "missing_cert_policy",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'HARD_BLOCK'",
+    "comment": "[Q#8] HARD_BLOCK hoặc SOFT_OVERRIDE",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "counting_location_tx_policy",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'BLOCK'",
+    "comment": "[Q#26] BLOCK hoặc QUEUE",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "task_sla_minutes",
+    "type": "JSONB",
+    "null": false,
+    "default": "'{\"RECEIVING\": 60, \"PUTAWAY\": 30, \"PICKING\": 45, \"PACKING\": 30, \"CYCLE_COUNT\": 60, \"RECOUNT\": 30, \"RETURN_PICKING\": 45, \"INTERNAL_MOVE\": 30, \"RETURN_TO_SHELF\": 30, \"SCRAP_EXECUTION\": 60}'::jsonb",
+    "comment": "[Q#1]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "dashboard_refresh_seconds",
+    "type": "INT",
+    "null": false,
+    "default": "30",
+    "comment": "[Q#2]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "idle_alert_minutes_n",
+    "type": "INT",
+    "null": true,
+    "default": "15",
+    "comment": "[Q#3] Số phút nhàn rỗi N (NULL = tắt cảnh báo)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "offline_task_reclaim_minutes",
+    "type": "INT",
+    "null": false,
+    "default": "30",
+    "comment": "[Q-10 / F16] Số phút mất kết nối tối đa trước khi thu hồi Task",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "escalation_minutes_m",
+    "type": "INT",
+    "null": true,
+    "default": "30",
+    "comment": "[Q#4] Số phút M leo thang cảnh báo",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "max_open_tasks_per_user",
+    "type": "INT",
+    "null": true,
+    "default": "3",
+    "comment": "[Q#5] Số task mở tối đa mỗi nhân viên",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "max_recount_attempts",
+    "type": "INT",
+    "null": true,
+    "default": "2",
+    "comment": "[Q#7] Số lần đếm lại tối đa trước khi bắt buộc lên cấp trên",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "max_overtime_hours_month",
+    "type": "NUMERIC(5, 2)",
+    "null": true,
+    "default": "40.00",
+    "comment": "[Q#9] Giới hạn giờ làm thêm",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "allow_worker_view_own_kpi",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "[Q#11]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "expiry_reminder_days_n",
+    "type": "INT",
+    "null": true,
+    "default": "7",
+    "comment": "[Q#12] Số ngày nhắc trước hết hạn chứng nhận/thời vụ/ủy quyền",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "hr_integration_mode",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'HR_MASTER'",
+    "comment": "[Q#13] HR_MASTER: nhận lịch ca từ HR",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "approval_sla_hours",
+    "type": "JSONB",
+    "null": false,
+    "default": "'{\"D1\": 4, \"D2\": 8, \"D3\": 24}'::jsonb",
+    "comment": "[Q#14]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "min_headcount_per_stage",
+    "type": "JSONB",
+    "null": false,
+    "default": "'{\"NHAN_HANG\": 1, \"CAT_HANG\": 1, \"SOAN_HANG\": 2, \"DONG_GOI_XUAT\": 1, \"KIEM_KE\": 1}'::jsonb",
+    "comment": "[Q#16]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "pre_shift_alert_hours",
+    "type": "NUMERIC(4, 1)",
+    "null": true,
+    "default": "2.0",
+    "comment": "[Q#16]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "allow_same_counter_recount",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "[Q#18] Mặc định bắt buộc đổi người khi đếm lại",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "updated_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "config_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": [
+   "CHECK (tolerance_z_mode IN ('AMOUNT_ONLY', 'PERCENT_ONLY', 'BOTH_AND'))"
+  ]
+ },
+ {
+  "name": "zones",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "3. Bảng Khu vực (Zone) và Vị trí / Ô kệ / Cửa nhận (AD-3, TK-5.2, TK-5.6, QL-1.2)",
+  "cols": [
+   {
+    "name": "zone_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "zone_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "zone_name",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "zone_type",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "STORAGE, RECEIVING_DOCK, PACKING, DAMAGED, QUARANTINE, STAGING, COLD, HAZMAT",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "zone_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ]
+  ],
+  "uniq": [
+   "UNIQUE (warehouse_id, zone_code)"
+  ],
+  "checks": []
+ },
+ {
+  "name": "locations",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "location_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "zone_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "zones",
+     "zone_id"
+    ]
+   },
+   {
+    "name": "location_code",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "barcode",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "aisle",
+    "type": "VARCHAR(20)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "rack",
+    "type": "VARCHAR(20)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "shelf_level",
+    "type": "VARCHAR(20)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "bin",
+    "type": "VARCHAR(20)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "max_weight_kg",
+    "type": "NUMERIC(12, 2)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "max_volume_m3",
+    "type": "NUMERIC(12, 4)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "max_pallets",
+    "type": "INT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "current_capacity_pct",
+    "type": "NUMERIC(5, 2)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [
+     "CHECK(current_capacity_pct >= 0 AND current_capacity_pct <= 100)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "location_status_type",
+    "null": false,
+    "default": "'EMPTY'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "lock_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "locked_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "locked_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "location_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "zone_id",
+    "zones",
+    "zone_id"
+   ]
+  ],
+  "uniq": [
+   "UNIQUE (warehouse_id, location_code)"
+  ],
+  "checks": []
+ },
+ {
+  "name": "item_categories",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "4. Bảng Nhóm hàng, SKU & Quy cách đóng gói (ER-1, AD-5, [Q#19], [Q#21], [Q#27])",
+  "cols": [
+   {
+    "name": "category_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "category_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "category_name",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "min_receiving_shelf_life_days",
+    "type": "INT",
+    "null": true,
+    "default": "0",
+    "comment": "[CẬP NHẬT v4.1 - F47] Chuẩn hóa snake_case",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "shelf_life_violation_action",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'WARN'",
+    "comment": "WARN hoặc BLOCK",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "category_id"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "skus",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sku_code",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "sku_name",
+    "type": "VARCHAR(255)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "category_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "item_categories",
+     "category_id"
+    ]
+   },
+   {
+    "name": "base_uom",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "unit_cost",
+    "type": "NUMERIC(18, 4)",
+    "null": false,
+    "default": "0",
+    "comment": "[Q#27] Giá vốn từ ERP phục vụ tính chênh lệch/hủy hàng",
+    "cons": [
+     "CHECK(unit_cost >= 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "min_stock_level",
+    "type": "NUMERIC(18, 3)",
+    "null": true,
+    "default": "0",
+    "comment": "QL-6.1 Cảnh báo tồn tối thiểu (SC-2.s2)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_lot_tracked",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "[F28] Cờ cấu hình bắt buộc nhập Lô",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_expiry_tracked",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "[F28] Cờ cấu hình bắt buộc nhập Hạn dùng",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_serial_tracked",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "[F28] Cờ cấu hình bắt buộc quét Serial",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "storage_requirement",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "'NORMAL'",
+    "comment": "NORMAL, COLD, HAZMAT",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_last_synced_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "sku_id"
+  ],
+  "fks": [
+   [
+    "category_id",
+    "item_categories",
+    "category_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "sku_barcodes",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "barcode_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "barcode",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "uom_code",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "conversion_factor",
+    "type": "NUMERIC(12, 4)",
+    "null": false,
+    "default": "1",
+    "comment": "",
+    "cons": [
+     "CHECK(conversion_factor > 0)"
+    ],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "barcode_id"
+  ],
+  "fks": [
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "suppliers",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "5. Bảng Đối tác: Nhà cung cấp & Khách hàng (Đồng bộ từ ERP - ER-1, [Q#20])",
+  "cols": [
+   {
+    "name": "supplier_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_supplier_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "supplier_name",
+    "type": "VARCHAR(255)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "contact_person",
+    "type": "VARCHAR(150)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "email",
+    "type": "VARCHAR(150)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "supplier_id"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "customers",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "customer_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_customer_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "customer_name",
+    "type": "VARCHAR(255)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "shipping_address",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "customer_id"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "reason_codes",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "6. Bảng Danh mục phụ trợ do WMS quản lý (AD-3)",
+  "cols": [
+   {
+    "name": "reason_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "reason_category",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "DAMAGED, DISCREPANCY, TASK_REJECT, ORDER_CANCEL, SCRAP, OVERRIDE, PACKING_EXCEPTION",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "description",
+    "type": "VARCHAR(255)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "reason_code"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "box_types",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "box_type_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "box_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "box_name",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "length_cm",
+    "type": "NUMERIC(8, 2)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "width_cm",
+    "type": "NUMERIC(8, 2)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "height_cm",
+    "type": "NUMERIC(8, 2)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "tare_weight_kg",
+    "type": "NUMERIC(8, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "max_weight_kg",
+    "type": "NUMERIC(8, 2)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "box_type_id"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "vehicles_drivers",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "vehicle_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "license_plate",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "vehicle_type",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "driver_name",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "driver_phone",
+    "type": "VARCHAR(30)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "carrier_name",
+    "type": "VARCHAR(150)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "vehicle_id"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "label_templates",
+  "section": [
+   2,
+   "QUẢN TRỊ KHO, DANH MỤC GỐC & THAM SỐ CẤU HÌNH [Q#1..Q#27]"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "template_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "template_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "template_name",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "label_type",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "PALLET, PACKAGE, WAYBILL, LOCATION, SKU",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "zpl_content",
+    "type": "TEXT",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_active",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "template_id"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "roles",
+  "section": [
+   3,
+   "NGƯỜI DÙNG, PHÂN QUYỀN (RBAC), ỦY QUYỀN & THIẾT BỊ"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "role_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "role_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "nv-nhan, nv-cat, nv-soan, nv-dongoi, nv-kiemke, thukho, quanly, bgd, admin",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "role_name",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "actor_group",
+    "type": "actor_group_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "default_channel",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'MOBILE'",
+    "comment": "MOBILE, WEB, MOBILE_WEB",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "role_id"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "permissions",
+  "section": [
+   3,
+   "NGƯỜI DÙNG, PHÂN QUYỀN (RBAC), ỦY QUYỀN & THIẾT BỊ"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "permission_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "Mã chức năng: NH-1..AD-12 (bao gồm NH-5, DG-6, TK-5.10)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "feature_name",
+    "type": "VARCHAR(200)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "module_tab",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "VAN_HANH, GIAM_SAT_NHAN_LUC, NGOAI_LE_CAU_HINH",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "channel",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "permission_code"
+  ],
+  "fks": [],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "role_permissions",
+  "section": [
+   3,
+   "NGƯỜI DÙNG, PHÂN QUYỀN (RBAC), ỦY QUYỀN & THIẾT BỊ"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "role_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "roles",
+     "role_id"
+    ]
+   },
+   {
+    "name": "permission_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "permissions",
+     "permission_code"
+    ]
+   },
+   {
+    "name": "access_type",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "",
+    "comment": "X, X_OWN, V, V_OWN, G, E, D1, D2, D3",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "role_id",
+   "permission_code"
+  ],
+  "fks": [
+   [
+    "role_id",
+    "roles",
+    "role_id"
+   ],
+   [
+    "permission_code",
+    "permissions",
+    "permission_code"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "sso_group_mappings",
+  "section": [
+   3,
+   "NGƯỜI DÙNG, PHÂN QUYỀN (RBAC), ỦY QUYỀN & THIẾT BỊ"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "mapping_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sso_group_name",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "role_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "roles",
+     "role_id"
+    ]
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "mapping_id"
+  ],
+  "fks": [
+   [
+    "role_id",
+    "roles",
+    "role_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "users",
+  "section": [
+   3,
+   "NGƯỜI DÙNG, PHÂN QUYỀN (RBAC), ỦY QUYỀN & THIẾT BỊ"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "username",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "full_name",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "email",
+    "type": "VARCHAR(150)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR(30)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "auth_provider",
+    "type": "auth_provider_type",
+    "null": false,
+    "default": "'SSO_LDAP'",
+    "comment": "[Q#24 / F21] Phân biệt SSO_LDAP vs LOCAL_SEASONAL",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "password_hash",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "Bắt buộc khi auth_provider = LOCAL_SEASONAL",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "must_change_password",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "[F21] Bắt buộc đổi mật khẩu lần đầu cho tài khoản cục bộ",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "failed_login_attempts",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "primary_warehouse_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "primary_role_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "roles",
+     "role_id"
+    ]
+   },
+   {
+    "name": "is_role_manual_override",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "AD-2 Ghi đè ánh xạ SSO",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "primary_stage",
+    "type": "work_stage_type",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "user_status_type",
+    "null": false,
+    "default": "'ACTIVE'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_seasonal",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "valid_from",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "valid_until",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_safety_checked",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "Thời vụ bắt buộc TRUE mới nhận được task (NV-DC-1, QL-9.5a)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "biometric_enabled",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "AD-9, [Q#10]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "dnd_start_time",
+    "type": "TIME",
+    "null": true,
+    "default": "",
+    "comment": "QL-6.5 Giờ không làm phiền",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "dnd_end_time",
+    "type": "TIME",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "last_login_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "user_id"
+  ],
+  "fks": [
+   [
+    "primary_warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "primary_role_id",
+    "roles",
+    "role_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": [
+   "CONSTRAINT chk_seasonal_expiry CHECK (NOT is_seasonal OR valid_until IS NOT NULL)",
+   "CONSTRAINT chk_local_auth_password CHECK (auth_provider <> 'LOCAL_SEASONAL' OR password_hash IS NOT NULL)"
+  ]
+ },
+ {
+  "name": "approval_delegations",
+  "section": [
+   3,
+   "NGƯỜI DÙNG, PHÂN QUYỀN (RBAC), ỦY QUYỀN & THIẾT BỊ"
+  ],
+  "comment": "Bảng Ủy quyền duyệt khi vắng mặt dùng chung cho D1, D2, D3 (TK-4.4, QL-9.8, BG-6, SC-5)",
+  "cols": [
+   {
+    "name": "delegation_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "grantor_user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "grantee_user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "approval_tier",
+    "type": "approval_tier_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "allowed_object_types",
+    "type": "approval_object_type[]",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "max_limit_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": true,
+    "default": "",
+    "comment": "[CẬP NHẬT v4.1 - F47] Chuẩn hóa snake_case",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "valid_from",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "valid_until",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'ACTIVE'",
+    "comment": "ACTIVE, REVOKED_EARLY, EXPIRED_AUTO",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "revoked_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "revoked_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "delegation_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "grantor_user_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "grantee_user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": [
+   "CONSTRAINT chk_no_self_delegation CHECK (grantor_user_id <> grantee_user_id)",
+   "CONSTRAINT chk_delegation_dates CHECK (valid_until > valid_from)"
+  ]
+ },
+ {
+  "name": "devices",
+  "section": [
+   3,
+   "NGƯỜI DÙNG, PHÂN QUYỀN (RBAC), ỦY QUYỀN & THIẾT BỊ"
+  ],
+  "comment": "Bảng Thiết bị Mobile, Máy quét, Máy in & Token Push (AD-4, TB-1..5, TP-1..2)",
+  "cols": [
+   {
+    "name": "device_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "device_serial",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "device_type",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "MOBILE_PDA, SCANNER_BT, RFID_READER, PRINTER",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "device_name",
+    "type": "VARCHAR(150)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "app_version",
+    "type": "VARCHAR(30)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "force_update_required",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "remote_wipe_requested",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'ONLINE'",
+    "comment": "ONLINE, OFFLINE, PAPER_OUT, ERROR, LOCKED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "fcm_apns_token",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "current_user_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "last_heartbeat_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "device_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "current_user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "lots",
+  "section": [
+   4,
+   "TỒN KHO, LÔ (LOT), PALLET & SỔ CÁI GIAO DỊCH (F01, F24, F27, F28, F35, F53)"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "lot_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "lot_number",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "manufacture_date",
+    "type": "DATE",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "expiry_date",
+    "type": "DATE",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "supplier_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "suppliers",
+     "supplier_id"
+    ]
+   },
+   {
+    "name": "is_priority_dispatch",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "[MỚI v4.1 - F35] Cờ ưu tiên xuất trước cho lô hàng cận date (QL-6.2.s4)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "received_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "lot_id"
+  ],
+  "fks": [
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ],
+   [
+    "supplier_id",
+    "suppliers",
+    "supplier_id"
+   ]
+  ],
+  "uniq": [
+   "UNIQUE (sku_id, lot_number)"
+  ],
+  "checks": []
+ },
+ {
+  "name": "pallets",
+  "section": [
+   4,
+   "TỒN KHO, LÔ (LOT), PALLET & SỔ CÁI GIAO DỊCH (F01, F24, F27, F28, F35, F53)"
+  ],
+  "comment": "[CẬP NHẬT v4.1 - F24, F27, F49, F53] Bổ sung parent_pallet_id (tách pallet hàng hư/cất lẻ), pallet_status_type và version_no",
+  "cols": [
+   {
+    "name": "pallet_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "pallet_code",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "parent_pallet_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "pallets",
+     "pallet_id"
+    ]
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "current_location_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "source_grn_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "pallet_status_type",
+    "null": false,
+    "default": "'RECEIVING'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "pallet_id"
+  ],
+  "fks": [
+   [
+    "parent_pallet_id",
+    "pallets",
+    "pallet_id"
+   ],
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "current_location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "created_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "inventory_balances",
+  "section": [
+   4,
+   "TỒN KHO, LÔ (LOT), PALLET & SỔ CÁI GIAO DỊCH (F01, F24, F27, F28, F35, F53)"
+  ],
+  "comment": "Bảng Tồn kho chi tiết 5 trạng thái (Thực thể Tồn_kho cốt lõi - F01, TK-5.8, QL-1.1..1.3, BG-1)",
+  "cols": [
+   {
+    "name": "balance_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "location_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "lot_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "lots",
+     "lot_id"
+    ]
+   },
+   {
+    "name": "pallet_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "pallets",
+     "pallet_id"
+    ]
+   },
+   {
+    "name": "serial_number",
+    "type": "VARCHAR(100)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_available",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [
+     "CHECK(qty_available >= 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "qty_allocated",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [
+     "CHECK(qty_allocated >= 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "qty_counting",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [
+     "CHECK(qty_counting >= 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "qty_locked",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [
+     "CHECK(qty_locked >= 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "qty_damaged",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [
+     "CHECK(qty_damaged >= 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "[MỚI v4.1 - F49] Khóa đồng thời Optimistic Locking",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "balance_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ],
+   [
+    "lot_id",
+    "lots",
+    "lot_id"
+   ],
+   [
+    "pallet_id",
+    "pallets",
+    "pallet_id"
+   ]
+  ],
+  "uniq": [
+   "UNIQUE NULLS NOT DISTINCT (warehouse_id, location_id, sku_id, lot_id, pallet_id, serial_number)"
+  ],
+  "checks": []
+ },
+ {
+  "name": "inventory_transactions",
+  "section": [
+   4,
+   "TỒN KHO, LÔ (LOT), PALLET & SỔ CÁI GIAO DỊCH (F01, F24, F27, F28, F35, F53)"
+  ],
+  "comment": "Sổ cái Giao dịch Tồn kho bất biến (QL-1.4, F01, F28)",
+  "cols": [
+   {
+    "name": "tx_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "tx_type",
+    "type": "VARCHAR(40)",
+    "null": false,
+    "default": "",
+    "comment": "RECEIVE, PUTAWAY, ALLOCATE, PICK, RETURN_TO_SHELF, SHIP_GI, INTERNAL_MOVE, LOCK_COUNT, CYCLE_COUNT, ADJUSTMENT, SCRAP, RETURN_IN",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "lot_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "lots",
+     "lot_id"
+    ]
+   },
+   {
+    "name": "pallet_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "pallets",
+     "pallet_id"
+    ]
+   },
+   {
+    "name": "serial_number",
+    "type": "VARCHAR(100)",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F28] Truy vết Serial trên sổ cái",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "from_location_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "to_location_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "qty_change",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "unit_cost_snapshot",
+    "type": "NUMERIC(18, 4)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "ref_doc_type",
+    "type": "VARCHAR(40)",
+    "null": false,
+    "default": "",
+    "comment": "GRN, TASK, PICK_SESSION, SO, GI, CYCLE_COUNT, STOCK_ADJ, RMA",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "ref_doc_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "performed_by",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "performed_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "tx_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ],
+   [
+    "lot_id",
+    "lots",
+    "lot_id"
+   ],
+   [
+    "pallet_id",
+    "pallets",
+    "pallet_id"
+   ],
+   [
+    "from_location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "to_location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "performed_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "purchase_orders",
+  "section": [
+   5,
+   "NHẬP KHO (PO, ASN, GRN) & CẤT HÀNG (PUTAWAY) (F02, F03, F14, F23..F30)"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "po_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_po_number",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "supplier_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "suppliers",
+     "supplier_id"
+    ]
+   },
+   {
+    "name": "status",
+    "type": "po_status_type",
+    "null": false,
+    "default": "'PENDING'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "expected_date",
+    "type": "DATE",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "[MỚI v4.1 - F49]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "po_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "supplier_id",
+    "suppliers",
+    "supplier_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "po_lines",
+  "section": [
+   5,
+   "NHẬP KHO (PO, ASN, GRN) & CẤT HÀNG (PUTAWAY) (F02, F03, F14, F23..F30)"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "po_line_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "po_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "purchase_orders",
+     "po_id"
+    ]
+   },
+   {
+    "name": "line_number",
+    "type": "INT",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "uom_code",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_ordered",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "CHECK(qty_ordered > 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "qty_received",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [
+     "CHECK(qty_received >= 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "[MỚI v4.1 - F25, F49]",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "po_line_id"
+  ],
+  "fks": [
+   [
+    "po_id",
+    "purchase_orders",
+    "po_id"
+   ],
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ]
+  ],
+  "uniq": [
+   "UNIQUE (po_id, line_number)"
+  ],
+  "checks": []
+ },
+ {
+  "name": "asns",
+  "section": [
+   5,
+   "NHẬP KHO (PO, ASN, GRN) & CẤT HÀNG (PUTAWAY) (F02, F03, F14, F23..F30)"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "asn_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_asn_number",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "po_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "purchase_orders",
+     "po_id"
+    ]
+   },
+   {
+    "name": "supplier_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "suppliers",
+     "supplier_id"
+    ]
+   },
+   {
+    "name": "assigned_dock_location_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "TK-5.6 Gán cửa/khu nhận",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "assigned_zone_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "zones",
+     "zone_id"
+    ]
+   },
+   {
+    "name": "expected_arrival_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "actual_arrival_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "expected_pallets",
+    "type": "INT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'SCHEDULED'",
+    "comment": "SCHEDULED, ARRIVED, RECEIVING, COMPLETED, CANCELLED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "asn_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "po_id",
+    "purchase_orders",
+    "po_id"
+   ],
+   [
+    "supplier_id",
+    "suppliers",
+    "supplier_id"
+   ],
+   [
+    "assigned_dock_location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "assigned_zone_id",
+    "zones",
+    "zone_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "grns",
+  "section": [
+   5,
+   "NHẬP KHO (PO, ASN, GRN) & CẤT HÀNG (PUTAWAY) (F02, F03, F14, F23..F30)"
+  ],
+  "comment": "[CẬP NHẬT v4.1 - F14, F29, F30, F49] Tạo GRN ở đầu NH-1, mặc định đếm mù (is_blind_receipt = TRUE), lưu shift_id & started_at",
+  "cols": [
+   {
+    "name": "grn_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "grn_number",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "po_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "purchase_orders",
+     "po_id"
+    ]
+   },
+   {
+    "name": "asn_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "asns",
+     "asn_id"
+    ]
+   },
+   {
+    "name": "shift_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F30] Ca nhận hàng",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_blind_receipt",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "TRUE",
+    "comment": "[CẬP NHẬT v4.1 - Q-9 / F29] Mặc định nhận đếm mù",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "received_by",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "started_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "[MỚI v4.1 - F30] Thời điểm bắt đầu nhận",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "grn_status_type",
+    "null": false,
+    "default": "'DRAFT'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "has_discrepancy",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "total_discrepancy_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": false,
+    "default": "0",
+    "comment": "Tính theo unit_cost ERP (TK-3.2)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "recount_count",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "[MỚI v4.1 - F23] Số lần đếm lại GRN (NH-5)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "[MỚI v4.1 - F49]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "closed_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_synced_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "grn_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "po_id",
+    "purchase_orders",
+    "po_id"
+   ],
+   [
+    "asn_id",
+    "asns",
+    "asn_id"
+   ],
+   [
+    "received_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "grn_lines",
+  "section": [
+   5,
+   "NHẬP KHO (PO, ASN, GRN) & CẤT HÀNG (PUTAWAY) (F02, F03, F14, F23..F30)"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "grn_line_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "grn_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "grns",
+     "grn_id"
+    ]
+   },
+   {
+    "name": "po_line_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "po_lines",
+     "po_line_id"
+    ]
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "lot_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "lots",
+     "lot_id"
+    ]
+   },
+   {
+    "name": "pallet_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "pallets",
+     "pallet_id"
+    ]
+   },
+   {
+    "name": "damaged_pallet_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F24] Pallet tách riêng cho phần hàng hư",
+    "cons": [],
+    "ref": [
+     "pallets",
+     "pallet_id"
+    ]
+   },
+   {
+    "name": "uom_code",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_expected",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "Ẩn trên UI khi grns.is_blind_receipt = TRUE",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_actual",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_damaged",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_variance",
+    "type": "NUMERIC(18, 3)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "variance_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "serial_numbers",
+    "type": "TEXT[]",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F28] Danh sách serial quét lúc nhận",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_quarantined",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "[MỚI v4.1 - F24] Chặn sinh Task PUTAWAY khi đang chờ D1 duyệt lệch",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "reason_code",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "reason_codes",
+     "reason_code"
+    ]
+   },
+   {
+    "name": "damage_photo_urls",
+    "type": "TEXT[]",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "notes",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "grn_line_id"
+  ],
+  "fks": [
+   [
+    "grn_id",
+    "grns",
+    "grn_id"
+   ],
+   [
+    "po_line_id",
+    "po_lines",
+    "po_line_id"
+   ],
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ],
+   [
+    "lot_id",
+    "lots",
+    "lot_id"
+   ],
+   [
+    "pallet_id",
+    "pallets",
+    "pallet_id"
+   ],
+   [
+    "damaged_pallet_id",
+    "pallets",
+    "pallet_id"
+   ],
+   [
+    "reason_code",
+    "reason_codes",
+    "reason_code"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "outbound_orders",
+  "section": [
+   6,
+   "XUẤT KHO (SO, PICKING, PACKING, GI, VẬN ĐƠN TMS & HÀNG TRẢ RMA)"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "order_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_order_number",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "order_type",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'SO'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "customer_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "customers",
+     "customer_id"
+    ]
+   },
+   {
+    "name": "supplier_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "suppliers",
+     "supplier_id"
+    ]
+   },
+   {
+    "name": "dest_warehouse_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "status",
+    "type": "order_status_type",
+    "null": false,
+    "default": "'NEW'",
+    "comment": "QL-3.1",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_urgent",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "TK-5.4, QL-3.3 Đơn khẩn",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "urgent_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "cutoff_time",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "",
+    "comment": "QL-3.2, QL-4.2 Giờ cắt xe",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "route_code",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "delay_reason",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "",
+    "comment": "SHORTAGE, NO_STAFF, NO_VEHICLE, PENDING_APPROVAL",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_change_pending",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "[F17] ER-2.s2 chỉ bật cờ này; QL-5.1.s8 là nơi duy nhất chốt CANCELLED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_change_payload",
+    "type": "JSONB",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "[MỚI v4.1 - F49] Chống chọn trùng SO vào 2 phiên pick",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "order_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "customer_id",
+    "customers",
+    "customer_id"
+   ],
+   [
+    "supplier_id",
+    "suppliers",
+    "supplier_id"
+   ],
+   [
+    "dest_warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": [
+   "CHECK (order_type IN ('SO', 'INTER_WH_TRANSFER', 'SUPPLIER_RETURN'))"
+  ]
+ },
+ {
+  "name": "outbound_order_lines",
+  "section": [
+   6,
+   "XUẤT KHO (SO, PICKING, PACKING, GI, VẬN ĐƠN TMS & HÀNG TRẢ RMA)"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "order_line_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "order_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "outbound_orders",
+     "order_id"
+    ]
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "qty_ordered",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "CHECK(qty_ordered > 0)"
+    ],
+    "ref": null
+   },
+   {
+    "name": "qty_allocated",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_picked",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_packed",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_shipped",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "shortage_resolution",
+    "type": "VARCHAR(30)",
+    "null": true,
+    "default": "",
+    "comment": "WAIT_STOCK, PARTIAL_SHIP, REQUEST_ERP_CANCEL (QL-3.4 - F33)",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "order_line_id"
+  ],
+  "fks": [
+   [
+    "order_id",
+    "outbound_orders",
+    "order_id"
+   ],
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "pick_sessions",
+  "section": [
+   6,
+   "XUẤT KHO (SO, PICKING, PACKING, GI, VẬN ĐƠN TMS & HÀNG TRẢ RMA)"
+  ],
+  "comment": "Phiên Pick hàng (SH-1..SH-5 - F30, F31, F49)",
+  "cols": [
+   {
+    "name": "pick_session_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "shift_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F30]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "pick_mode",
+    "type": "pick_mode_type",
+    "null": false,
+    "default": "'SINGLE_ORDER'",
+    "comment": "[Q#23]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "picker_user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "[CẬP NHẬT v4.1 - F30] Bắt buộc ghi nhận người soạn ngay khi mở phiên",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'OPEN'",
+    "comment": "OPEN, IN_PROGRESS, COMPLETED, ON_HOLD_SHORTAGE, CANCELLED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "started_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "[CẬP NHẬT v4.1 - F30]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "completed_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "pick_session_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "picker_user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "pick_lines",
+  "section": [
+   6,
+   "XUẤT KHO (SO, PICKING, PACKING, GI, VẬN ĐƠN TMS & HÀNG TRẢ RMA)"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "pick_line_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "pick_session_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "pick_sessions",
+     "pick_session_id"
+    ]
+   },
+   {
+    "name": "order_line_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "outbound_order_lines",
+     "order_line_id"
+    ]
+   },
+   {
+    "name": "source_location_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "suggested_lot_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "Gợi ý theo is_priority_dispatch + FEFO/FIFO (SH-2, F35)",
+    "cons": [],
+    "ref": [
+     "lots",
+     "lot_id"
+    ]
+   },
+   {
+    "name": "actual_lot_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "lots",
+     "lot_id"
+    ]
+   },
+   {
+    "name": "serial_numbers",
+    "type": "TEXT[]",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F28]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "target_tote_barcode",
+    "type": "VARCHAR(100)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_to_pick",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "qty_picked",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'PENDING'",
+    "comment": "PENDING, SKIPPED (SH-3), PICKED, EXCEPTION_SHORT, EXCEPTION_DAMAGED, EXCEPTION_WRONG_LOT (SH-4 - F31)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "exception_reason",
+    "type": "VARCHAR(50)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "reason_codes",
+     "reason_code"
+    ]
+   }
+  ],
+  "pk": [
+   "pick_line_id"
+  ],
+  "fks": [
+   [
+    "pick_session_id",
+    "pick_sessions",
+    "pick_session_id"
+   ],
+   [
+    "order_line_id",
+    "outbound_order_lines",
+    "order_line_id"
+   ],
+   [
+    "source_location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "suggested_lot_id",
+    "lots",
+    "lot_id"
+   ],
+   [
+    "actual_lot_id",
+    "lots",
+    "lot_id"
+   ],
+   [
+    "exception_reason",
+    "reason_codes",
+    "reason_code"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "goods_issues",
+  "section": [
+   6,
+   "XUẤT KHO (SO, PICKING, PACKING, GI, VẬN ĐƠN TMS & HÀNG TRẢ RMA)"
+  ],
+  "comment": "Đóng gói, Vận đơn TMS & Phiếu xuất kho GI (DG-1..6, TM-1..5) [CẬP NHẬT v4.1 - F13, F39, F40, F49, F51] Cắt bỏ hóa đơn bán hàng ERP & ePOD khách hàng; hỗ trợ xuất trả NCC & chuyển kho",
+  "cols": [
+   {
+    "name": "gi_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "gi_number",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "gi_type",
+    "type": "gi_doc_type",
+    "null": false,
+    "default": "'SO_SHIPMENT'",
+    "comment": "[MỚI v4.1 - F39, F40]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "order_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "outbound_orders",
+     "order_id"
+    ]
+   },
+   {
+    "name": "vehicle_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "vehicles_drivers",
+     "vehicle_id"
+    ]
+   },
+   {
+    "name": "tms_waybill_code",
+    "type": "VARCHAR(100)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "tms_waybill_status",
+    "type": "VARCHAR(30)",
+    "null": true,
+    "default": "'PENDING'",
+    "comment": "PENDING, CREATED, CANCELLED (TM-5)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "total_packages",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "[MỚI v4.1 - F13] Hệ thống tự động đếm từ bảng packages",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "handover_photo_urls",
+    "type": "TEXT[]",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "driver_signature_data",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "DG-4 Bắt buộc có chữ ký tài xế TRƯỚC khi xác nhận GI (với đơn qua TMS/Xe tải)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "driver_signed_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "confirmed_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "confirmed_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'PACKING'",
+    "comment": "PACKING, WAITING_WAYBILL, LOADED, GI_CONFIRMED, CANCELLED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "[MỚI v4.1 - F49] Chống bấm phát hành GI 2 lần",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "<>",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "gi_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "order_id",
+    "outbound_orders",
+    "order_id"
+   ],
+   [
+    "vehicle_id",
+    "vehicles_drivers",
+    "vehicle_id"
+   ],
+   [
+    "confirmed_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": [
+   "CONSTRAINT chk_driver_sig_before_gi CHECK (status <> 'GI_CONFIRMED' OR gi_type = 'SUPPLIER_RETURN' OR (driver_signature_data IS NOT NULL AND driver_signed_at <= confirmed_at))"
+  ]
+ },
+ {
+  "name": "packages",
+  "section": [
+   6,
+   "XUẤT KHO (SO, PICKING, PACKING, GI, VẬN ĐƠN TMS & HÀNG TRẢ RMA)"
+  ],
+  "comment": "[CẬP NHẬT v4.1 - F13] Cho phép gi_id NULL lúc đóng thùng tại DG-2, gán gi_id khi phát hành GI tại DG-5",
+  "cols": [
+   {
+    "name": "package_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "package_barcode",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "order_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "outbound_orders",
+     "order_id"
+    ]
+   },
+   {
+    "name": "pick_session_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "pick_sessions",
+     "pick_session_id"
+    ]
+   },
+   {
+    "name": "gi_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "goods_issues",
+     "gi_id"
+    ]
+   },
+   {
+    "name": "box_type_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "box_types",
+     "box_type_id"
+    ]
+   },
+   {
+    "name": "weight_kg",
+    "type": "NUMERIC(10, 3)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "length_cm",
+    "type": "NUMERIC(8, 2)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "width_cm",
+    "type": "NUMERIC(8, 2)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "height_cm",
+    "type": "NUMERIC(8, 2)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "packed_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "packed_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_loaded_on_truck",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "DG-4 Quét kiện lên xe",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "loaded_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "package_id"
+  ],
+  "fks": [
+   [
+    "order_id",
+    "outbound_orders",
+    "order_id"
+   ],
+   [
+    "pick_session_id",
+    "pick_sessions",
+    "pick_session_id"
+   ],
+   [
+    "gi_id",
+    "goods_issues",
+    "gi_id"
+   ],
+   [
+    "box_type_id",
+    "box_types",
+    "box_type_id"
+   ],
+   [
+    "packed_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "return_orders_complaints",
+  "section": [
+   6,
+   "XUẤT KHO (SO, PICKING, PACKING, GI, VẬN ĐƠN TMS & HÀNG TRẢ RMA)"
+  ],
+  "comment": "Nhận Hàng trả (RMA) từ ERP/TMS (TK-5.5, QL-5.2, QL-5.4, ER-2.s3) [CẬP NHẬT v4.1 - Q-8 / F38, F52] Bỏ xử lý khiếu nại thương mại (CUSTOMER_COMPLAINT, RESHIP, REDELIVER); chỉ nhận RMA từ ERP/TMS",
+  "cols": [
+   {
+    "name": "return_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "erp_rma_number",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "record_type",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'RMA_RETURN'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "related_order_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "outbound_orders",
+     "order_id"
+    ]
+   },
+   {
+    "name": "customer_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "customers",
+     "customer_id"
+    ]
+   },
+   {
+    "name": "issue_type",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "SHORTAGE, DAMAGED, WRONG_ITEM, DELIVERY_FAILED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "inspection_photo_urls",
+    "type": "TEXT[]",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "manager_decision",
+    "type": "VARCHAR(40)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "decision_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "physical_disposition",
+    "type": "VARCHAR(30)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "return_pallet_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F52] Pallet hàng trả để sinh Task PUTAWAY",
+    "cons": [],
+    "ref": [
+     "pallets",
+     "pallet_id"
+    ]
+   },
+   {
+    "name": "received_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'PENDING_RECEIPT'",
+    "comment": "PENDING_RECEIPT, INSPECTED, PUTAWAY_PENDING, CLOSED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "closed_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F52]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "return_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "related_order_id",
+    "outbound_orders",
+    "order_id"
+   ],
+   [
+    "customer_id",
+    "customers",
+    "customer_id"
+   ],
+   [
+    "return_pallet_id",
+    "pallets",
+    "pallet_id"
+   ],
+   [
+    "received_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": [
+   "CHECK (record_type IN ('RMA_RETURN', 'FAILED_DELIVERY'))",
+   "CHECK (manager_decision IS NULL OR manager_decision IN ('ACCEPT_RETURN', 'REJECT'))",
+   "CHECK (physical_disposition IS NULL OR physical_disposition IN ('RESTOCK', 'DAMAGED_ZONE'))"
+  ]
+ },
+ {
+  "name": "cycle_count_sheets",
+  "section": [
+   7,
+   "KIỂM KÊ (CYCLE COUNT), ĐIỀU CHỈNH TỒN & LUỒNG DUYỆT D1 -> D2 -> D3"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "count_sheet_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sheet_number",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "UNIQUE"
+    ],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "count_type",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "PERIODIC, RANDOM, FULL, SHORTAGE_TRIGGERED (TK-3.6, SH-4.s2 - F32)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_by",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "due_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'OPEN'",
+    "comment": "OPEN, COUNTING, PENDING_APPROVAL, COMPLETED, CLOSED (F43)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "closed_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "count_sheet_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "created_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "cycle_count_lines",
+  "section": [
+   7,
+   "KIỂM KÊ (CYCLE COUNT), ĐIỀU CHỈNH TỒN & LUỒNG DUYỆT D1 -> D2 -> D3"
+  ],
+  "comment": "[CẬP NHẬT v4.1 - F09, F10, F11, F12] Tự động chụp system_qty_snapshot khi khóa vị trí; tính cả variance_pct",
+  "cols": [
+   {
+    "name": "count_line_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "count_sheet_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "cycle_count_sheets",
+     "count_sheet_id"
+    ]
+   },
+   {
+    "name": "location_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "lot_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "lots",
+     "lot_id"
+    ]
+   },
+   {
+    "name": "system_qty_snapshot",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "Chụp tại thời điểm tạo phiếu & khóa vị trí (F12); ẩn khi đếm mù (KK-2)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "final_counted_qty",
+    "type": "NUMERIC(18, 3)",
+    "null": true,
+    "default": "",
+    "comment": "Luôn cập nhật từ lần đếm mới nhất (KK-2 hoặc KK-4 - F11)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "variance_qty",
+    "type": "NUMERIC(18, 3)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "variance_pct",
+    "type": "NUMERIC(8, 2)",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F09] Tỷ lệ % lệch phục vụ so sánh ngưỡng kép Z",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "variance_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "recount_count",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "anomaly_type",
+    "type": "VARCHAR(30)",
+    "null": true,
+    "default": "'NONE'",
+    "comment": "NONE, EMPTY_LOCATION, UNKNOWN_ITEM (KK-3)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'PENDING'",
+    "comment": "PENDING, COUNTED, RECOUNTING, AUTO_APPROVED_Z, PENDING_D1, PENDING_D2, PENDING_D3, APPROVED",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "count_line_id"
+  ],
+  "fks": [
+   [
+    "count_sheet_id",
+    "cycle_count_sheets",
+    "count_sheet_id"
+   ],
+   [
+    "location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ],
+   [
+    "lot_id",
+    "lots",
+    "lot_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "cycle_count_attempts",
+  "section": [
+   7,
+   "KIỂM KÊ (CYCLE COUNT), ĐIỀU CHỈNH TỒN & LUỒNG DUYỆT D1 -> D2 -> D3"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "attempt_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "count_line_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "cycle_count_lines",
+     "count_line_id"
+    ]
+   },
+   {
+    "name": "attempt_no",
+    "type": "INT",
+    "null": false,
+    "default": "",
+    "comment": "1 = Đếm lần đầu (KK-2), >=2 = Đếm lại mù (KK-4)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "counter_user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "blind_counted_qty",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "same_counter_override_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "[Q#18] Lý do nếu bắt buộc chọn lại người đếm cũ",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "counted_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "attempt_id"
+  ],
+  "fks": [
+   [
+    "count_line_id",
+    "cycle_count_lines",
+    "count_line_id"
+   ],
+   [
+    "counter_user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [
+   "UNIQUE (count_line_id, attempt_no)"
+  ],
+  "checks": []
+ },
+ {
+  "name": "stock_adjustments",
+  "section": [
+   7,
+   "KIỂM KÊ (CYCLE COUNT), ĐIỀU CHỈNH TỒN & LUỒNG DUYỆT D1 -> D2 -> D3"
+  ],
+  "comment": "Đề xuất Điều chỉnh tồn & Hủy hàng (TK-4.3, TK-5.3, TK-5.10, QL-6.2, QL-7.3, QL-7.4) [CẬP NHẬT v4.1 - F07, F08, F47, F53] Bổ sung trạng thái chờ D2, tách pallet hàng hư và bước thực thi tiêu hủy TK-5.10",
+  "cols": [
+   {
+    "name": "adjustment_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "adjustment_type",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [
+     "CHECK(adjustment_type IN ('ADJUSTMENT', 'SCRAP'))"
+    ],
+    "ref": null
+   },
+   {
+    "name": "location_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "sku_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "skus",
+     "sku_id"
+    ]
+   },
+   {
+    "name": "lot_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "lots",
+     "lot_id"
+    ]
+   },
+   {
+    "name": "source_pallet_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "pallets",
+     "pallet_id"
+    ]
+   },
+   {
+    "name": "damaged_pallet_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "[MỚI v4.1 - F53] Pallet tách riêng chứa phần hàng hư",
+    "cons": [],
+    "ref": [
+     "pallets",
+     "pallet_id"
+    ]
+   },
+   {
+    "name": "qty_adjustment",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "total_value_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": false,
+    "default": "",
+    "comment": "Tính theo unit_cost ERP",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "reason_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "reason_codes",
+     "reason_code"
+    ]
+   },
+   {
+    "name": "proposal_photo_urls",
+    "type": "TEXT[]",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "proposed_by",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "proposed_by_role",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "THUKHO lập -> PENDING_D2; QUANLY lập hoặc > Y -> PENDING_D3 (F08)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "approval_status_type",
+    "null": false,
+    "default": "'PENDING_D2'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "execution_status",
+    "type": "post_approval_exec_status",
+    "null": false,
+    "default": "'WAITING_EXECUTION'",
+    "comment": "[MỚI v4.1 - F07, F47]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "scrap_executed_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "scrap_execution_photos",
+    "type": "TEXT[]",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "scrap_report_doc_url",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "scrap_executed_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "adjustment_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "sku_id",
+    "skus",
+    "sku_id"
+   ],
+   [
+    "lot_id",
+    "lots",
+    "lot_id"
+   ],
+   [
+    "source_pallet_id",
+    "pallets",
+    "pallet_id"
+   ],
+   [
+    "damaged_pallet_id",
+    "pallets",
+    "pallet_id"
+   ],
+   [
+    "reason_code",
+    "reason_codes",
+    "reason_code"
+   ],
+   [
+    "proposed_by",
+    "users",
+    "user_id"
+   ],
+   [
+    "scrap_executed_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "approval_requests",
+  "section": [
+   7,
+   "KIỂM KÊ (CYCLE COUNT), ĐIỀU CHỈNH TỒN & LUỒNG DUYỆT D1 -> D2 -> D3"
+  ],
+  "comment": "Bảng Trung tâm Phê duyệt Đa cấp D1 -> D2 -> D3 (TK-3.1..3.3, TK-4.1, QL-7.1..7.6, BG-3) [CẬP NHẬT v4.1 - F03, F04, F05, F06, F22, F42, F47] Hợp nhất cả 4 loại hồ sơ kho & hỗ trợ leo thang D1 -> D2 -> D3 đầy đủ",
+  "cols": [
+   {
+    "name": "approval_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "object_type",
+    "type": "approval_object_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "object_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "proposer_user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "current_tier",
+    "type": "approval_tier_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "approval_status_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "execution_status",
+    "type": "post_approval_exec_status",
+    "null": false,
+    "default": "'WAITING_EXECUTION'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "discrepancy_value_amount",
+    "type": "NUMERIC(18, 2)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "locked_by_viewer_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "TK-3.1, QL-7.1, QL-7.6 Chặn mở trùng phiếu (F49)",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "locked_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sla_due_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "[Q#14]",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "final_decided_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "final_decided_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "approval_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "proposer_user_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "locked_by_viewer_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "final_decided_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": [
+   "CONSTRAINT chk_sod_no_self_approval CHECK (final_decided_by IS NULL OR final_decided_by <> proposer_user_id)"
+  ]
+ },
+ {
+  "name": "approval_histories",
+  "section": [
+   7,
+   "KIỂM KÊ (CYCLE COUNT), ĐIỀU CHỈNH TỒN & LUỒNG DUYỆT D1 -> D2 -> D3"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "history_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "approval_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "approval_requests",
+     "approval_id"
+    ]
+   },
+   {
+    "name": "tier",
+    "type": "approval_tier_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "actor_user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "delegated_from_user_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "QL-7.6, QL-9.8 Ghi rõ duyệt thay cho ai",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "action",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "recommendation_or_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "reauth_method",
+    "type": "VARCHAR(30)",
+    "null": true,
+    "default": "",
+    "comment": "BIOMETRIC, PASSWORD ([Q#10] - F22)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "history_id"
+  ],
+  "fks": [
+   [
+    "approval_id",
+    "approval_requests",
+    "approval_id"
+   ],
+   [
+    "actor_user_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "delegated_from_user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": [
+   "CHECK (action IN ('APPROVE', 'REJECT', 'REQUEST_RECOUNT', 'ESCALATE_NEXT_TIER', 'RETURN_FOR_INFO', 'RESUBMIT_INFO'))"
+  ]
+ },
+ {
+  "name": "tasks",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "task_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "task_type",
+    "type": "task_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "stage",
+    "type": "work_stage_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "zone_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "zones",
+     "zone_id"
+    ]
+   },
+   {
+    "name": "ref_doc_type",
+    "type": "VARCHAR(40)",
+    "null": false,
+    "default": "",
+    "comment": "GRN, PALLET, PICK_SESSION, SO, GI, CYCLE_COUNT, STOCK_ADJ, RMA",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "ref_doc_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "priority",
+    "type": "task_priority_type",
+    "null": false,
+    "default": "'NORMAL'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "task_status_type",
+    "null": false,
+    "default": "'UNASSIGNED'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "assigned_to",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "assigned_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "sla_due_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "progress_pct",
+    "type": "NUMERIC(5, 2)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "completed_qty",
+    "type": "NUMERIC(18, 3)",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "rejection_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "version_no",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "Chống xung đột giao task trùng (TK-1.1) & Offline sync (NV-DC-2 - F48, F49)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "started_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "[F15, F30] Ghi nhận ngay khi nhân viên bấm bắt đầu làm Task",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "completed_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "task_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "zone_id",
+    "zones",
+    "zone_id"
+   ],
+   [
+    "assigned_to",
+    "users",
+    "user_id"
+   ],
+   [
+    "assigned_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "offline_sync_batches",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "Hàng đợi đồng bộ Offline từ Mobile (NV-DC-2, [Q#25] - F16, F48)",
+  "cols": [
+   {
+    "name": "batch_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "device_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "devices",
+     "device_id"
+    ]
+   },
+   {
+    "name": "offline_actions_json",
+    "type": "JSONB",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "conflict_actions_json",
+    "type": "JSONB",
+    "null": true,
+    "default": "",
+    "comment": "Lưu nhật ký các thao tác bị loại do xung đột (task đã hủy/giao lại/đơn ERP hủy)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "sync_status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'PROCESSED'",
+    "comment": "PROCESSED, PARTIAL_CONFLICT, FAILED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "synced_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "batch_id"
+  ],
+  "fks": [
+   [
+    "user_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "device_id",
+    "devices",
+    "device_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "shifts",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "Lịch ca (Đồng bộ từ HR theo [Q#13] = HR_MASTER), Điều động liên khâu & Bàn giao ca (NV-DC-3..5, TK-2.5, QL-9.1..9.4)",
+  "cols": [
+   {
+    "name": "shift_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "shift_code",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "shift_name",
+    "type": "VARCHAR(100)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "start_time",
+    "type": "TIME",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "end_time",
+    "type": "TIME",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_overnight",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "Hỗ trợ ca qua nửa đêm",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "shift_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ]
+  ],
+  "uniq": [
+   "UNIQUE (warehouse_id, shift_code)"
+  ],
+  "checks": []
+ },
+ {
+  "name": "shift_rosters",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "roster_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "shift_date",
+    "type": "DATE",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "shift_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "shifts",
+     "shift_id"
+    ]
+   },
+   {
+    "name": "user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "assigned_stage",
+    "type": "work_stage_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "attendance_status",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "'SCHEDULED'",
+    "comment": "SCHEDULED, PRESENT, LATE, ABSENT, ON_LEAVE (Đồng bộ từ HR - QL-9.1a)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_incident_shift_excluded",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "[Q#17] Đánh dấu ca sự cố loại khỏi so sánh KPI",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "incident_exclusion_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "roster_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "shift_id",
+    "shifts",
+    "shift_id"
+   ],
+   [
+    "user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [
+   "UNIQUE (shift_date, shift_id, user_id)"
+  ],
+  "checks": []
+ },
+ {
+  "name": "shift_swap_requests",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "Bảng lưu yêu cầu đổi ca (chỉ dùng khi hr_integration_mode = 'WMS_LOCAL', mặc định tắt theo Q-11 / F45)",
+  "cols": [
+   {
+    "name": "swap_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "requester_roster_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "shift_rosters",
+     "roster_id"
+    ]
+   },
+   {
+    "name": "target_user_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "reason",
+    "type": "TEXT",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'PENDING'",
+    "comment": "PENDING, APPROVED, REJECTED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "decided_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "decision_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "swap_id"
+  ],
+  "fks": [
+   [
+    "requester_roster_id",
+    "shift_rosters",
+    "roster_id"
+   ],
+   [
+    "target_user_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "decided_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "overtime_requests",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "ot_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "shift_date",
+    "type": "DATE",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "stage",
+    "type": "work_stage_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "requested_headcount",
+    "type": "INT",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "planned_hours",
+    "type": "NUMERIC(4, 2)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "reason",
+    "type": "TEXT",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "proposed_by",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "approval_status",
+    "type": "approval_status_type",
+    "null": false,
+    "default": "'PENDING_D2'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "ot_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "proposed_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "overtime_participants",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "ot_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "overtime_requests",
+     "ot_id"
+    ]
+   },
+   {
+    "name": "user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "worker_response",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'INVITED'",
+    "comment": "INVITED, ACCEPTED, DECLINED (NV-DC-5)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "decline_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "actual_hours_logged",
+    "type": "NUMERIC(4, 2)",
+    "null": true,
+    "default": "",
+    "comment": "WMS chỉ ghi giờ thực tế để đẩy HR, không tính lương",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "ot_id",
+   "user_id"
+  ],
+  "fks": [
+   [
+    "ot_id",
+    "overtime_requests",
+    "ot_id"
+   ],
+   [
+    "user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "cross_stage_transfers",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "transfer_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "from_stage",
+    "type": "work_stage_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "to_stage",
+    "type": "work_stage_type",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "proposed_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "TK-5.9 Thủ kho đề xuất",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "approved_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "QL-9.3 Quản lý duyệt",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "effective_from",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "effective_until",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "",
+    "comment": "Hết giờ tự trả về khâu cũ",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'ACTIVE'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "worker_reject_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "transfer_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "user_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "proposed_by",
+    "users",
+    "user_id"
+   ],
+   [
+    "approved_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "shift_handovers",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "handover_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "shift_date",
+    "type": "DATE",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "from_shift_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "shifts",
+     "shift_id"
+    ]
+   },
+   {
+    "name": "from_supervisor_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "to_supervisor_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "unfinished_tasks_count",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "urgent_orders_count",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "locked_locations_count",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "pending_approvals_count",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "handover_notes",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "shift_report_summary",
+    "type": "JSONB",
+    "null": true,
+    "default": "",
+    "comment": "TK-2.6 Báo cáo ca",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "acknowledged_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "TK-2.5 Trưởng ca sau xác nhận nhận ca",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "handover_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "from_shift_id",
+    "shifts",
+    "shift_id"
+   ],
+   [
+    "from_supervisor_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "to_supervisor_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "user_certifications",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "Chứng nhận, Đào tạo, Hiệu suất & Sự cố An toàn (NV-DC-6..8, QL-9.6..9.10, BG-4)",
+  "cols": [
+   {
+    "name": "user_cert_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "cert_type_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "FORKLIFT, COLD_STORAGE, HAZMAT, STAGE_QUALIFICATION (QL-9.7b)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "issued_date",
+    "type": "DATE",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "expiry_date",
+    "type": "DATE",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "attachment_url",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'VALID'",
+    "comment": "VALID, EXPIRED, REVOKED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "revoked_reason",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "revoked_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   }
+  ],
+  "pk": [
+   "user_cert_id"
+  ],
+  "fks": [
+   [
+    "user_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "revoked_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "safety_incidents",
+  "section": [
+   8,
+   "ĐIỀU PHỐI TASK, OFFLINE SYNC, NHÂN LỰC, CA LÀM VIỆC & AN TOÀN"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "incident_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "incident_type",
+    "type": "VARCHAR(30)",
+    "null": false,
+    "default": "",
+    "comment": "ACCIDENT, NEAR_MISS (NV-DC-7, QL-9.10)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "severity",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'NORMAL'",
+    "comment": "NORMAL, CRITICAL (Tự báo BG-4)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "occurred_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "location_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "locations",
+     "location_id"
+    ]
+   },
+   {
+    "name": "reported_by",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "involved_user_ids",
+    "type": "UUID[]",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "description",
+    "type": "TEXT",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "photo_urls",
+    "type": "TEXT[]",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "bgd_acknowledged_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "BG-4",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "bgd_acknowledged_at",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "incident_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "location_id",
+    "locations",
+    "location_id"
+   ],
+   [
+    "reported_by",
+    "users",
+    "user_id"
+   ],
+   [
+    "bgd_acknowledged_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "alerts",
+  "section": [
+   9,
+   "CẢNH BÁO, THÔNG BÁO, ĐỒNG BỘ ERP/TMS & AUDIT LOG"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "alert_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "alert_type",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "TASK_OVERDUE, WORKER_IDLE, ZONE_OVERLOAD, DEVICE_ERROR, LOW_STOCK (QL-6.1), EXPIRING_LOT (QL-6.2), ERP_RECON_DIFF, CRITICAL_INCIDENT",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "severity",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'WARNING'",
+    "comment": "INFO, WARNING, CRITICAL (Không được tắt tại QL-6.5)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "target_role_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "ref_object_type",
+    "type": "VARCHAR(40)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "ref_object_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "grouped_count",
+    "type": "INT",
+    "null": false,
+    "default": "1",
+    "comment": "TK-2.3 Gộp nhiều cảnh báo cùng loại",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'OPEN'",
+    "comment": "OPEN, ACKNOWLEDGED, SNOOZED, ESCALATED, CLOSED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "snoozed_until",
+    "type": "TIMESTAMPTZ",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "escalated_to_user_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "[Q#4] Leo thang lên Quản lý kho sau M phút",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "resolution_notes",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "alert_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "escalated_to_user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "notifications",
+  "section": [
+   9,
+   "CẢNH BÁO, THÔNG BÁO, ĐỒNG BỘ ERP/TMS & AUDIT LOG"
+  ],
+  "comment": "",
+  "cols": [
+   {
+    "name": "notification_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "user_id",
+    "type": "UUID",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "title",
+    "type": "VARCHAR(200)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "body",
+    "type": "TEXT",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "deep_link_route",
+    "type": "VARCHAR(200)",
+    "null": true,
+    "default": "",
+    "comment": "Mở đúng màn hình (#/f/...) (NV-DC-9)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "push_status",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'PENDING'",
+    "comment": "PENDING, SENT, DELIVERED, CLICKED, FAILED_FALLBACK_INBOX (TP-4, TP-5)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "is_read_in_app",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "notification_id"
+  ],
+  "fks": [
+   [
+    "user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "integration_sync_logs",
+  "section": [
+   9,
+   "CẢNH BÁO, THÔNG BÁO, ĐỒNG BỘ ERP/TMS & AUDIT LOG"
+  ],
+  "comment": "Chứng từ đồng bộ ERP/TMS & Phân tách Lỗi Nghiệp vụ vs Lỗi Kỹ thuật (TK-5.7, AD-12, ER-3..5)",
+  "cols": [
+   {
+    "name": "sync_id",
+    "type": "UUID",
+    "null": false,
+    "default": "uuid_generate_v4()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "warehouses",
+     "warehouse_id"
+    ]
+   },
+   {
+    "name": "external_system",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "",
+    "comment": "ERP, TMS, SSO, HR",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "direction",
+    "type": "VARCHAR(10)",
+    "null": false,
+    "default": "",
+    "comment": "INBOUND, OUTBOUND",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "doc_type",
+    "type": "VARCHAR(40)",
+    "null": false,
+    "default": "",
+    "comment": "SKU, PO, SO, ASN, GRN, GI, ADJUSTMENT, SCRAP, WAYBILL, RECONCILIATION, RMA",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "doc_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "business_payload",
+    "type": "JSONB",
+    "null": true,
+    "default": "",
+    "comment": "Chỉ Thủ kho (TK-5.7) được xem/sửa; ẩn với Admin (AD-12)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "technical_meta",
+    "type": "JSONB",
+    "null": true,
+    "default": "",
+    "comment": "[CẬP NHẬT v4.1 - F47] Chuẩn hóa snake_case",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "error_category",
+    "type": "sync_error_category",
+    "null": false,
+    "default": "'NONE'",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "error_message",
+    "type": "TEXT",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "retry_count",
+    "type": "INT",
+    "null": false,
+    "default": "0",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": false,
+    "default": "'SUCCESS'",
+    "comment": "PENDING, SUCCESS, FAILED_BUSINESS, FAILED_TECHNICAL, RESOLVED",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "resolved_by",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "updated_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "sync_id"
+  ],
+  "fks": [
+   [
+    "warehouse_id",
+    "warehouses",
+    "warehouse_id"
+   ],
+   [
+    "resolved_by",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ },
+ {
+  "name": "audit_logs",
+  "section": [
+   9,
+   "CẢNH BÁO, THÔNG BÁO, ĐỒNG BỘ ERP/TMS & AUDIT LOG"
+  ],
+  "comment": "Nhật ký Kiểm toán bất biến (Audit Log - Bắt buộc cho mọi thao tác từ chối, hủy, duyệt D1/D2/D3 - F41)",
+  "cols": [
+   {
+    "name": "audit_id",
+    "type": "BIGSERIAL",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "warehouse_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "actor_user_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "delegated_from_user_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": [
+     "users",
+     "user_id"
+    ]
+   },
+   {
+    "name": "action_code",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "Mã chức năng thực hiện (VD: NH-1.s6, CT-1.s4, TK-3.2, TK-3.3, QL-7.5, BG-3)",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "entity_name",
+    "type": "VARCHAR(50)",
+    "null": false,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "entity_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "old_values",
+    "type": "JSONB",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "new_values",
+    "type": "JSONB",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "reauth_verified",
+    "type": "BOOLEAN",
+    "null": false,
+    "default": "FALSE",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "ip_address",
+    "type": "VARCHAR(45)",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "device_id",
+    "type": "UUID",
+    "null": true,
+    "default": "",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   },
+   {
+    "name": "created_at",
+    "type": "TIMESTAMPTZ",
+    "null": false,
+    "default": "NOW()",
+    "comment": "",
+    "cons": [],
+    "ref": null
+   }
+  ],
+  "pk": [
+   "audit_id"
+  ],
+  "fks": [
+   [
+    "actor_user_id",
+    "users",
+    "user_id"
+   ],
+   [
+    "delegated_from_user_id",
+    "users",
+    "user_id"
+   ]
+  ],
+  "uniq": [],
+  "checks": []
+ }
+]

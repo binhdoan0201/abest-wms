@@ -1,0 +1,58 @@
+FR-01|Đồng bộ PO và ASN|Nhận PO, dòng PO từ ERP và ASN từ nhà cung cấp; kiểm tra SKU, nhà cung cấp trong danh mục; ghi nhật ký đồng bộ|Cao|PPTX: ERP 2, NCC 1; SQL: purchase_orders, asns|01,11
+FR-02|Phân cửa nhận và khu cho ASN|Gợi ý và gán cửa nhận, khu cho từng ASN theo số pallet dự kiến|Trung bình|Drawio §1; SQL: asns|01
+FR-03|Nhận hàng bằng quét và đếm mù|Nhân viên mở phiếu, quét SKU, nhập số lượng thực đếm mà không thấy số lượng đặt|Cao|PPTX: Nhận hàng 1-2; SQL: grns.is_blind_receipt [Q#19]|01
+FR-04|Quản lý lô, hạn dùng, serial khi nhận|Bắt buộc nhập lô, hạn dùng, serial theo cờ cấu hình của SKU; kiểm tra hạn dùng tối thiểu|Cao|PPTX: Nhận hàng 2; SQL: skus [F28]|01
+FR-05|Xử lý chênh lệch khi nhận hàng|Cảnh báo thừa, thiếu, hư; chụp ảnh, chọn lý do; cách ly pallet có chênh lệch chờ duyệt|Cao|PPTX: Nhận hàng 3; Drawio §1|01,07
+FR-06|Tạo pallet, in tem và đóng GRN|Tạo mã pallet, in tem, đóng GRN; cho phép lưu tạm khi chưa xong|Cao|PPTX: Nhận hàng 4|01,11
+FR-07|Đếm lại phiếu nhập theo yêu cầu duyệt|Nhận task đếm lại, nhập kết quả, trình duyệt lại; giới hạn số lần đếm lại|Trung bình|Drawio §1, §5; [Q#7]|01,07
+FR-08|Theo dõi nhập kho|Xem PO theo trạng thái, phiếu thừa thiếu, nhà cung cấp giao trễ, tiến độ nhận, hàng sắp về|Thấp|PPTX: QL-2.1 đến QL-2.4, QL-4.1|01
+FR-09|Sinh task cất hàng và gợi ý vị trí|Tạo task cất cho pallet đã nhận; gợi ý vị trí theo quy tắc kho|Cao|Drawio §1; SQL: putaway_rule_config|02
+FR-10|Cất hàng bằng quét pallet và vị trí|Quét pallet, quét vị trí đích, xác nhận; cập nhật tồn và sổ cái|Cao|PPTX: Cất hàng 2|02,05
+FR-11|Cất một phần và xử lý ngoại lệ vị trí|Cất một phần số lượng, báo vị trí đầy hoặc sai, chọn vị trí thay thế|Trung bình|PPTX: Cất hàng 3-4|02
+FR-12|Nhận đơn xuất từ ERP|Nhận đơn bán, chuyển kho, xuất trả nhà cung cấp cùng các dòng hàng|Cao|PPTX: ERP 2; SQL: outbound_orders|03,11
+FR-13|Cấp phát tồn theo FEFO hoặc FIFO|Giữ chỗ tồn theo lô gần hết hạn trước hoặc nhập trước; ưu tiên lô cần xuất trước|Cao|Drawio §2; SQL: picking_rule|03
+FR-14|Soạn hàng theo đơn, batch, wave|Tạo phiên soạn, xem lộ trình, quét vị trí, SKU, thùng đích|Cao|PPTX: Soạn hàng 1-2; SQL: pick_mode [Q#23]|03
+FR-15|Xử lý ngoại lệ khi soạn|Bỏ qua dòng, báo thiếu, hư, sai lô, chọn lô thay thế, xử lý thiếu hàng|Cao|PPTX: Soạn hàng 3-4; Drawio §2|03
+FR-16|Kiểm đơn, đóng gói và quản lý kiện|Quét kiểm từng SKU, chọn loại thùng, nhập cân nặng, kích thước, số kiện|Cao|PPTX: Đóng gói 1-2|03
+FR-17|In tem vận đơn và phiếu giao hàng|In, in lại tem vận đơn và phiếu giao hàng; xử lý lỗi máy in|Trung bình|PPTX: Đóng gói 3; Thiết bị 4-5|03,11
+FR-18|Lập phiếu xuất kho và trừ tồn|Gán xe, tài xế, quét kiện lên xe, lấy chữ ký tài xế, ghi giao dịch trừ tồn|Cao|PPTX: Đóng gói 4-5; SQL: goods_issues|03
+FR-19|Theo dõi đơn xuất|Xem đơn theo trạng thái, đơn trễ, đơn khẩn, đơn thiếu hàng, vòng đời đơn|Trung bình|PPTX: QL-3.1 đến QL-3.5, QL-4.2|03
+FR-20|Xử lý ERP đổi hoặc hủy đơn|Báo thay đổi, quyết định áp dụng, hoàn tác hay giữ đơn; nhả hàng đã giữ|Cao|PPTX: QL-5.1; SQL: erp_change_pending|03
+FR-21|Nhận, kiểm tra, phân loại hàng trả|Nhận hàng trả vào pallet, kiểm tra, phân loại nhập lại hoặc hàng hư, cập nhật tồn|Trung bình|PPTX: TK nội bộ 5; SQL: return_orders_complaints|04
+FR-22|Xử lý giao thất bại, khiếu nại, trả nhà cung cấp|Nhận hoàn từ TMS, xem hồ sơ khiếu nại do ERP chuyển, lập đơn trả nhà cung cấp|Trung bình|PPTX: QL-5.3 đến QL-5.5; SQL [Q-8]|04
+FR-23|Quản lý tồn kho 5 trạng thái|Theo dõi tồn khả dụng, giữ chỗ, đang kiểm, khóa, hư theo vị trí, lô, pallet|Cao|SQL: inventory_balances [F01]|05
+FR-24|Sổ cái giao dịch tồn bất biến|Mọi biến động tồn đều ghi một giao dịch không sửa, không xóa|Cao|SQL: inventory_transactions, fn_apply_inventory_movement|05
+FR-25|Tra cứu tồn kho|Tra theo SKU, vị trí, lô và hạn dùng, lịch sử nhập xuất|Cao|PPTX: QL-1.1 đến QL-1.4|05
+FR-26|Nghiệp vụ tồn nội bộ|Điều chuyển hàng, khóa và mở khóa vị trí, ghi nhận hàng hư, tiêu hủy|Trung bình|PPTX: TK nội bộ 1-3; TK-5.10|05
+FR-27|Lập phiếu kiểm kê và khóa vị trí|Lập phiếu theo kỳ, ngẫu nhiên, toàn bộ hoặc do thiếu hàng; khóa vị trí và chụp snapshot|Cao|Drawio §4; SQL: cycle_count_*|05
+FR-28|Kiểm kê đếm mù|Quét vị trí, SKU, nhập số đếm; ghi vị trí trống, hàng lạ|Cao|PPTX: Kiểm kê 1-3|05
+FR-29|Xử lý chênh lệch kiểm kê|Tự ghi nhận trong dung sai Z; vượt dung sai thì đếm lại tới giới hạn rồi chuyển duyệt|Cao|PPTX: Kiểm kê 4-5, TK-3.3; [Q#7], [Q#15]|05,07
+FR-30|Giao task thủ công và tự động|Giao theo khâu, khu, ưu tiên, cân bằng tải; thông báo cho nhân viên|Cao|PPTX: TK-1.1, TK-1.2|06
+FR-31|Điều chuyển, đổi ưu tiên, hủy task|Điều chuyển task đang làm dở, đổi mức ưu tiên, hủy và hoàn tác, giao lại task bị từ chối|Trung bình|PPTX: TK-1.3 đến TK-1.6|06
+FR-32|Bảng tiến độ ca và theo dõi nhân viên|Thẻ số task, dự báo kịp ca, trạng thái nhân viên, năng suất nhanh|Trung bình|PPTX: TK-2.1, TK-2.2; [Q#2]|06
+FR-33|Bàn giao ca và báo cáo ca|Ghi tồn đọng, chuyển trưởng ca sau, tạo báo cáo ca gửi Quản lý|Trung bình|PPTX: TK-2.5, TK-2.6|06
+FR-34|Ràng buộc khi giao task|Chặn hoặc cảnh báo khi thiếu chứng nhận, vượt số task mở tối đa, nhân viên offline|Cao|PPTX: TK-1.1; [Q#5], [Q#8]|06,08
+FR-35|Làm việc offline và đồng bộ lại|Thiết bị lưu thao tác khi mất mạng và đồng bộ lại; thu hồi task sau thời gian cấu hình|Trung bình|SQL: offline_sync_batches [Q#25]|06
+FR-36|Phê duyệt ba cấp theo ngưỡng|Tự duyệt trong dung sai Z, D1 đến ngưỡng X, D2 đến ngưỡng Y, D3 vượt Y|Cao|Drawio §5; SQL: approval_requests [Q#6]|07
+FR-37|Tách quyền người lập và người duyệt|Người lập không được duyệt chính đề xuất của mình ở mọi cấp, kể cả khi được ủy quyền|Cao|SQL: trg_enforce_sod_all_tiers|07
+FR-38|Xác thực lại và nhật ký kiểm toán|Yêu cầu vân tay hoặc mật khẩu khi giá trị đạt mức quy định; ghi audit log|Cao|PPTX: QL-7.5; [Q#10]|07,10
+FR-39|Ủy quyền duyệt khi vắng mặt|Ủy quyền theo loại duyệt, ngưỡng, thời hạn; tự thu hồi khi hết hạn|Trung bình|PPTX: QL-9.8; SQL: approval_delegations|07
+FR-40|Điều chỉnh tồn và hủy hàng|Đề xuất, duyệt theo cấp, thực thi tiêu hủy thật có ảnh và biên bản|Cao|PPTX: TK-4.4, QL-7.3, QL-7.4; TK-5.10|07,05
+FR-41|Lịch ca, quân số, điều động, tăng ca|Xem và chỉnh ca, dự báo nhân lực, điều động liên khâu, tăng ca có giới hạn giờ|Trung bình|PPTX: QL-9.1 đến QL-9.4|08
+FR-42|Nhân viên thời vụ, chứng nhận, đào tạo|Tạo tài khoản thời vụ có thời hạn, cấp thu hồi chứng nhận, quản lý đào tạo|Trung bình|PPTX: QL-9.5, QL-9.7|08
+FR-43|Đánh giá hiệu suất nhân viên|Năng suất, chất lượng, đúng hạn so với chuẩn; loại trừ ca sự cố|Thấp|PPTX: QL-9.6; [Q#11], [Q#17]|08
+FR-44|Ghi nhận sự cố an toàn lao động|Ghi nhận tai nạn, suýt tai nạn; tự cảnh báo Ban giám đốc khi nghiêm trọng|Trung bình|PPTX: QL-9.10|08,09
+FR-45|Cảnh báo và leo thang|Cảnh báo task quá hạn, tồn thấp, hàng sắp hết hạn, chênh lệch bất thường; tự leo thang sau M phút|Cao|PPTX: TK-2.3, QL-6.1 đến QL-6.5; [Q#4]|09
+FR-46|Thông báo đẩy|Gửi thông báo task mới, cần phê duyệt, cảnh báo qua FCM, APNs|Trung bình|PPTX: FCM/APNs|09,11
+FR-47|Báo cáo và dashboard|Báo cáo tồn, nhập, xuất, chênh lệch, hiệu suất; dashboard Ban giám đốc; chia sẻ báo cáo|Trung bình|PPTX: QL-8, Ban giám đốc 1-5|09
+FR-48|Quản lý người dùng và phân quyền|Tạo, sửa, khóa tài khoản; vai trò, quyền, gán vai trò theo RBAC|Cao|PPTX: Quản trị 1-2; SQL: users, roles|10
+FR-49|Quản lý danh mục|Kho, zone, vị trí, SKU, đơn vị tính, mẫu tem, mã lý do|Cao|PPTX: Quản trị 3|10
+FR-50|Cấu hình quy tắc nghiệp vụ theo kho|Ngưỡng X, Y, Z, hạn dùng tối thiểu, FEFO hoặc FIFO, SLA, số lần đếm lại|Cao|PPTX: Quản trị 5; SQL: warehouse_configs|10
+FR-51|Quản lý thiết bị và chính sách bảo mật|Đăng ký thiết bị, khóa từ xa, bắt buộc cập nhật; mật khẩu, hết phiên, sinh trắc học|Trung bình|PPTX: Quản trị 4, 8|10
+FR-52|Sao lưu, khôi phục, giám sát|Xem kết quả sao lưu, yêu cầu khôi phục, xem audit log và lỗi đồng bộ|Trung bình|PPTX: Quản trị 10-11|10
+FR-53|Tích hợp ERP hai chiều|Đồng bộ danh mục, nhận đơn, đẩy chứng từ, đối soát tồn cuối ngày, thử lại khi lỗi|Cao|PPTX: ERP 1-5; SQL: integration_sync_logs|11
+FR-54|Tích hợp vận chuyển (TMS)|Yêu cầu tạo, hủy vận đơn, bàn giao kiện, nhận trạng thái và giao thất bại|Trung bình|PPTX: TMS 1-5|11,03
+FR-55|Đăng nhập SSO hoặc LDAP|Đăng nhập một lần, làm mới và thu hồi token, ánh xạ nhóm sang vai trò|Trung bình|PPTX: SSO 1-5; SQL: sso_group_mappings|11,10
+FR-56|Tích hợp máy quét, RFID, máy in|Ghép nối thiết bị, nhận mã vạch, thẻ RFID, phản hồi rung, âm thanh, đèn, in tem|Cao|PPTX: Thiết bị 1-5|11
+FR-57|Hóa đơn điện tử|Gửi dữ liệu xuất hóa đơn, nhận số hóa đơn, xử lý bị từ chối, hủy, thay thế, điều chỉnh|Thấp|PPTX: HĐĐT 1-4|11
+FR-58|Giao tiếp với nhà cung cấp và khách hàng|Nhận ASN, gửi xác nhận nhận hàng, gửi trạng thái đơn, nhận ePOD và hồ sơ khiếu nại|Trung bình|PPTX: NCC 1-4, KH 1-4|11

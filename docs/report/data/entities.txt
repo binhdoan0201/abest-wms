@@ -1,0 +1,30 @@
+1|Kho và chi nhánh|Đơn vị kho vật lý và bộ tham số cấu hình nghiệp vụ riêng cho từng kho (ngưỡng duyệt, SLA, quy tắc FEFO)|warehouses,warehouse_configs
+2|Khu vực và vị trí|Zone, ô kệ, cửa nhận; có trạng thái và sức chứa|zones,locations
+3|Hàng hóa (SKU)|Mã hàng, nhóm hàng, mã vạch, cờ theo dõi lô, hạn dùng, serial|item_categories,skus,sku_barcodes
+4|Nhà cung cấp và khách hàng|Đối tác đồng bộ từ ERP|suppliers,customers
+5|Danh mục phụ trợ|Mã lý do, loại thùng, xe và tài xế, mẫu tem do WMS quản lý|reason_codes,box_types,vehicles_drivers,label_templates
+6|Người dùng và phân quyền|Tài khoản, vai trò, quyền, ánh xạ nhóm SSO sang vai trò|users,roles,permissions,role_permissions,sso_group_mappings
+7|Thiết bị|Điện thoại, máy quét, máy in và token thông báo đẩy|devices
+8|Lô hàng|Hàng cùng đợt sản xuất, có hạn dùng và ngày nhận|lots
+9|Pallet|Đơn vị vận chuyển và lưu trữ, có trạng thái (nhận, cách ly, đã cất)|pallets
+10|Tồn kho|Số lượng theo vị trí, lô, pallet ở 5 trạng thái (khả dụng, giữ chỗ, đang kiểm, khóa, hư)|inventory_balances
+11|Giao dịch tồn kho|Sổ cái bất biến mọi biến động tồn|inventory_transactions
+12|Đơn mua (PO)|Đơn mua từ ERP và các dòng hàng|purchase_orders,po_lines
+13|Thông báo giao hàng (ASN)|Lịch giao dự kiến của nhà cung cấp, cửa và khu dự kiến|asns
+14|Phiếu nhập kho (GRN)|Chứng từ nhận hàng và các dòng đếm|grns,grn_lines
+15|Đơn xuất|Đơn bán, chuyển kho, xuất trả nhà cung cấp và dòng đơn|outbound_orders,outbound_order_lines
+16|Phiên soạn hàng|Phiên pick theo đơn, batch hoặc wave và các dòng pick|pick_sessions,pick_lines
+17|Kiện hàng|Đơn vị đóng gói, thuộc đơn và phiên pick, gắn vào GI|packages
+18|Phiếu xuất kho (GI)|Chứng từ xuất kho, xe, tài xế, vận đơn, chữ ký|goods_issues
+19|Hàng trả|Hồ sơ RMA và giao thất bại từ ERP hoặc TMS|return_orders_complaints
+20|Phiếu kiểm kê|Phiếu, dòng và các lần đếm (đếm mù, đếm lại)|cycle_count_sheets,cycle_count_lines,cycle_count_attempts
+21|Điều chỉnh tồn và hủy hàng|Đề xuất điều chỉnh tồn, hủy hàng và trạng thái tiêu hủy|stock_adjustments
+22|Yêu cầu phê duyệt và ủy quyền|Yêu cầu duyệt đa cấp, lịch sử duyệt, ủy quyền duyệt|approval_requests,approval_histories,approval_delegations
+23|Task|Công việc giao trên app và hàng đợi đồng bộ offline|tasks,offline_sync_batches
+24|Ca làm việc|Ca, phân ca, đổi ca, bàn giao ca|shifts,shift_rosters,shift_swap_requests,shift_handovers
+25|Tăng ca và điều động liên khâu|Đề xuất tăng ca, người tham gia, điều động giữa các khâu|overtime_requests,overtime_participants,cross_stage_transfers
+26|Chứng nhận và đào tạo|Chứng nhận xe nâng, hàng lạnh, hàng nguy hiểm, khâu mới|user_certifications
+27|Sự cố an toàn|Hồ sơ tai nạn, suýt tai nạn|safety_incidents
+28|Cảnh báo và thông báo|Cảnh báo vận hành và thông báo đẩy cho người dùng|alerts,notifications
+29|Nhật ký đồng bộ tích hợp|Chứng từ đồng bộ ERP, TMS, phân loại lỗi nghiệp vụ và kỹ thuật|integration_sync_logs
+30|Nhật ký kiểm toán|Nhật ký bất biến cho mọi thao tác từ chối, hủy, duyệt|audit_logs

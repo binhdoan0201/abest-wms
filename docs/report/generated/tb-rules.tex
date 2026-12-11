@@ -1,0 +1,35 @@
+\begingroup\footnotesize\setlength{\tabcolsep}{6pt}
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.11cm}>{\raggedright\arraybackslash}p{4.06cm}>{\raggedright\arraybackslash}p{5.17cm}>{\raggedright\arraybackslash}p{3.97cm}}
+\caption{Quy tắc nghiệp vụ cấu hình được theo từng kho}\label{tab:rules}\\
+\rowcolor{daunavy}{\color{white}\bfseries Mã} & {\color{white}\bfseries Quy tắc nghiệp vụ} & {\color{white}\bfseries Tham số lưu trong CSDL} & {\color{white}\bfseries Giá trị mặc định}\\\endfirsthead
+\multicolumn{4}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Mã} & {\color{white}\bfseries Quy tắc nghiệp vụ} & {\color{white}\bfseries Tham số lưu trong CSDL} & {\color{white}\bfseries Giá trị mặc định}\\\endhead
+\hline\endfoot\hline\endlastfoot
+Q\#1 & Hạn xử lý (SLA) theo từng loại task & \code{task\_\allowbreak{}sla\_\allowbreak{}minutes} & Theo loại task, ví dụ nhận hàng 60 phút, cất hàng 30 phút\\
+Q\#2 & Chu kỳ làm mới bảng tiến độ & \code{dashboard\_\allowbreak{}refresh\_\allowbreak{}seconds} & 30 giây\\
+Q\#3 & Số phút nhàn rỗi cần cảnh báo & \code{idle\_\allowbreak{}alert\_\allowbreak{}minutes\_\allowbreak{}n} & 15 phút\\
+Q\#4 & Số phút leo thang cảnh báo lên Quản lý & \code{escalation\_\allowbreak{}minutes\_\allowbreak{}m} & 30 phút\\
+Q\#5 & Số task mở tối đa mỗi nhân viên & \code{max\_\allowbreak{}open\_\allowbreak{}tasks\_\allowbreak{}per\_\allowbreak{}user} & 3\\
+Q\#6 & Ngưỡng duyệt D1 (X) và D2 (Y) & \code{threshold\_\allowbreak{}x\_\allowbreak{}d1\_\allowbreak{}amount}, \code{threshold\_\allowbreak{}y\_\allowbreak{}d2\_\allowbreak{}amount} & 5.000.000 và 20.000.000 đồng\\
+Q\#7 & Số lần đếm lại tối đa & \code{max\_\allowbreak{}recount\_\allowbreak{}attempts} & 2\\
+Q\#8 & Xử lý khi thiếu chứng nhận & \code{missing\_\allowbreak{}cert\_\allowbreak{}policy} & HARD\_\allowbreak{}BLOCK hoặc SOFT\_\allowbreak{}OVERRIDE\\
+Q\#9 & Giới hạn giờ làm thêm theo tháng & \code{max\_\allowbreak{}overtime\_\allowbreak{}hours\_\allowbreak{}month} & 40 giờ\\
+Q\#10 & Giá trị bắt buộc xác thực lại & \code{reauth\_\allowbreak{}min\_\allowbreak{}amount} & 10.000.000 đồng\\
+Q\#11 & Nhân viên có xem được chỉ số của mình & \code{allow\_\allowbreak{}worker\_\allowbreak{}view\_\allowbreak{}own\_\allowbreak{}kpi} & Mặc định không\\
+Q\#12 & Số ngày nhắc trước khi hết hạn & \code{expiry\_\allowbreak{}reminder\_\allowbreak{}days\_\allowbreak{}n} & 7 ngày\\
+Q\#13 & Nguồn lịch ca & \code{hr\_\allowbreak{}integration\_\allowbreak{}mode} & HR\_\allowbreak{}MASTER hoặc WMS\_\allowbreak{}LOCAL\\
+Q\#14 & SLA duyệt theo cấp & \code{approval\_\allowbreak{}sla\_\allowbreak{}hours} & D1 4 giờ, D2 8 giờ, D3 24 giờ\\
+Q\#15 & Dung sai kiểm kê tự ghi nhận (Z) & \code{tolerance\_\allowbreak{}z\_\allowbreak{}mode}, \code{amount}, \code{percent} & 500.000 đồng và 1 phần trăm\\
+Q\#16 & Quân số tối thiểu mỗi khâu & \code{min\_\allowbreak{}headcount\_\allowbreak{}per\_\allowbreak{}stage}, \code{pre\_\allowbreak{}shift\_\allowbreak{}alert\_\allowbreak{}hours} & Cảnh báo trước ca 2 giờ\\
+Q\#17 & Loại ca sự cố khỏi so sánh hiệu suất & \code{shift\_\allowbreak{}rosters.is\_\allowbreak{}incident\_\allowbreak{}shift\_\allowbreak{}excluded} & Đánh dấu thủ công\\
+Q\#18 & Cho phép người cũ đếm lại & \code{allow\_\allowbreak{}same\_\allowbreak{}counter\_\allowbreak{}recount} & Mặc định không\\
+Q\#19 & Chính sách nhận hàng đếm mù & \code{blind\_\allowbreak{}receipt\_\allowbreak{}policy} & REJECT hoặc WARN\_\allowbreak{}HOLD\_\allowbreak{}D1\\
+Q\#20 & Đối tác lấy từ ERP & \code{suppliers}, \code{customers} & ERP là nguồn gốc\\
+Q\#23 & Chế độ soạn hàng & \code{pick\_\allowbreak{}mode} & SINGLE\_\allowbreak{}ORDER, BATCH, WAVE\\
+Q\#24 & Loại tài khoản & \code{users.auth\_\allowbreak{}provider} & SSO\_\allowbreak{}LDAP hoặc LOCAL\_\allowbreak{}SEASONAL\\
+Q\#25 & Thu hồi task khi mất kết nối & \code{offline\_\allowbreak{}task\_\allowbreak{}reclaim\_\allowbreak{}minutes} & 30 phút\\
+Q\#26 & Giao dịch tại vị trí đang kiểm kê & \code{counting\_\allowbreak{}location\_\allowbreak{}tx\_\allowbreak{}policy} & BLOCK hoặc QUEUE\\
+Q\#27 & Giá vốn dùng để tính giá trị lệch & \code{skus.unit\_\allowbreak{}cost} & Lấy từ ERP\\
+\end{longtable}\endgroup\par
