@@ -116,6 +116,8 @@ New-NetFirewallRule -DisplayName "ABEST WMS socket 9000" -Direction Inbound -Pro
 
 Máy client chỉ cần mã nguồn và Python (không cần Docker hay CSDL): chạy `python -m desktop`, nhập địa chỉ LAN mà server in ra.
 
+Hai máy ở hai mạng khác nhau, cài đặt từng bước và luồng demo theo từng máy: xem [docs/demo/huong-dan-demo-hai-may.md](docs/demo/huong-dan-demo-hai-may.md).
+
 ---
 
 ## 4. Tài khoản demo
@@ -144,6 +146,7 @@ Luồng chính trên client desktop (ERP gửi đơn mua → nhận hàng đếm
 | :--- | :--- |
 | [docs/socket/giao-thuc-socket.md](docs/socket/giao-thuc-socket.md) | Giao thức gói tin TCP (khuôn gói, gói chuỗi, gói tệp, gói kết quả), mã lỗi tầng socket, mô đun server, bảng 92 lệnh |
 | [docs/socket/client-desktop.md](docs/socket/client-desktop.md) | Client desktop: màn hình, thao tác luồng chính, mô đun, kiểm thử, ảnh màn hình |
+| [docs/demo/huong-dan-demo-hai-may.md](docs/demo/huong-dan-demo-hai-may.md) | Chạy demo trên hai máy (cùng mạng hoặc khác mạng qua Tailscale) và luồng demo theo từng máy, từng tài khoản |
 | [docs/spec/dac-ta-du-an.md](docs/spec/dac-ta-du-an.md) | Đặc tả dự án: nghiệp vụ, phân quyền RBAC, kịch bản demo |
 | `docs/api/<phân hệ>.md` | Đặc tả dữ liệu của từng lệnh nghiệp vụ (trường của `data.body`, mã lỗi nghiệp vụ) |
 | [docs/adr/0001-cong-nghe.md](docs/adr/0001-cong-nghe.md) | Quyết định công nghệ |
