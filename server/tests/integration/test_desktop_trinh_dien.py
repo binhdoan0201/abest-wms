@@ -1,5 +1,7 @@
 """Chế độ trình diễn ``python -m desktop.trinh_dien`` chạy trọn kịch bản demo trên cửa sổ Tk thật.
 
+Phần 0 giới thiệu phân hệ, chức năng, mô đun; phần 1–4 là thao tác luồng chính.
+
 Cùng kịch bản người trình bày dùng trước giảng viên (docs/demo/huong-dan-demo-hai-may.md), chạy
 ở chế độ tự chạy, không chậm; số chứng từ ERP riêng cho mỗi lần chạy test. Bỏ qua khi máy không
 mở được cửa sổ Tk (CI không màn hình).
@@ -85,6 +87,7 @@ def test_presentation_runs_whole_demo_script(
         done = [panel.tree.item(str(i), "tags") for i in range(len(trinh_dien.STEPS))]
         caption = str(panel.caption.cget("text"))
         packets = int(app.packet_log.count)
+        groups = {str(c.get("group")) for c in player.commands}
     finally:
         app.close()
         del app, panel, player.app, player.panel
@@ -94,3 +97,5 @@ def test_presentation_runs_whole_demo_script(
     assert all(tags == ("done",) for tags in done)
     assert caption == "Hết luồng demo"
     assert packets > 100
+    # Phần 0: mỗi phân hệ giới thiệu trên bảng đều có lệnh trong danh sách HELP của server
+    assert {group for group, *_ in trinh_dien.SUBSYSTEMS} <= groups

@@ -69,7 +69,7 @@ class ControlPanel(tk.Toplevel):
         who = f"máy {machine}" if machine else "một máy, mọi vai trò"
         ttk.Label(
             box,
-            text="Luồng demo ABEST WMS",
+            text="Demo ABEST WMS",
             style="Section.TLabel",
             font=(theme.FAMILY, 13, "bold"),
         ).pack(anchor="w")
@@ -77,8 +77,33 @@ class ControlPanel(tk.Toplevel):
             anchor="w"
         )
 
+        # đóng gói phần dưới trước: cửa sổ thấp thì danh sách bước co lại, nút vẫn hiện
+        bar = ttk.Frame(box, style="Card.TFrame")
+        bar.pack(side="bottom", fill="x", pady=(10, 0))
+        self.next_btn = ttk.Button(
+            bar, text="Bước tiếp ▶", style="Primary.TButton", command=self._next
+        )
+        self.next_btn.pack(side="right")
+        self.skip_btn = ttk.Button(bar, text="Bỏ qua bước", command=self._skip)
+        ttk.Checkbutton(bar, text="Tự chạy", variable=self.auto).pack(side="left")
+        self.error = ttk.Label(box, text="", style="Error.TLabel", wraplength=430, justify="left")
+        self.error.pack(side="bottom", anchor="w", fill="x", pady=(4, 0))
+        self.detail = ttk.Label(
+            box, text="", style="CardMuted.TLabel", wraplength=430, justify="left"
+        )
+        self.detail.pack(side="bottom", anchor="w", fill="x", pady=(2, 0))
+        self.caption = ttk.Label(
+            box,
+            text="",
+            style="Card.TLabel",
+            font=(theme.FAMILY, 11, "bold"),
+            wraplength=430,
+            justify="left",
+        )
+        self.caption.pack(side="bottom", anchor="w", fill="x")
+
         self.tree = ttk.Treeview(
-            box, columns=("may", "who", "action"), show="headings", height=16, selectmode="none"
+            box, columns=("may", "who", "action"), show="headings", height=12, selectmode="none"
         )
         for col, text, width in (
             ("may", "Máy", 52),
@@ -103,30 +128,6 @@ class ControlPanel(tk.Toplevel):
                 "", "end", iid=str(i), values=(step.machine, step.who, step.action), tags=tags
             )
 
-        self.caption = ttk.Label(
-            box,
-            text="",
-            style="Card.TLabel",
-            font=(theme.FAMILY, 11, "bold"),
-            wraplength=430,
-            justify="left",
-        )
-        self.caption.pack(anchor="w", fill="x")
-        self.detail = ttk.Label(
-            box, text="", style="CardMuted.TLabel", wraplength=430, justify="left"
-        )
-        self.detail.pack(anchor="w", fill="x", pady=(2, 0))
-        self.error = ttk.Label(box, text="", style="Error.TLabel", wraplength=430, justify="left")
-        self.error.pack(anchor="w", fill="x", pady=(4, 0))
-
-        bar = ttk.Frame(box, style="Card.TFrame")
-        bar.pack(fill="x", pady=(10, 0))
-        self.next_btn = ttk.Button(
-            bar, text="Bước tiếp ▶", style="Primary.TButton", command=self._next
-        )
-        self.next_btn.pack(side="right")
-        self.skip_btn = ttk.Button(bar, text="Bỏ qua bước", command=self._skip)
-        ttk.Checkbutton(bar, text="Tự chạy", variable=self.auto).pack(side="left")
         self.bind_all("<F8>", lambda _e: self._next())
 
     def place_beside(self, app: tk.Tk) -> None:
@@ -186,6 +187,8 @@ class Player:
         self.errors: list[str] = []
         # số chứng từ của lượt chạy này; chạy hai máy thì máy kia không biết, chọn theo trạng thái
         self.memo: dict[str, str] = {}
+        self.commands: list[Row] = []  # danh sách lệnh server trả về cho HELP
+        self.note = ""  # kết quả bước vừa chạy, hiện trên bảng thay cho "Mong đợi"
         app.show_error = self._server_error
         # hộp Có/Không của hệ điều hành chặn vòng chạy: trình diễn tự chọn "Có" và ghi lên bảng
         for module in (inbound, cycle_count):
@@ -641,6 +644,118 @@ def _cc_close(p: Player) -> None:
     p.pump(1.0)
 
 
+# ---------------------------------------------------------------------- phần 0: giới thiệu
+def _help(p: Player) -> None:
+    """Gói HELP: server tự liệt kê lệnh, nhóm theo phân hệ (không cần đăng nhập)."""
+    got: list[Row] = []
+    p.app.net.call("HELP", on_ok=lambda data, _r: got.extend(data or []))
+    p.wait(lambda: bool(got), "server trả danh sách lệnh")
+    p.commands = got
+    groups: dict[str, int] = {}
+    for c in got:
+        groups[str(c.get("group"))] = groups.get(str(c.get("group")), 0) + 1
+    p.note = f"Server hỗ trợ {len(got)} lệnh: " + ", ".join(f"{g} {n}" for g, n in groups.items())
+    p.pump(1.0)
+
+
+def _subsystem(group: str, screen_id: str | None, functions: str, modules: str) -> Any:
+    """Một phân hệ: mở màn hình trên client, ghi chức năng, mô đun, lệnh socket lên bảng."""
+
+    def run(p: Player) -> None:
+        if screen_id is not None:
+            p.screen(screen_id)
+        cmds = [str(c.get("cmd")) for c in p.commands if c.get("group") == group]
+        mod, server_file, client_file = modules.split(" · ")
+        p.note = (
+            f"Chức năng: {functions}\n"
+            f"Mô đun {mod}\n"
+            f"  • server: {server_file}\n"
+            f"  • client: {client_file}\n"
+            f"Lệnh socket ({len(cmds)}): {', '.join(cmds) or 'gửi HELP để xem'}"
+        )
+        p.panel.detail.configure(text=p.note)
+        p.pump(1.5)
+
+    return run
+
+
+H = "server/socket_app/handlers/"
+D = "desktop/screens/"
+SUBSYSTEMS: list[tuple[str, str, str | None, str, str]] = [
+    # (phân hệ, tài khoản, màn hình, chức năng, mô đun) — theo bảng 8.5 của báo cáo
+    (
+        "Xác thực",
+        "thukho",
+        None,
+        "đăng nhập, phiên theo kết nối, đổi mật khẩu, thông tin người dùng",
+        f"MOD-10 · {H}auth.py · desktop/app.py",
+    ),
+    (
+        "Nhập kho",
+        "thukho",
+        "inbound",
+        "mở phiếu nhận từ PO, đếm mù, chốt đếm, đếm lại, nhập tồn, gợi ý vị trí, cất pallet",
+        f"MOD-01, MOD-02 · {H}inbound.py · {D}inbound.py",
+    ),
+    (
+        "Xuất kho",
+        "thukho",
+        "outbound",
+        "cấp phát FEFO/FIFO, phiên soạn, xác nhận soạn, ngoại lệ, đóng gói, phiếu xuất",
+        f"MOD-03 · {H}outbound.py · {D}outbound.py",
+    ),
+    (
+        "Kiểm kê",
+        "thukho",
+        "cycle_count",
+        "tạo phiếu khóa vị trí, đếm mù, đếm lại, đóng phiếu, ghi điều chỉnh tồn",
+        f"MOD-05 · {H}cycle_count.py · {D}cycle_count.py",
+    ),
+    (
+        "Phê duyệt",
+        "thukho",
+        "approvals",
+        "hồ sơ lệch D1/D2/D3, khóa xem, duyệt, yêu cầu đếm lại, chuyển cấp, từ chối",
+        f"MOD-07 · {H}approvals.py · {D}approvals.py",
+    ),
+    (
+        "Nhiệm vụ",
+        "thukho",
+        "tasks",
+        "task của tôi và toàn kho, giao, nhận, đổi ưu tiên, tự giao",
+        f"MOD-06 · {H}tasks.py · {D}lists.py",
+    ),
+    (
+        "Tồn kho",
+        "thukho",
+        "inventory",
+        "số dư theo SKU, vị trí, lô, hạn dùng; lịch sử giao dịch; pallet",
+        f"MOD-05 · {H}inventory.py · {D}inventory.py",
+    ),
+    (
+        "Tổng quan",
+        "thukho",
+        "dashboard",
+        "số liệu task, tồn kho, đơn hàng; cảnh báo lô sắp hết hạn",
+        f"MOD-09 · {H}dashboard.py · {D}dashboard.py",
+    ),
+    (
+        "Tích hợp ERP/TMS",
+        "admin",
+        "erp",
+        "ERP gửi PO, ASN, SO bằng tệp JSON; giả lập lỗi hệ thống ngoài; hàng đợi đồng bộ",
+        f"MOD-11 · {H}integrations.py · {D}erp.py",
+    ),
+    (
+        "Dữ liệu nguồn",
+        "admin",
+        "master_data",
+        "11 danh mục (kho, khu, vị trí, SKU, NCC, khách hàng…), cấu hình kho, người dùng",
+        f"MOD-10 · {H}master_data.py · {D}lists.py",
+    ),
+]
+
+P0 = "Phần 0 · Phân hệ → chức năng → mô đun"
 P1, P2, P3, P4 = (
     "Phần 1 · Ban giám đốc mở đầu",
     "Phần 2 · Nhập kho có lệch",
@@ -649,6 +764,25 @@ P1, P2, P3, P4 = (
 )
 
 STEPS: list[Step] = [
+    Step(
+        P0,
+        "A",
+        "",
+        "Gửi HELP: server liệt kê lệnh theo phân hệ",
+        "Danh sách 92 lệnh, nhóm theo 10 phân hệ và lệnh hệ thống",
+        _help,
+    ),
+    *(
+        Step(
+            P0,
+            "A",
+            who,
+            f"Phân hệ {group}",
+            f"Màn {group} trên client; chức năng, mô đun, lệnh socket của phân hệ",
+            _subsystem(group, screen_id, functions, modules),
+        )
+        for group, who, screen_id, functions, modules in SUBSYSTEMS
+    ),
     Step(
         P1,
         "A",
@@ -771,7 +905,7 @@ def play(p: Player, steps: list[Step], machine: str | None, stop_on_error: bool 
     panel, skipped = p.panel, 0
     for i, step in enumerate(steps):
         panel.mark(i, "now")
-        title = f"{step.who}: {step.action}"
+        title = f"{step.who}: {step.action}" if step.who else step.action
         if machine is not None and step.machine != machine:
             panel.show(
                 f"Máy {step.machine} làm · {title}",
@@ -788,7 +922,9 @@ def play(p: Player, steps: list[Step], machine: str | None, stop_on_error: bool 
         while True:
             panel.show(title, f"Mong đợi: {step.expect}")
             try:
-                p.login(step.who)
+                p.note = ""
+                if step.who:
+                    p.login(step.who)
                 step.run(p)
                 break
             except StepFailed as exc:
@@ -806,7 +942,7 @@ def play(p: Player, steps: list[Step], machine: str | None, stop_on_error: bool 
                     break
                 panel.mark(i, "now")
         panel.mark(i, "done")
-        panel.show(f"Xong · {title}", f"Kết quả: {step.expect}")
+        panel.show(f"Xong · {title}", p.note or f"Kết quả: {step.expect}")
     panel.show(
         "Hết luồng demo",
         "Đóng cửa sổ này để kết thúc; cửa sổ client vẫn dùng tiếp được."

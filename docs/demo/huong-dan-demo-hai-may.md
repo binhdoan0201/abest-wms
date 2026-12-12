@@ -143,11 +143,16 @@ Trên cửa sổ client: bấm **Kết nối**, rồi bấm tên tài khoản đ
 
 ---
 
-## 4. Luồng demo (khoảng 15 phút)
+## 4. Luồng demo (khoảng 20 phút)
+
+Thứ tự trình bày theo yêu cầu của giảng viên: **phân hệ → chức năng → mô đun → thao tác luồng chính**.
+
+- **Phần 0** giới thiệu 10 phân hệ, khớp bảng 8.5 của báo cáo.
+- **Phần 1–4** là thao tác luồng chính.
 
 ### 4.1. Trình diễn tự chạy
 
-Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê các bước theo bốn phần bên dưới. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
+Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê Phần 0 và bốn phần bên dưới. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
 
 | Cách chạy | Lệnh |
 |---|---|
@@ -158,7 +163,7 @@ Chế độ trình diễn mở cửa sổ client desktop thật cùng một **b�
 Cách điều khiển bảng:
 
 - **Bước tiếp ▶** (hoặc phím F8) chạy bước đang tô vàng. Bước đã xong được đánh dấu ✓.
-- **Tự chạy:** tự sang bước sau. Cả luồng chạy hết trong khoảng 3 phút; muốn chậm hơn thì thêm `--cham 2`.
+- **Tự chạy:** tự sang bước sau. Cả 31 bước chạy hết trong khoảng 4 phút; muốn chậm hơn thì thêm `--cham 2`.
 - **Hai máy:** mỗi máy chỉ làm bước của mình. Đến bước của máy kia, bảng hiện "Máy B làm…" (hoặc "Máy A làm…"); khi máy kia làm xong thì bấm Bước tiếp.
 - **Khi có lỗi** (ví dụ mạng chậm, quên đặt lại dữ liệu): bảng hiện lỗi màu đỏ và dừng tự chạy. Bấm **Bước tiếp** để chạy lại bước đó, hoặc **Bỏ qua bước** để đi tiếp.
 - **Sau bước cuối:** cửa sổ client vẫn dùng được để thao tác tay, trả lời câu hỏi của giảng viên.
@@ -166,6 +171,22 @@ Cách điều khiển bảng:
 Kịch bản trình diễn trùng với các bảng ở mục 4.2. Test `server/tests/integration/test_desktop_trinh_dien.py` chạy trọn kịch bản trên cửa sổ thật.
 
 ### 4.2. Các bước (làm tay hoặc theo dõi khi trình diễn)
+
+#### Phần 0: Phân hệ → chức năng → mô đun (5 phút)
+
+Phần này chỉ mở màn hình để xem, không ghi dữ liệu. Mỗi bước mở màn hình của một phân hệ trên client, và bảng trình diễn ghi ba dòng:
+
+- **Chức năng** của phân hệ.
+- **Mô đun:** mã MOD, tệp xử lý ở server (`server/socket_app/handlers/…`) và màn hình ở client (`desktop/screens/…`).
+- **Lệnh socket:** lấy trực tiếp từ server qua lệnh `HELP`.
+
+| # | Máy | Tài khoản | Thao tác | Thấy gì | Lệnh socket |
+|---|---|---|---|---|---|
+| 1 | A | (chưa đăng nhập) | Gửi `HELP` | Server trả 92 lệnh, nhóm theo phân hệ: Xác thực 4, Nhập kho 12, Xuất kho 11, Kiểm kê 6, Phê duyệt 9, Nhiệm vụ 11, Tồn kho 6, Tổng quan 3, Tích hợp ERP/TMS 9, Dữ liệu nguồn 18 | `HELP` |
+| 2–9 | A | `thukho` | Lần lượt Xác thực, Nhập kho, Xuất kho, Kiểm kê, Phê duyệt, Nhiệm vụ, Tồn kho, Tổng quan | Màn hình của phân hệ; chức năng, mô đun, lệnh socket trên bảng | `LOGIN`, các lệnh danh sách (`GRN_LIST`, `SO_LIST`…) |
+| 10–11 | A | `admin` | Tích hợp ERP/TMS, Dữ liệu nguồn | Như trên | `MD_LIST`, `SYNC_LOG_LIST`… |
+
+Khi làm tay, mở từng màn trên menu, rồi trình bày theo bảng 8.5 của báo cáo.
 
 Cột "Lệnh socket" là dòng hiện trên console của máy A khi bấm nút. Hai tệp chứng từ mẫu nằm sẵn trong thư mục `docs/demo/socket/`: hộp thoại *Chọn file JSON…* mở thẳng vào đó.
 
