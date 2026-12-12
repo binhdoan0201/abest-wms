@@ -104,6 +104,8 @@ python -m desktop --host 192.168.1.3 --port 9000   # điền sẵn IP, cổng
 
 Nhập IP và cổng của server, bấm **Kết nối**, rồi đăng nhập (bấm tên tài khoản demo để điền sẵn). Menu hiện theo quyền của vai trò. Khung **Nhật ký gói tin** phía dưới ghi mọi gói gửi và nhận; chọn một dòng để xem nguyên văn gói tin (mật khẩu, token đã được che).
 
+Trình diễn luồng demo tự chạy trên client desktop (tự đăng nhập từng vai trò, bấm nút, điền hộp thoại): `python -m desktop.trinh_dien`; chuẩn bị máy chủ bằng một lệnh: `powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1`. Xem [docs/demo/huong-dan-demo-hai-may.md](docs/demo/huong-dan-demo-hai-may.md#4-luồng-demo-khoảng-15-phút).
+
 Client dòng lệnh để thử nhanh: `python -m scripts.socket_client --host 192.168.1.3 --port 9000` (hoặc `make run-socket-client`).
 
 ### 3.4. Hai máy trong mạng LAN

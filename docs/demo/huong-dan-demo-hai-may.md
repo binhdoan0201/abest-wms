@@ -105,7 +105,21 @@ Kết quả `TcpTestSucceeded : True` là máy B kết nối được. Nếu ra 
 
 Đặt lại dữ liệu rồi bật server. Mỗi số chứng từ ERP (ví dụ `PO-DEMO-001`) chỉ gửi được một lần, nên muốn chạy lại từ đầu thì phải đặt lại dữ liệu.
 
-Mở Docker Desktop trước, rồi chạy trong thư mục `abest-wms`:
+**Cách nhanh: một lệnh.** Mở Docker Desktop trước, rồi chạy trong thư mục `abest-wms`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1
+```
+
+Lệnh này bật CSDL, đặt lại dữ liệu, nạp dữ liệu demo rồi bật socket server ngay trong cửa sổ đó. Có thể thêm các tùy chọn sau:
+
+- `-TrinhDien`: mở thêm cửa sổ trình diễn tự chạy cho máy A (mục 4.1).
+- `-TrinhDien -MotMay`: một máy làm mọi vai trò.
+- `-GiuDuLieu`: bỏ qua bước đặt lại dữ liệu.
+
+`-ExecutionPolicy Bypass` chỉ áp dụng cho lần chạy này, không đổi cài đặt của máy.
+
+**Cách làm tay**, từng lệnh (cùng kết quả):
 
 ```powershell
 docker compose up -d
@@ -131,15 +145,37 @@ Trên cửa sổ client: bấm **Kết nối**, rồi bấm tên tài khoản đ
 
 ## 4. Luồng demo (khoảng 15 phút)
 
+### 4.1. Trình diễn tự chạy
+
+Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê các bước theo bốn phần bên dưới. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
+
+| Cách chạy | Lệnh |
+|---|---|
+| Một máy làm mọi vai trò | `.\.venv\Scripts\python.exe -m desktop.trinh_dien` |
+| Hai máy: máy A | `.\.venv\Scripts\python.exe -m desktop.trinh_dien --may A` (hoặc `scripts\chuan_bi_demo.ps1 -TrinhDien`) |
+| Hai máy: máy B | `python -m desktop.trinh_dien --host 192.168.1.3 --may B` (cách B: `--host 100.x.y.z`) |
+
+Cách điều khiển bảng:
+
+- **Bước tiếp ▶** (hoặc phím F8) chạy bước đang tô vàng. Bước đã xong được đánh dấu ✓.
+- **Tự chạy:** tự sang bước sau. Cả luồng chạy hết trong khoảng 3 phút; muốn chậm hơn thì thêm `--cham 2`.
+- **Hai máy:** mỗi máy chỉ làm bước của mình. Đến bước của máy kia, bảng hiện "Máy B làm…" (hoặc "Máy A làm…"); khi máy kia làm xong thì bấm Bước tiếp.
+- **Khi có lỗi** (ví dụ mạng chậm, quên đặt lại dữ liệu): bảng hiện lỗi màu đỏ và dừng tự chạy. Bấm **Bước tiếp** để chạy lại bước đó, hoặc **Bỏ qua bước** để đi tiếp.
+- **Sau bước cuối:** cửa sổ client vẫn dùng được để thao tác tay, trả lời câu hỏi của giảng viên.
+
+Kịch bản trình diễn trùng với các bảng ở mục 4.2. Test `server/tests/integration/test_desktop_trinh_dien.py` chạy trọn kịch bản trên cửa sổ thật.
+
+### 4.2. Các bước (làm tay hoặc theo dõi khi trình diễn)
+
 Cột "Lệnh socket" là dòng hiện trên console của máy A khi bấm nút. Hai tệp chứng từ mẫu nằm sẵn trong thư mục `docs/demo/socket/`: hộp thoại *Chọn file JSON…* mở thẳng vào đó.
 
-### Phần 1: Ban giám đốc mở đầu (1 phút)
+#### Phần 1: Ban giám đốc mở đầu (1 phút)
 
 | # | Máy | Tài khoản | Màn → thao tác | Thấy gì | Lệnh socket |
 |---|---|---|---|---|---|
 | 1 | A | `bgd` | Đăng nhập, vào thẳng **Tổng quan** | Cảnh báo 1 lô đã hết hạn còn trong kho, 1 lô cận hạn, 6 SKU dưới mức tồn tối thiểu | `LOGIN`, `DASH_*` |
 
-### Phần 2: Nhập kho có lệch (5 phút)
+#### Phần 2: Nhập kho có lệch (5 phút)
 
 | # | Máy | Tài khoản | Màn → thao tác | Thấy gì | Lệnh socket |
 |---|---|---|---|---|---|
@@ -152,7 +188,7 @@ Cột "Lệnh socket" là dòng hiện trên console của máy A khi bấm nút
 | 7 | B | `nv_nhan` | Chọn phiếu → *Hoàn tất nhập tồn* | Phiếu đóng, tạo pallet chờ cất | `GRN_COMPLETE` |
 | 8 | B | `nv_cat` | **Nhập kho**, tab *Cất hàng* → chọn pallet → chọn vị trí gợi ý → *Cất vào vị trí đã chọn* → *Xác nhận cất* | "Đã cất" pallet vào vị trí | `PUTAWAY_SUGGEST`, `PUTAWAY_CONFIRM` |
 
-### Phần 3: Xuất kho (5 phút)
+#### Phần 3: Xuất kho (5 phút)
 
 | # | Máy | Tài khoản | Màn → thao tác | Thấy gì | Lệnh socket |
 |---|---|---|---|---|---|
@@ -164,7 +200,7 @@ Cột "Lệnh socket" là dòng hiện trên console của máy A khi bấm nút
 | 6 | A | `quanly` | **Tích hợp ERP** → *Chạy hàng đợi* | Phiếu nhận (GRN) và phiếu xuất (GI) gửi sang ERP thành công | `SYNC_LOG_PROCESS` |
 | 7 | A | `bgd` | **Tổng quan** → *Làm mới* | Số đơn đã xuất, phiếu đã nhận hôm nay tăng | `DASH_*` |
 
-### Phần 4: Kiểm kê (3 phút)
+#### Phần 4: Kiểm kê (3 phút)
 
 | # | Máy | Tài khoản | Màn → thao tác | Thấy gì | Lệnh socket |
 |---|---|---|---|---|---|
@@ -187,4 +223,5 @@ Luồng này trùng với test `server/tests/e2e/test_demo_flow_socket.py` và `
 | Server báo lỗi CSDL khi khởi động | Docker chưa chạy | Mở Docker Desktop, chạy `docker compose up -d` rồi bật lại server |
 | Gửi `po-demo-001.json` bị báo "Số PO PO-DEMO-001 đã tồn tại" | Đã gửi ở lần chạy trước | Đặt lại dữ liệu (mục 3). Lần gửi lỗi còn ghi một nhật ký đồng bộ thất bại, làm Tổng quan hiện cảnh báo đỏ suốt buổi |
 | `python -m desktop` báo thiếu `tkinter` | Lúc cài Python bỏ chọn tcl/tk | Cài lại Python từ python.org, giữ tùy chọn tcl/tk |
+| Bảng trình diễn báo "Chờ quá 30 giây" | Mạng chậm (cách B) hoặc server dừng | Xem console máy A; thêm `--cho 60` khi chạy trình diễn |
 | Thao tác chậm vài giây | Cách B đang chuyển tiếp qua máy trung gian (`relay`) | Chấp nhận khi diễn tập; khi trình bày dùng cách A |
