@@ -104,6 +104,8 @@ python -m desktop --host 192.168.1.3 --port 9000   # điền sẵn IP, cổng
 
 Nhập IP và cổng của server, bấm **Kết nối**, rồi đăng nhập (bấm tên tài khoản demo để điền sẵn). Menu hiện theo quyền của vai trò. Khung **Nhật ký gói tin** phía dưới ghi mọi gói gửi và nhận; chọn một dòng để xem nguyên văn gói tin (mật khẩu, token đã được che).
 
+Trình diễn luồng demo tự chạy trên client desktop (tự đăng nhập từng vai trò, bấm nút, điền hộp thoại): `python -m desktop.trinh_dien`; chuẩn bị máy chủ bằng một lệnh: `powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1`. Xem [docs/demo/huong-dan-demo-hai-may.md](docs/demo/huong-dan-demo-hai-may.md#4-luồng-demo-khoảng-15-phút).
+
 Client dòng lệnh để thử nhanh: `python -m scripts.socket_client --host 192.168.1.3 --port 9000` (hoặc `make run-socket-client`).
 
 ### 3.4. Hai máy trong mạng LAN
@@ -115,6 +117,8 @@ New-NetFirewallRule -DisplayName "ABEST WMS socket 9000" -Direction Inbound -Pro
 ```
 
 Máy client chỉ cần mã nguồn và Python (không cần Docker hay CSDL): chạy `python -m desktop`, nhập địa chỉ LAN mà server in ra.
+
+Hai máy ở hai mạng khác nhau, cài đặt từng bước và luồng demo theo từng máy: xem [docs/demo/huong-dan-demo-hai-may.md](docs/demo/huong-dan-demo-hai-may.md).
 
 ---
 
@@ -144,6 +148,7 @@ Luồng chính trên client desktop (ERP gửi đơn mua → nhận hàng đếm
 | :--- | :--- |
 | [docs/socket/giao-thuc-socket.md](docs/socket/giao-thuc-socket.md) | Giao thức gói tin TCP (khuôn gói, gói chuỗi, gói tệp, gói kết quả), mã lỗi tầng socket, mô đun server, bảng 92 lệnh |
 | [docs/socket/client-desktop.md](docs/socket/client-desktop.md) | Client desktop: màn hình, thao tác luồng chính, mô đun, kiểm thử, ảnh màn hình |
+| [docs/demo/huong-dan-demo-hai-may.md](docs/demo/huong-dan-demo-hai-may.md) | Chạy demo trên hai máy (cùng mạng hoặc khác mạng qua Tailscale) và luồng demo theo từng máy, từng tài khoản |
 | [docs/spec/dac-ta-du-an.md](docs/spec/dac-ta-du-an.md) | Đặc tả dự án: nghiệp vụ, phân quyền RBAC, kịch bản demo |
 | `docs/api/<phân hệ>.md` | Đặc tả dữ liệu của từng lệnh nghiệp vụ (trường của `data.body`, mã lỗi nghiệp vụ) |
 | [docs/adr/0001-cong-nghe.md](docs/adr/0001-cong-nghe.md) | Quyết định công nghệ |
