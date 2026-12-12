@@ -1,5 +1,7 @@
 # Kịch bản demo ABEST WMS
 
+> Kịch bản này dùng **bản web** (Swagger, trình duyệt), chỉ để phát triển. Buổi trình bày dùng client desktop qua TCP socket: xem [huong-dan-demo-hai-may.md](huong-dan-demo-hai-may.md).
+
 Kịch bản này trùng với test e2e `server/tests/e2e/test_demo_flow.py`: test xanh thì kịch bản chạy được.
 
 ## Chuẩn bị (khoảng 2 phút)
