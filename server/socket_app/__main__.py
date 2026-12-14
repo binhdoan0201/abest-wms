@@ -1,10 +1,11 @@
-"""Chạy socket server: ``python -m server.socket_app [--host 0.0.0.0] [--port 9000]``."""
+"""Chạy socket server: ``python -m server.socket_app [--host h] [--port p] [--log-file f]``."""
 
 from __future__ import annotations
 
 import argparse
 import logging
 import sys
+from pathlib import Path
 
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
@@ -16,13 +17,23 @@ from server.socket_app import COMMANDS, create_server, local_ipv4_addresses
 log = logging.getLogger("socket_server")
 
 
-def _setup_logging() -> None:
+def _setup_logging(log_file: str | None = None) -> None:
+    """Nhật ký ra màn hình; có ``log_file`` thì ghi thêm vào file (UTF-8, ghi nối, kèm ngày)."""
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(logging.Formatter("%(asctime)s %(message)s", datefmt="%H:%M:%S"))
+    handlers: list[logging.Handler] = [handler]
+    if log_file:
+        path = Path(log_file)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        file_handler = logging.FileHandler(path, mode="a", encoding="utf-8")
+        file_handler.setFormatter(
+            logging.Formatter("%(asctime)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+        )
+        handlers.append(file_handler)
     root = logging.getLogger()
-    root.handlers[:] = [handler]
+    root.handlers[:] = handlers
     root.setLevel(logging.WARNING)
     logging.getLogger("socket_server").setLevel(logging.INFO)
 
@@ -32,8 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="ABEST WMS socket server (TCP)")
     parser.add_argument("--host", default=settings.SOCKET_HOST, help="địa chỉ lắng nghe")
     parser.add_argument("--port", type=int, default=settings.SOCKET_PORT, help="cổng TCP")
+    parser.add_argument("--log-file", help="ghi thêm nhật ký server vào file này")
     args = parser.parse_args(argv)
-    _setup_logging()
+    _setup_logging(args.log_file)
 
     db_url = make_url(settings.DATABASE_URL)
     try:
@@ -59,6 +71,8 @@ def main(argv: list[str] | None = None) -> int:
         log.info("  Địa chỉ kết nối  : %s:%d%s", ip, port, note)
     log.info("  CSDL             : %s@%s:%s", db_url.database, db_url.host, db_url.port)
     log.info("  Số lệnh hỗ trợ   : %d (gửi HELP để xem)", len(COMMANDS) + 3)
+    if args.log_file:
+        log.info("  Ghi nhật ký vào  : %s", Path(args.log_file).resolve())
     log.info("  Dừng server      : Ctrl+C")
     log.info(line)
     try:

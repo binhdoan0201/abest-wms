@@ -276,7 +276,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 
 **Lời nói:**
 
-> Console ghi lại khoảng 250 gói tin của buổi demo vừa rồi. Mỗi dòng có tên lệnh, kích thước gói, tài khoản, kết quả và thời gian xử lý. Phần lớn các gói được xử lý dưới 50 mili giây; đăng nhập lâu hơn vì phải kiểm mật khẩu bcrypt.
+> Console ghi lại khoảng 250 gói tin của buổi demo vừa rồi, đồng thời lưu vào file nhật ký trong thư mục `logs`. Mỗi dòng có tên lệnh, kích thước gói, tài khoản, kết quả và thời gian xử lý. Phần lớn các gói được xử lý dưới 50 mili giây; đăng nhập lâu hơn vì phải kiểm mật khẩu bcrypt.
 >
 > Về kiểm thử:
 > - Dự án có 320 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
@@ -332,5 +332,5 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | Vẫn không kết nối được | Chuyển sang **một máy**. Trên máy A, mở cửa sổ PowerShell thứ hai và chạy `.\.venv\Scripts\python.exe -m desktop.trinh_dien --cham 2`. Giải thích rằng client vẫn đi qua socket, tới `127.0.0.1:9000`. |
 | Một bước báo lỗi đỏ trên bảng | Bấm **Bước tiếp** để chạy lại. Vẫn lỗi thì bấm **Bỏ qua bước** và làm bước đó bằng tay trên cửa sổ client. |
 | Mạng chậm, báo "Chờ quá 30 giây" | Mở lại trình diễn với `--cho 60`. Dữ liệu đã làm vẫn còn, nên bỏ qua các bước đã xong. |
-| Server bị tắt giữa chừng | Bật lại bằng `.\.venv\Scripts\python.exe -m server.socket_app`. **Không** chạy lại `chuan_bi_demo.ps1`, vì lệnh đó xóa dữ liệu. Trên client, bấm Kết nối lại. |
+| Server bị tắt giữa chừng | Bật lại bằng `.\.venv\Scripts\python.exe -m server.socket_app --log-file logs\server.log`. **Không** chạy lại `chuan_bi_demo.ps1`, vì lệnh đó xóa dữ liệu. Trên client, bấm Kết nối lại. |
 | Hết giờ | Tích **Tự chạy** cho các bước còn lại, vừa chạy vừa tóm tắt. |
