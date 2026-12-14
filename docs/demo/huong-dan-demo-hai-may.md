@@ -1,6 +1,6 @@
 # Hướng dẫn chạy demo ABEST WMS trên hai máy
 
-Hướng dẫn dựng hai máy để chạy luồng demo: **máy A** chạy socket server, **máy B** chạy client desktop. Hai máy có thể dùng chung một mạng hoặc ở hai mạng khác nhau. Bản phát hành dùng để demo là tag `v0.1.3-demo`.
+Hướng dẫn dựng hai máy để chạy luồng demo: **máy A** chạy socket server, **máy B** chạy client desktop. Hai máy có thể dùng chung một mạng hoặc ở hai mạng khác nhau. Bản phát hành dùng để demo là tag `v0.1.4-demo`: có chế độ trình diễn tự chạy (mục 4.1) và lệnh chuẩn bị máy chủ (mục 3). Lời dẫn và thứ tự trình bày trước giảng viên: [kich-ban-thuyet-trinh.md](kich-ban-thuyet-trinh.md).
 
 | | Máy A: máy chủ | Máy B: máy client |
 |---|---|---|
@@ -23,7 +23,7 @@ Mở PowerShell trong thư mục muốn đặt mã nguồn:
 ```powershell
 git clone https://github.com/binhdoan0201/abest-wms.git
 cd abest-wms
-git checkout v0.1.3-demo
+git checkout v0.1.4-demo
 copy .env.example .env
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r server/requirements.txt
@@ -50,11 +50,18 @@ Cài Python 3.12 từ python.org. Khi cài, giữ tùy chọn **tcl/tk and IDLE*
 ```powershell
 git clone https://github.com/binhdoan0201/abest-wms.git
 cd abest-wms
-git checkout v0.1.3-demo
+git checkout v0.1.4-demo
 python -m tkinter
 ```
 
 Lệnh cuối mở một cửa sổ nhỏ nghĩa là Tkinter đã sẵn sàng; đóng cửa sổ đó lại. Client desktop chỉ dùng thư viện có sẵn của Python, nên máy B **không cần** `pip install`.
+
+Máy đã clone từ trước (đang ở bản cũ) thì chỉ cần lấy bản mới:
+
+```powershell
+git fetch --tags
+git checkout v0.1.4-demo
+```
 
 ---
 
@@ -147,18 +154,18 @@ Trên cửa sổ client: bấm **Kết nối**, rồi bấm tên tài khoản đ
 
 Thứ tự trình bày theo yêu cầu của giảng viên: **phân hệ → chức năng → mô đun → thao tác luồng chính**.
 
-- **Phần 0** giới thiệu 10 phân hệ, khớp bảng 8.5 của báo cáo.
+- **Phần 0** giới thiệu 10 phân hệ, khớp bảng 8.6 (mục 8.5) của báo cáo.
 - **Phần 1–4** là thao tác luồng chính.
 
 ### 4.1. Trình diễn tự chạy
 
 Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê Phần 0 và bốn phần bên dưới. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
 
-| Cách chạy | Lệnh |
-|---|---|
-| Một máy làm mọi vai trò | `.\.venv\Scripts\python.exe -m desktop.trinh_dien` |
-| Hai máy: máy A | `.\.venv\Scripts\python.exe -m desktop.trinh_dien --may A` (hoặc `scripts\chuan_bi_demo.ps1 -TrinhDien`) |
-| Hai máy: máy B | `python -m desktop.trinh_dien --host 192.168.1.3 --may B` (cách B: `--host 100.x.y.z`) |
+| Cách chạy | Máy A | Máy B |
+|---|---|---|
+| **Máy A chỉ chạy server, máy B làm mọi vai trò** (khuyên dùng khi thuyết trình) | `scripts\chuan_bi_demo.ps1` rồi để yên cho xem console | `python -m desktop.trinh_dien --host 192.168.1.3` (cách B: `--host 100.x.y.z`) |
+| Mỗi máy một nhóm vai trò (cần hai người bấm) | `scripts\chuan_bi_demo.ps1 -TrinhDien` (trình diễn `--may A`) | `python -m desktop.trinh_dien --host 192.168.1.3 --may B` |
+| Chỉ có một máy | `scripts\chuan_bi_demo.ps1 -TrinhDien -MotMay` | Không dùng |
 
 Cách điều khiển bảng:
 
@@ -186,7 +193,7 @@ Phần này chỉ mở màn hình để xem, không ghi dữ liệu. Mỗi bư�
 | 2–9 | A | `thukho` | Lần lượt Xác thực, Nhập kho, Xuất kho, Kiểm kê, Phê duyệt, Nhiệm vụ, Tồn kho, Tổng quan | Màn hình của phân hệ; chức năng, mô đun, lệnh socket trên bảng | `LOGIN`, các lệnh danh sách (`GRN_LIST`, `SO_LIST`…) |
 | 10–11 | A | `admin` | Tích hợp ERP/TMS, Dữ liệu nguồn | Như trên | `MD_LIST`, `SYNC_LOG_LIST`… |
 
-Khi làm tay, mở từng màn trên menu, rồi trình bày theo bảng 8.5 của báo cáo.
+Khi làm tay, mở từng màn trên menu, rồi trình bày theo bảng 8.6 (mục 8.5) của báo cáo.
 
 Cột "Lệnh socket" là dòng hiện trên console của máy A khi bấm nút. Hai tệp chứng từ mẫu nằm sẵn trong thư mục `docs/demo/socket/`: hộp thoại *Chọn file JSON…* mở thẳng vào đó.
 

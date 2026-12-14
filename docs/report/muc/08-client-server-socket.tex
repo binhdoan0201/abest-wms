@@ -316,7 +316,7 @@ Các hình từ~\ref{fig:luong-dem} đến~\ref{fig:luong-dong} là ảnh chụp
 
 \section{Kiểm thử}\label{sec:kiemthu-socket}
 
-Bộ kiểm thử tự động của dự án có 309 test, chạy trên CSDL riêng được dựng lại từ lược đồ và dữ liệu mẫu trước mỗi lần chạy, và chạy lại trên GitHub Actions cho mọi Pull Request. Các test liên quan đến phần client--server được liệt kê ở Bảng~\ref{tab:test-socket}.
+Bộ kiểm thử tự động của dự án có 320 test, chạy trên CSDL riêng được dựng lại từ lược đồ và dữ liệu mẫu trước mỗi lần chạy, và chạy lại trên GitHub Actions cho mọi Pull Request. Các test liên quan đến phần client--server được liệt kê ở Bảng~\ref{tab:test-socket}.
 
 \begin{table}[H]
 \centering\small
@@ -331,6 +331,7 @@ Bộ kiểm thử tự động của dự án có 309 test, chạy trên CSDL ri
 \code{test\_demo\_flow\_socket.py} & Kịch bản demo đầu cuối chỉ qua socket: mỗi vai trò là một client riêng như mỗi người một máy, ERP gửi PO, SO bằng gói tệp, đi hết nhập kho, đếm lại, cất hàng, xuất kho, gửi phiếu sang ERP\\
 \code{test\_desktop\_client.py} & Lớp mạng chạy nền giữ đúng thứ tự lệnh, báo mất kết nối; nhật ký gói tin che mật khẩu; mở mọi màn hình của 9 vai trò qua socket không lỗi\\
 \code{test\_desktop\_main\_flow.py} & Chạy trọn luồng chính ở Bảng~\ref{tab:luongchinh} trên cửa sổ Tkinter thật qua socket server thật: 7 vai trò, hơn 100 gói tin; mỗi bước bấm đúng nút, điền hộp thoại như người dùng\\
+\code{test\_desktop\_trinh\_dien.py} & Chạy trọn chế độ trình diễn (\code{python -m desktop.trinh\_dien}) dùng khi demo: 31 bước, từ \code{HELP} và 10 phân hệ đến hết luồng chính; mỗi phân hệ trên bảng trình diễn đều có lệnh trong kết quả \code{HELP}\\
 \end{tabularx}
 \end{table}
 

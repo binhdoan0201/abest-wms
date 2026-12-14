@@ -682,7 +682,7 @@ def _subsystem(group: str, screen_id: str | None, functions: str, modules: str) 
 H = "server/socket_app/handlers/"
 D = "desktop/screens/"
 SUBSYSTEMS: list[tuple[str, str, str | None, str, str]] = [
-    # (phân hệ, tài khoản, màn hình, chức năng, mô đun) — theo bảng 8.5 của báo cáo
+    # (phân hệ, tài khoản, màn hình, chức năng, mô đun) — theo bảng 8.6 (mục 8.5) của báo cáo
     (
         "Xác thực",
         "thukho",
