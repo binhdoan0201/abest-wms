@@ -227,7 +227,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | 6. Phân hệ Phê duyệt | "MOD-07: hồ sơ chênh lệch đi qua tối đa ba cấp duyệt: D1 thủ kho, D2 quản lý, D3 ban giám đốc. Người duyệt có thể duyệt, yêu cầu đếm lại, chuyển lên cấp trên hoặc từ chối." |
 | 7. Phân hệ Nhiệm vụ | "MOD-06: danh sách việc của tôi và của toàn kho, giao việc, nhận việc, đổi mức ưu tiên. Đây là phân hệ hỗ trợ cho nhập, xuất và kiểm kê." |
 | 8. Phân hệ Tồn kho | "Số dư tồn theo mã hàng, vị trí, lô và hạn dùng; lịch sử giao dịch kho; danh sách pallet." |
-| 9. Phân hệ Tổng quan | "MOD-09: số liệu nhiệm vụ, tồn kho, đơn hàng và cảnh báo lô sắp hết hạn, dành cho quản lý và ban giám đốc." |
+| 9. Phân hệ Tổng quan | "MOD-09: số liệu nhiệm vụ, tồn kho, đơn hàng và cảnh báo lô sắp hết hạn. Màn này cần quyền `QL-8.1`: thủ kho, quản lý và ban giám đốc đều xem được, cùng một màn hình và số liệu. Nhân viên và admin không có quyền này, server trả mã 403. Phân quyền được kiểm ở server." |
 | 10. Phân hệ Tích hợp ERP/TMS | "Bảng đăng nhập lại bằng tài khoản admin. MOD-11: ERP gửi đơn mua, đơn bán sang kho bằng **gói tệp JSON**. Kho gửi phiếu nhận, phiếu xuất ngược lại ERP qua hàng đợi đồng bộ. Hệ thống vận chuyển TMS cấp mã vận đơn. ERP và TMS trong demo là bản giả lập." |
 | 11. Phân hệ Dữ liệu nguồn | "MOD-10, 18 lệnh: 11 danh mục như kho, khu, vị trí, mã hàng, nhà cung cấp, khách hàng; cấu hình kho và người dùng. Tổng cộng 10 phân hệ và 92 lệnh, khớp bảng 8.6 của báo cáo." |
 
