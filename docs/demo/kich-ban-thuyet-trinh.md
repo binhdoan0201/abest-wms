@@ -1,232 +1,283 @@
-# Tài liệu thuyết trình và luồng trình bày demo ABEST WMS
+# Kịch bản thuyết trình theo luồng demo ABEST WMS
 
 Tài liệu cho buổi trình bày trước giảng viên (TS. Đặng Hùng Vĩ). Đề tài: **Xây dựng hệ thống quản lý vật tư – thiết bị cho doanh nghiệp ABEST**. Bản dùng để demo: tag `v0.1.4-demo`.
 
-Tài liệu gồm ba phần:
+Buổi trình bày **không dùng slide**. Mọi nội dung được chỉ ngay trên ứng dụng đang chạy:
 
-- **Luồng trình bày:** mỗi đoạn chiếu gì, làm gì, nói ý gì.
-- **Dàn ý slide:** dùng khi làm slide.
-- **Câu hỏi giảng viên có thể hỏi**, kèm ý trả lời.
+- **Máy A:** console của socket server. Dùng để nói về IP, socket, kết nối và từng gói tin đến.
+- **Máy B:** cửa sổ client desktop, kèm bảng trình diễn bên phải. Bảng có 31 bước, chạy lần lượt theo thứ tự phân hệ → chức năng → mô đun → thao tác luồng chính. Khung **Nhật ký gói tin** ở cuối cửa sổ client dùng để giải thích giao thức: chọn một dòng là hiện nguyên văn gói gửi đi và gói nhận về.
 
-Cách dựng hai máy, cài đặt và xử lý sự cố nằm ở [huong-dan-demo-hai-may.md](huong-dan-demo-hai-may.md). Số liệu và hình lấy từ báo cáo `docs/report/Bao_Cao_LTM.pdf`, chủ yếu chương 8 (Kiến trúc client – server và giao thức socket). Số hình, số bảng ghi theo bản PDF hiện tại.
+Mỗi bước trong tài liệu có ba phần:
+
+- **Màn hình:** cửa sổ đang lên máy chiếu.
+- **Thao tác:** việc cần làm.
+- **Lời nói:** câu gợi ý để nói. Không cần đọc thuộc, chỉ cần giữ đủ ý.
+
+Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách dựng hai máy, cài đặt và xử lý sự cố nằm ở [huong-dan-demo-hai-may.md](huong-dan-demo-hai-may.md).
 
 ---
 
 ## 1. Tóm tắt buổi trình bày
 
-Thứ tự trình bày theo đúng yêu cầu của giảng viên: **ứng dụng client – server đứng riêng → phân hệ → chức năng → mô đun → thao tác luồng chính**.
+| # | Đoạn | Bước trên bảng | Thời gian | Màn hình | Người nói (gợi ý) |
+|---|---|---|---|---|---|
+| 1 | Mở đầu: đề tài, nhóm, bài toán | | 2 phút | Máy B | Bình |
+| 2 | Yêu cầu môn học, server: IP và socket | | 3 phút | Máy A | Bình |
+| 3 | Kết nối đầu tiên và giao thức gói tin | 1 | 4 phút | Máy B, rồi máy A | Bình |
+| 4 | Phân hệ → chức năng → mô đun | 2–11 | 5 phút | Máy B | Bình |
+| 5 | Luồng chính: tổng quan, nhập kho có lệch | 12–20 | 6 phút | Máy B | Phước (nhập kho), Hiếu (phê duyệt) |
+| 6 | Luồng chính: xuất kho | 21–27 | 4 phút | Máy B | Cường |
+| 7 | Luồng chính: kiểm kê | 28–31 | 3 phút | Máy B | Phước (kiểm kê), Hiếu (phê duyệt) |
+| 8 | Kết thúc: nhật ký server, kiểm thử, kết luận | | 3 phút | Máy A | Bình |
+| 9 | Hỏi đáp | | còn lại | Máy B | Cả nhóm |
 
-| # | Đoạn | Thời gian | Chiếu gì | Người trình bày (gợi ý) |
-|---|---|---|---|---|
-| 1 | Mở đầu: đề tài, nhóm | 2 phút | Slide 1–2 | Bình |
-| 2 | Yêu cầu của giảng viên và kiến trúc client – server | 3 phút | Slide 3–4 | Bình |
-| 3 | Server: IP, socket, nhật ký gói tin | 2 phút | Máy A: console server | Bình |
-| 4 | Giao thức gói tin | 3 phút | Slide 5–6 | Bình |
-| 5 | Demo Phần 0: phân hệ → chức năng → mô đun | 5 phút | Máy B: trình diễn | Bình |
-| 6 | Demo Phần 1–2: tổng quan, nhập kho có lệch | 5 phút | Máy B: trình diễn | Phước (nhập kho), Hiếu (phê duyệt) |
-| 7 | Demo Phần 3: xuất kho | 4 phút | Máy B: trình diễn | Cường |
-| 8 | Demo Phần 4: kiểm kê | 3 phút | Máy B: trình diễn | Phước (kiểm kê), Hiếu (phê duyệt) |
-| 9 | Kết thúc: console server, kiểm thử, kết luận | 2 phút | Máy A: console; slide 7–8 | Bình |
-| 10 | Hỏi đáp | còn lại | Máy B: thao tác tay | Cả nhóm |
+- **Thời lượng:** khoảng 30 phút.
+- **Người nói:** chia theo mô đun mỗi người phụ trách trong README. Nhóm có thể đổi; người nói nên là người bấm F8.
+- **Hết giờ:** tích **Tự chạy** trên bảng trình diễn, vừa chạy vừa tóm tắt.
 
-Tổng khoảng 30 phút. Cột "Người trình bày" chia theo mô đun mỗi người phụ trách trong README; nhóm có thể đổi. Nếu bị giới hạn thời gian, rút đoạn 4 còn một slide và bật **Tự chạy** ở Phần 0.
+**Cách chạy:**
 
-**Cách chạy khi trình bày:**
-
-- **Máy A:** chỉ chạy server, để yên cho xem console.
-- **Máy B:** chạy trình diễn với mọi vai trò, ở chế độ **từng bước**. Mỗi lần bấm **Bước tiếp** (F8), nói trước bước đó làm gì, bấm, rồi chỉ vào kết quả.
-- **Một máy chiếu:** chỉ cần chuyển hình sang máy A ở đoạn 3 và đoạn 9.
+- **Máy A** chỉ chạy server, không bấm gì.
+- **Máy B** chạy trình diễn ở chế độ **từng bước**, với mọi tài khoản.
+- **Mỗi lần bấm Bước tiếp (F8):** nói trước bước đó làm gì, bấm, chờ bảng hiện kết quả của bước, rồi chỉ vào kết quả.
+- **Chỉ có một máy chiếu:** chuyển hình sang máy A ở đoạn 2, cuối đoạn 3 và đoạn 8.
 
 ---
 
-## 2. Chuẩn bị (làm xong trước giờ trình bày)
+## 2. Chuẩn bị
 
 **Hôm trước**
 
 - [ ] Hai máy đã ở bản `v0.1.4-demo`: chạy `git fetch --tags; git checkout v0.1.4-demo`.
 - [ ] Máy A đã mở cổng 9000 và gỡ luật tường lửa chặn `python.exe` (mục 1.1 của hướng dẫn).
-- [ ] Diễn tập trọn buổi một lần, có bấm giờ.
+- [ ] Diễn tập trọn kịch bản một lần, có bấm giờ.
 
 **Trước giờ trình bày 15 phút**
 
-- [ ] Hai máy vào cùng hotspot điện thoại (Wi-Fi của trường có thể chặn các máy kết nối thẳng với nhau).
+- [ ] Cho hai máy vào cùng hotspot điện thoại. Wi-Fi của trường có thể chặn các máy kết nối thẳng với nhau.
 - [ ] Mở Docker Desktop trên máy A, rồi chạy:
   ```powershell
   powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1
   ```
   Đợi console hiện "Socket lắng nghe : 0.0.0.0:9000".
-- [ ] Ghi lại IP máy A từ dòng "Địa chỉ kết nối" của card Wi-Fi (không lấy 172.x hay 192.168.106.x, đó là card ảo).
-- [ ] Trên máy B, kiểm tra kết nối: `Test-NetConnection <IP máy A> -Port 9000` phải ra `TcpTestSucceeded : True`.
-- [ ] Mở sẵn trên máy B, chưa bấm gì:
+- [ ] Ghi lại IP máy A ở dòng "Địa chỉ kết nối" của card Wi-Fi. Không lấy 172.x hay 192.168.106.x: đó là card ảo.
+- [ ] Kiểm tra kết nối từ máy B: `Test-NetConnection <IP máy A> -Port 9000` phải ra `TcpTestSucceeded : True`.
+- [ ] Mở sẵn trình diễn trên máy B, chưa bấm gì:
   ```powershell
   python -m desktop.trinh_dien --host <IP máy A>
   ```
-  Bảng trình diễn tô vàng bước đầu tiên của Phần 0. Không tích "Tự chạy".
-- [ ] Mở sẵn báo cáo PDF ở chương 8 và file slide.
+  Bảng trình diễn tô vàng bước 1. Không tích "Tự chạy".
+- [ ] Mở sẵn báo cáo PDF (`docs/report/Bao_Cao_LTM.pdf`) ở chương 8, để giở khi giảng viên hỏi.
 
-**Không** chạy lại `chuan_bi_demo.ps1` sau khi đã bắt đầu trình diễn: lệnh này xóa dữ liệu đang có.
+**Không** chạy lại `chuan_bi_demo.ps1` sau khi đã bắt đầu: lệnh này xóa dữ liệu đang có.
 
 ---
 
-## 3. Luồng trình bày chi tiết
-
-Ở mỗi đoạn: **Chiếu** là màn hình đang lên máy chiếu, **Làm** là thao tác, **Nói** là các ý cần nói (không cần đọc thuộc).
+## 3. Kịch bản
 
 ### Đoạn 1. Mở đầu (2 phút)
 
-- **Chiếu:** slide 1–2.
-- **Nói:**
-  - Tên đề tài, giảng viên hướng dẫn, bốn thành viên và phần việc của từng người.
-  - Bài toán: kho của doanh nghiệp ABEST nhận hàng từ đơn mua của ERP, cất lên kệ, soạn và xuất theo đơn bán, định kỳ kiểm kê. Chênh lệch số lượng phải qua phê duyệt nhiều cấp.
+**Màn hình:** máy B. Cửa sổ client chưa đăng nhập; bảng trình diễn "Demo ABEST WMS" bên phải.
 
-### Đoạn 2. Yêu cầu và kiến trúc (3 phút)
+**Lời nói:**
 
-- **Chiếu:** slide 3 (bảng 8.1 của báo cáo), slide 4 (sơ đồ hình 8.1).
-- **Nói:**
-  - Đọc lần lượt từng yêu cầu của môn học và cách ứng dụng đáp ứng:
-    - ứng dụng client – server đứng riêng;
-    - server hiện IP và socket;
-    - server nhận gói chuỗi hoặc gói tệp, xử lý rồi trả kết quả;
-    - **không dùng HTTP, HTTPS, API hay microservice**.
-  - **Server** là chương trình Python dùng `socketserver.ThreadingTCPServer`: mỗi client một luồng riêng, server đọc và ghi CSDL PostgreSQL.
-  - **Client** là ứng dụng desktop Tkinter, nói chuyện với server **chỉ qua TCP socket**; client không kết nối trực tiếp CSDL.
-  - Trong buổi demo, máy A chạy server và CSDL, máy B chạy client.
+> Kính chào thầy. Nhóm em xin trình bày đề tài *Xây dựng hệ thống quản lý vật tư – thiết bị cho doanh nghiệp ABEST*.
+>
+> Nhóm có bốn thành viên:
+> - Đoàn Duy Bình (nhóm trưởng): phần lõi, socket server, client desktop và tích hợp.
+> - Mai Hữu Phước: nhập kho và kiểm kê.
+> - Hồ Quốc Cường: xuất kho.
+> - Nguyễn Đức Hiếu: nhiệm vụ và phê duyệt.
+>
+> Bài toán là quản lý kho của ABEST:
+> - nhận hàng theo đơn mua từ hệ thống ERP, cất lên kệ;
+> - soạn và xuất hàng theo đơn bán, giao cho bên vận chuyển;
+> - định kỳ kiểm kê.
+>
+> Mọi chênh lệch số lượng đều phải qua phê duyệt nhiều cấp. Hệ thống có 9 vai trò, từ nhân viên kho đến ban giám đốc, chia thành 10 phân hệ.
+>
+> Nhóm sẽ trình bày theo thứ tự thầy yêu cầu:
+> 1. ứng dụng client – server;
+> 2. các phân hệ, chức năng và mô đun;
+> 3. cuối cùng là thao tác luồng chính.
+>
+> Toàn bộ phần trình bày chạy trên ứng dụng thật, không dùng slide.
 
-### Đoạn 3. Server: IP, socket, nhật ký gói tin (2 phút)
+### Đoạn 2. Yêu cầu môn học, server: IP và socket (3 phút)
 
-- **Chiếu:** máy A, cửa sổ console server.
-- **Nói, chỉ vào từng dòng:**
-  - "Socket lắng nghe 0.0.0.0:9000": server mở socket TCP ở cổng 9000, trên mọi card mạng.
-  - "Địa chỉ kết nối": các IP của máy. Client trong mạng LAN dùng IP card Wi-Fi.
-  - "CSDL": server kết nối CSDL nào. "Số lệnh hỗ trợ 92": server xử lý 92 lệnh.
-  - Từ đây, mỗi kết nối và mỗi gói tin đến đều được ghi một dòng: lệnh, kích thước gói gửi và gói nhận, tài khoản, kết quả, thời gian xử lý.
+**Màn hình:** máy A, cửa sổ console server.
 
-### Đoạn 4. Giao thức gói tin (3 phút)
+**Thao tác:** chỉ lần lượt vào từng dòng đầu của console.
 
-- **Chiếu:** slide 5 (khuôn gói tin, hình 8.2), slide 6 (ví dụ gói và mã lỗi).
-- **Nói:**
-  - TCP là luồng byte, không giữ ranh giới gói. Vì vậy mỗi gói tự ghi độ dài: **4 byte độ dài (big-endian) + phần đầu JSON UTF-8 + nội dung tệp nếu có**. Bên nhận đọc đủ 4 byte, rồi đọc đủ N byte, không giả định một lần `recv` là một gói.
-  - **Ba loại gói:**
-    - gói chuỗi: lệnh và dữ liệu;
-    - gói tệp: phần đầu có tên và kích thước tệp, tiếp theo là nội dung tệp;
-    - gói kết quả: mã trạng thái, kèm dữ liệu hoặc lỗi.
-  - `id` do client đặt, server trả lại nguyên giá trị để client ghép đúng câu trả lời.
-  - Giới hạn: phần đầu 8 MB, tệp 20 MB. Gói sai khuôn thì server trả `PROTOCOL_ERROR` và đóng riêng kết nối đó; các client khác vẫn chạy.
-  - Phiên đăng nhập gắn với kết nối: sau `LOGIN`, các gói sau trên cùng kết nối không phải gửi lại token.
+**Lời nói:**
 
-### Đoạn 5. Demo Phần 0: phân hệ → chức năng → mô đun (5 phút)
+> Đề tài đáp ứng bốn yêu cầu của môn học:
+> 1. ứng dụng client – server đứng riêng;
+> 2. server hiển thị IP và socket;
+> 3. server nhận gói tin chuỗi hoặc tệp, xử lý rồi trả kết quả về client;
+> 4. tuyệt đối không dùng giao thức web HTTP, HTTPS, API hay microservice.
+>
+> Đây là máy A, máy chủ, đang chạy socket server viết bằng Python. Server dùng `socketserver.ThreadingTCPServer`: mỗi client kết nối vào được phục vụ bởi một luồng riêng. Chỉ server được đọc và ghi cơ sở dữ liệu PostgreSQL; client không bao giờ kết nối thẳng tới cơ sở dữ liệu.
+>
+> Trên console:
+> - Dòng **"Socket lắng nghe 0.0.0.0:9000"**: server mở socket TCP ở cổng 9000, nhận kết nối trên mọi card mạng.
+> - Dòng **"Địa chỉ kết nối"**: các IP của máy. Máy B dùng IP card Wi-Fi này để kết nối vào.
+> - Dòng **"Số lệnh hỗ trợ: 92"**: server xử lý 92 lệnh nghiệp vụ.
+>
+> Từ giờ, mỗi kết nối và mỗi gói tin đến đều được ghi thêm một dòng ở đây.
 
-- **Chiếu:** máy B, cửa sổ client bên trái, bảng trình diễn bên phải.
-- **Làm:** bấm Bước tiếp 11 lần. Bước 1 gửi `HELP`. Mỗi bước sau mở màn hình một phân hệ, và bảng ghi chức năng, mô đun (tệp ở server và ở client) cùng lệnh socket.
-- **Nói:**
+### Đoạn 3. Kết nối đầu tiên và giao thức gói tin (4 phút): bước 1
 
-| Bước | Ý chính |
+**Màn hình:** máy B.
+
+**Lời nói trước khi bấm:**
+
+> Bên phải là bảng trình diễn: kịch bản demo chạy trên chính client này. Mỗi bước, bảng tự đăng nhập đúng vai trò, bấm nút và điền hộp thoại như người dùng, và mọi thao tác đều đi qua socket tới máy A.
+>
+> Bước đầu tiên, client gửi lệnh `HELP`, lệnh duy nhất không cần đăng nhập, để hỏi server có những lệnh gì.
+
+**Thao tác:** bấm F8 (bước 1, *Gửi HELP: server liệt kê lệnh theo phân hệ*). Bảng hiện "Server hỗ trợ 92 lệnh" kèm số lệnh từng phân hệ. Sau đó chọn dòng `HELP` trong khung **Nhật ký gói tin**.
+
+**Lời nói, chỉ vào khung bên phải nhật ký:**
+
+> Đây là nguyên văn hai gói tin.
+>
+> Trên TCP, dữ liệu là một luồng byte liên tục, không giữ ranh giới gói. Vì vậy nhóm tự định nghĩa khuôn gói tin, gồm ba phần:
+> 1. **4 byte đầu** ghi độ dài phần đầu, theo thứ tự big-endian;
+> 2. **phần đầu** là một đối tượng JSON mã hóa UTF-8, như thầy thấy ở đây: phiên bản `v`, số thứ tự `id`, tên lệnh `cmd` và dữ liệu `data`;
+> 3. **nội dung tệp**, chỉ có khi gói gửi kèm tệp.
+>
+> Bên nhận đọc đủ 4 byte để biết độ dài, rồi đọc cho đủ số byte đó. Không giả định rằng một lần `recv` sẽ nhận trọn một gói.
+>
+> Gói trả về có `ok`, mã trạng thái `status` và dữ liệu, ở đây là danh sách 92 lệnh. `id` của gói trả về trùng với gói gửi, để client ghép đúng câu trả lời.
+>
+> Giới hạn: phần đầu tối đa 8 MB, tệp tối đa 20 MB. Gói sai khuôn thì server trả mã `PROTOCOL_ERROR` và đóng riêng kết nối đó; các client khác vẫn chạy bình thường.
+
+**Thao tác:** chuyển hình sang máy A.
+
+> Bên máy A, console vừa ghi thêm hai dòng:
+> - "Kết nối #1 từ" kèm IP của máy B;
+> - gói `HELP`: kích thước gói đến, chưa đăng nhập, kết quả 200 OK, thời gian xử lý.
+
+### Đoạn 4. Phân hệ → chức năng → mô đun (5 phút): bước 2–11
+
+**Màn hình:** máy B. Mỗi bước mở màn hình của một phân hệ. Khung mô tả trên bảng ghi bốn dòng:
+- chức năng;
+- mô đun, kèm tệp xử lý ở server và màn hình ở client;
+- lệnh socket của phân hệ, lấy từ kết quả `HELP` vừa nhận.
+
+**Thao tác:** mỗi bước, bấm F8 rồi đọc chậm khung mô tả.
+
+| Bước | Lời nói |
 |---|---|
-| Gửi `HELP` | Lệnh đầu tiên chưa cần đăng nhập: server tự liệt kê 92 lệnh, nhóm theo 10 phân hệ. Chỉ vào khung **Nhật ký gói tin**: một gói `HELP` gửi đi, một gói kết quả 9 KB trả về. Chuyển nhanh sang máy A: console có thêm "Kết nối #1 từ <IP máy B>". |
-| Xác thực | Đăng nhập bằng gói `LOGIN`: mật khẩu băm bcrypt, phiên gắn với kết nối. Menu của client hiện theo quyền của vai trò. |
-| Nhập kho | Mô đun MOD-01, MOD-02: phiếu nhận đếm mù, đếm lại, nhập tồn, cất pallet. Tệp xử lý `handlers/inbound.py` ở server, `screens/inbound.py` ở client. |
-| Xuất kho | MOD-03: cấp phát FEFO/FIFO, soạn, đóng gói, phiếu xuất. |
-| Kiểm kê | MOD-05: khóa vị trí, đếm mù, điều chỉnh tồn sau duyệt. |
-| Phê duyệt | MOD-07: hồ sơ lệch duyệt nhiều cấp D1 (thủ kho), D2 (quản lý), D3 (ban giám đốc). |
-| Nhiệm vụ, Tồn kho, Tổng quan | Các phân hệ hỗ trợ: giao việc, số dư tồn theo vị trí và lô, chỉ số cho ban giám đốc. |
-| Tích hợp ERP/TMS, Dữ liệu nguồn | Đăng nhập `admin`. ERP gửi chứng từ bằng **gói tệp JSON**; danh mục, người dùng, cấu hình kho. |
+| 2. Phân hệ Xác thực | "Bảng tự đăng nhập bằng tài khoản thủ kho, qua gói `LOGIN`. Mật khẩu lưu dạng băm bcrypt. Sau khi đăng nhập, phiên gắn với kết nối socket, nên các gói sau không phải gửi lại mật khẩu hay token. Menu trên client hiện theo quyền của vai trò thủ kho. Trong nhật ký, mật khẩu đã được che bằng dấu sao." |
+| 3. Phân hệ Nhập kho | "Mô đun MOD-01 và MOD-02. Chức năng: mở phiếu nhận từ PO, đếm mù, chốt đếm, đếm lại khi lệch, nhập tồn, gợi ý vị trí và cất pallet. Ở server, tệp xử lý là `handlers/inbound.py`; ở client, màn hình là `screens/inbound.py`. Phân hệ có 12 lệnh socket, như trên bảng." |
+| 4. Phân hệ Xuất kho | "MOD-03, 11 lệnh: cấp phát tồn theo FEFO hoặc FIFO, phiên soạn hàng, xác nhận soạn, xử lý ngoại lệ khi soạn, đóng gói và lập phiếu xuất." |
+| 5. Phân hệ Kiểm kê | "MOD-05: lập phiếu kiểm kê, khóa vị trí trong lúc kiểm, đếm mù, rồi điều chỉnh tồn sau khi chênh lệch được duyệt." |
+| 6. Phân hệ Phê duyệt | "MOD-07: hồ sơ chênh lệch đi qua tối đa ba cấp duyệt: D1 thủ kho, D2 quản lý, D3 ban giám đốc. Người duyệt có thể duyệt, yêu cầu đếm lại, chuyển lên cấp trên hoặc từ chối." |
+| 7. Phân hệ Nhiệm vụ | "MOD-06: danh sách việc của tôi và của toàn kho, giao việc, nhận việc, đổi mức ưu tiên. Đây là phân hệ hỗ trợ cho nhập, xuất và kiểm kê." |
+| 8. Phân hệ Tồn kho | "Số dư tồn theo mã hàng, vị trí, lô và hạn dùng; lịch sử giao dịch kho; danh sách pallet." |
+| 9. Phân hệ Tổng quan | "MOD-09: số liệu nhiệm vụ, tồn kho, đơn hàng và cảnh báo lô sắp hết hạn, dành cho quản lý và ban giám đốc." |
+| 10. Phân hệ Tích hợp ERP/TMS | "Bảng đăng nhập lại bằng tài khoản admin. MOD-11: ERP gửi đơn mua, đơn bán sang kho bằng **gói tệp JSON**. Kho gửi phiếu nhận, phiếu xuất ngược lại ERP qua hàng đợi đồng bộ. Hệ thống vận chuyển TMS cấp mã vận đơn. ERP và TMS trong demo là bản giả lập." |
+| 11. Phân hệ Dữ liệu nguồn | "MOD-10, 18 lệnh: 11 danh mục như kho, khu, vị trí, mã hàng, nhà cung cấp, khách hàng; cấu hình kho và người dùng. Tổng cộng 10 phân hệ và 92 lệnh, khớp bảng 8.6 của báo cáo." |
 
-Câu chuyển đoạn: "Đó là cấu trúc phân hệ và mô đun. Bây giờ nhóm chạy luồng nghiệp vụ chính xuyên qua các phân hệ đó."
+**Câu chuyển đoạn:**
 
-### Đoạn 6. Demo Phần 1–2: tổng quan, nhập kho có lệch (5 phút)
+> Đó là cấu trúc phân hệ, chức năng và mô đun. Bây giờ nhóm chạy luồng nghiệp vụ chính, đi xuyên qua các phân hệ đó, mỗi bước là một vai trò khác nhau.
 
-| Bước | Tài khoản | Nói trước khi bấm | Chỉ vào sau khi chạy |
-|---|---|---|---|
-| Xem Tổng quan | `bgd` | Ban giám đốc mở đầu ngày làm việc. | Cảnh báo 1 lô hết hạn, 1 lô cận hạn, SKU dưới tồn tối thiểu. |
-| ERP gửi đơn mua | `admin` | ERP gửi PO dưới dạng **tệp JSON trong gói tệp**. | Nhật ký: `ERP_PUSH_PO` kèm `po-demo-001.json`; kết quả 201. |
-| Mở phiếu nhận | `nv_nhan` | Nhân viên nhận hàng mở phiếu từ PO. | Phiếu **không hiện số lượng đặt**: đếm mù, tránh đếm theo giấy. |
-| Ghi số đếm, chốt | `nv_nhan` | Đếm được 8 tốt, 1 hư, PO đặt 10. | Lệch, nên phiếu chuyển "Chờ thủ kho" duyệt. |
-| Yêu cầu đếm lại | `thukho` | Thủ kho xem hồ sơ lệch, chưa duyệt mà yêu cầu đếm lại. | Hồ sơ mở lại để đếm lại. |
-| Tự đếm lại | `nv_nhan` | Thử để chính người đếm trước đếm lại. | **Server chặn**: gói kết quả 409 `INBOUND_RECOUNT_SAME_COUNTER`. Quy tắc nghiệp vụ nằm ở server, client không qua mặt được. |
-| Người khác đếm lại | `nv_nhan2` | Người thứ hai đếm lại, đủ 10. | Khớp PO, phiếu tự duyệt. |
-| Hoàn tất nhập tồn | `nv_nhan` | | Tồn tăng, sinh pallet chờ cất, GRN vào hàng đợi gửi ERP. |
-| Cất hàng | `nv_cat` | Hệ thống gợi ý vị trí trống phù hợp. | Pallet đã cất lên kệ. |
+### Đoạn 5. Luồng chính: tổng quan, nhập kho có lệch (6 phút): bước 12–20
 
-### Đoạn 7. Demo Phần 3: xuất kho (4 phút)
+| Bước | Lời nói trước khi bấm | Sau khi chạy, chỉ vào và nói |
+|---|---|---|
+| 12. Xem Tổng quan (`bgd`) | "Ngày làm việc bắt đầu: ban giám đốc mở màn Tổng quan." | "Hệ thống cảnh báo một lô đã hết hạn, một lô cận hạn và các mã hàng dưới tồn tối thiểu." |
+| 13. ERP gửi đơn mua (`admin`) | "ERP gửi đơn mua PO-DEMO-001 sang kho. Đây là **gói tệp**: phần đầu gói ghi tên và kích thước tệp, ngay sau đó là nội dung tệp `po-demo-001.json`." | Chọn dòng `ERP_PUSH_PO` trong nhật ký: "Phần đầu gói có khóa `file`, kèm tên tệp. Server đọc tệp, tạo đơn mua và trả mã 201: đã tạo." |
+| 14. Mở phiếu nhận hàng (`nv_nhan`) | "Nhân viên nhận hàng mở phiếu nhận từ PO này." | "Phiếu **không hiện số lượng đặt**: đây là đếm mù, để nhân viên đếm thật chứ không chép theo giấy. Server không gửi con số này cho vai trò nhân viên, nên nó bị ẩn ngay từ dữ liệu chứ không chỉ trên giao diện." |
+| 15. Ghi số đếm: tốt 8, hư 1 → Chốt đếm (`nv_nhan`) | "PO đặt 10, nhân viên đếm được 8 cái tốt và 1 cái hư do vận chuyển." | "Số đếm lệch PO, nên phiếu không nhập kho ngay mà chuyển sang chờ thủ kho duyệt." |
+| 16. Phê duyệt → Yêu cầu đếm lại (`thukho`) | "Thủ kho mở hồ sơ lệch. Chưa duyệt, thủ kho yêu cầu đếm lại." | "Hồ sơ mở lại để đếm lại." |
+| 17. Thử tự đếm lại phiếu của mình (`nv_nhan`) | "Giả sử chính người đếm lần đầu tự đếm lại." | Chọn dòng `GRN_RECOUNT` có mã 409: "**Server chặn**, trả mã 409 `INBOUND_RECOUNT_SAME_COUNTER`: người đếm lại phải khác người đếm trước. Nút trên client vẫn bấm được, nhưng quy tắc nằm ở server, nên client không vượt qua được. Đây cũng là một gói kết quả báo lỗi: `ok` bằng false, kèm mã và thông báo lỗi." |
+| 18. Đếm lại: tốt 10, hư 0 (`nv_nhan2`) | "Một nhân viên khác đếm lại." | "Đủ 10, khớp PO, nên phiếu tự được duyệt." |
+| 19. Hoàn tất nhập tồn (`nv_nhan`) | "Nhân viên hoàn tất phiếu." | "Tồn kho tăng, hệ thống tạo pallet chờ cất, và phiếu nhận được đưa vào hàng đợi gửi ERP." |
+| 20. Cất pallet vào vị trí gợi ý (`nv_cat`) | "Nhân viên cất hàng nhận pallet. Hệ thống gợi ý vị trí trống phù hợp." | "Pallet đã nằm trên kệ. Luồng nhập kho xong." |
 
-| Bước | Tài khoản | Nói | Chỉ vào |
-|---|---|---|---|
-| ERP gửi đơn xuất | `admin` | Lại một gói tệp: `so-demo-001.json`. | `ERP_PUSH_SO` + tệp, 201. |
-| Cấp phát, giao soạn | `thukho` | Cấp phát **FEFO**: lô hết hạn trước xuất trước. Giao phiên soạn cho `nv_soan`. | Hàng được giữ cho đơn; đơn chuyển "Đang soạn". |
-| Soạn hàng | `nv_soan` | Nhân viên soạn chỉ thấy phiên soạn được giao cho mình. | Xác nhận từng dòng; đơn đã soạn. |
-| Đóng gói, lập phiếu xuất | `nv_dongoi` | Lập phiếu xuất thì hệ thống vận chuyển (TMS) cấp mã vận đơn. | Có phiếu xuất và mã vận đơn. |
-| Xác nhận xuất | `nv_dongoi` | Tài xế ký nhận. | "Đã xuất kho", tồn bị trừ. |
-| Chạy hàng đợi | `quanly` | Phiếu nhận và phiếu xuất gửi ngược về ERP. | Hàng đợi đồng bộ thành công. |
-| Tổng quan | `bgd` | | Số phiếu đã nhận, đơn đã xuất trong ngày tăng. |
+### Đoạn 6. Luồng chính: xuất kho (4 phút): bước 21–27
 
-### Đoạn 8. Demo Phần 4: kiểm kê (3 phút)
+| Bước | Lời nói trước khi bấm | Sau khi chạy, chỉ vào và nói |
+|---|---|---|
+| 21. ERP gửi đơn xuất (`admin`) | "ERP gửi đơn bán SO-DEMO-001, cũng là một gói tệp: `so-demo-001.json`." | "Server nhận đơn, mã 201." |
+| 22. Cấp phát tồn (FEFO) → Giao soạn hàng (`thukho`) | "Thủ kho cấp phát tồn theo **FEFO**: lô hết hạn sớm nhất xuất trước, và lô đã hết hạn không được cấp. Sau đó giao phiên soạn hàng cho nhân viên soạn." | "Hàng đã được giữ cho đơn; đơn chuyển sang đang soạn." |
+| 23. Xác nhận soạn từng dòng (`nv_soan`) | "Nhân viên soạn chỉ thấy các phiên soạn được giao cho mình." | "Từng dòng đã xác nhận, đơn soạn xong." |
+| 24. Đóng gói → Lập phiếu xuất (`nv_dongoi`) | "Nhân viên đóng gói ghi khối lượng kiện và lập phiếu xuất." | "Khi lập phiếu xuất, hệ thống vận chuyển TMS cấp mã vận đơn." |
+| 25. Xác nhận xuất, tài xế ký nhận (`nv_dongoi`) | "Tài xế đến nhận hàng." | "Đơn đã xuất kho, tồn bị trừ." |
+| 26. Chạy hàng đợi gửi ERP (`quanly`) | "Quản lý chạy hàng đợi đồng bộ." | "Phiếu nhận ở Phần 2 và phiếu xuất vừa rồi đã gửi ngược về ERP." |
+| 27. Tổng quan → Làm mới (`bgd`) | "Ban giám đốc xem lại cuối ngày." | "Số phiếu nhận và số đơn xuất trong ngày đã tăng, đúng những gì vừa làm." |
 
-| Bước | Tài khoản | Nói | Chỉ vào |
-|---|---|---|---|
-| Tạo phiếu kiểm kê | `thukho` | Kiểm kê vị trí `LOC-A02-04`. | Vị trí bị khóa trong lúc kiểm, không xuất nhập được. |
-| Đếm mù | `nv_kiemke` | Nhân viên không thấy số sổ sách. | Ghi 37, sổ sách là 40: lệch 3, tạo hồ sơ duyệt. |
-| Duyệt | `thukho` | Hồ sơ lệch kiểm kê đi qua cùng phân hệ Phê duyệt. | Hồ sơ đã duyệt. |
-| Đóng phiếu | `thukho` | | Tồn điều chỉnh 40 → 37, vị trí mở khóa. |
+### Đoạn 7. Luồng chính: kiểm kê (3 phút): bước 28–31
 
-### Đoạn 9. Kết thúc (2 phút)
+| Bước | Lời nói trước khi bấm | Sau khi chạy, chỉ vào và nói |
+|---|---|---|
+| 28. Tạo phiếu kiểm kê vị trí LOC-A02-04 (`thukho`) | "Thủ kho lập phiếu kiểm kê một vị trí." | "Vị trí bị khóa trong lúc kiểm, không nhập hay xuất được, để số liệu không thay đổi khi đang đếm." |
+| 29. Đếm mù: ghi 37 (`nv_kiemke`) | "Nhân viên kiểm kê không thấy số trên sổ sách, chỉ ghi số đếm được: 37." | "Sổ sách là 40, lệch 3, nên hệ thống tự tạo hồ sơ chênh lệch chờ duyệt." |
+| 30. Phê duyệt hồ sơ kiểm kê (`thukho`) | "Hồ sơ lệch kiểm kê đi qua cùng phân hệ Phê duyệt như phần nhập kho." | "Hồ sơ đã duyệt." |
+| 31. Đóng phiếu kiểm kê (`thukho`) | "Thủ kho đóng phiếu." | "Tồn được điều chỉnh từ 40 xuống 37, vị trí mở khóa. Bảng báo **Hết luồng demo**." |
 
-- **Chiếu:** máy A, console server.
-- **Nói:** console ghi lại toàn bộ khoảng 250 gói tin của buổi demo. Mỗi gói có tên lệnh, tài khoản, kết quả và thời gian xử lý, phần lớn dưới 50 ms.
-- **Chiếu:** slide 7 (kiểm thử).
-- **Nói:**
-  - Bộ test có 320 test và chạy tự động trên CI mỗi lần gộp mã.
-  - Có test kiểm tra rằng socket server không nạp FastAPI hay bất kỳ thư viện web nào.
-  - Có test chạy trọn kịch bản demo vừa xem trên cửa sổ client thật.
-- **Chiếu:** slide 8 (kết luận), tóm lại phần đã làm được và hướng phát triển.
+### Đoạn 8. Kết thúc (3 phút)
 
-### Đoạn 10. Hỏi đáp
+**Màn hình:** máy A, console server. Cuộn lên một đoạn cho thấy các dòng gói tin.
 
-- Để cửa sổ client trên máy B mở, sau khi trình diễn xong vẫn thao tác tay được, để trả lời bằng chính ứng dụng.
-- Ví dụ khi giảng viên hỏi về gói tin: chọn một dòng trong **Nhật ký gói tin** để hiện nguyên văn gói gửi và gói nhận (mật khẩu, token đã được che).
+**Lời nói:**
+
+> Console ghi lại khoảng 250 gói tin của buổi demo vừa rồi. Mỗi dòng có tên lệnh, kích thước gói, tài khoản, kết quả và thời gian xử lý. Phần lớn các gói được xử lý dưới 50 mili giây; đăng nhập lâu hơn vì phải kiểm mật khẩu bcrypt.
+>
+> Về kiểm thử:
+> - Dự án có 320 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
+> - Một test nạp socket server trong tiến trình riêng và kiểm tra rằng không có thư viện web nào được nạp: không FastAPI, không Starlette, không Uvicorn.
+> - Một test chạy trọn kịch bản 31 bước thầy vừa xem, trên cửa sổ client thật.
+>
+> Tóm lại, nhóm đã xây dựng:
+> - một socket server tự định nghĩa giao thức gói tin trên TCP, nhận cả gói chuỗi lẫn gói tệp;
+> - một client desktop chỉ nói chuyện với server qua socket;
+> - 10 phân hệ nghiệp vụ kho với 92 lệnh.
+>
+> Hạn chế:
+> - mới diễn tập trên hai máy;
+> - kho mã còn giữ một bản giao diện web dùng trong giai đoạn đầu để phát triển nghiệp vụ, không thuộc ứng dụng nộp.
+>
+> Hướng phát triển: [nhóm điền].
+>
+> Nhóm em xin cảm ơn thầy và sẵn sàng trả lời câu hỏi.
+
+### Đoạn 9. Hỏi đáp
+
+- **Màn hình:** máy B. Sau bước 31, cửa sổ client vẫn mở và thao tác tay được, nên có thể trả lời bằng chính ứng dụng.
+- **Câu hỏi về gói tin:** chọn dòng tương ứng trong Nhật ký gói tin.
+- **Câu hỏi về thiết kế:** giở báo cáo chương 8.
 
 ---
 
-## 4. Dàn ý slide
-
-| Slide | Tiêu đề | Nội dung | Lấy từ báo cáo |
-|---|---|---|---|
-| 1 | Trang bìa | Tên đề tài, giảng viên hướng dẫn, nhóm | Trang bìa |
-| 2 | Bài toán và phạm vi | Quy trình kho: nhập, cất, soạn, xuất, kiểm kê; phê duyệt lệch nhiều cấp; tích hợp ERP/TMS. 9 vai trò. 10 phân hệ. | Chương 1–3 |
-| 3 | Yêu cầu của môn học | Bảng yêu cầu ↔ cách đáp ứng | Bảng 8.1 |
-| 4 | Kiến trúc client – server | Sơ đồ máy A (server + PostgreSQL) và máy B (client desktop); TCP cổng 9000; không HTTP | Hình 8.1 |
-| 5 | Khuôn gói tin | 4 byte độ dài + JSON + tệp; ba loại gói; giới hạn 8 MB / 20 MB | Hình 8.2, Bảng 8.3 (loại gói) |
-| 6 | Xử lý gói tin và mã lỗi | Các bước server xử lý một gói; bảng mã lỗi tầng socket | Giải thuật 1, Bảng 8.4 (mã lỗi) |
-| 7 | Kiểm thử | 320 test, CI; test không nạp thư viện web; test chạy trọn kịch bản trên client | Mục 8.6, Bảng 8.8 |
-| 8 | Kết luận | Đã làm được (đối chiếu lại Bảng 8.1); hạn chế: chưa diễn tập nhiều máy, bản web chỉ để phát triển; hướng phát triển | Nhóm tự soạn (báo cáo chưa có mục kết luận riêng) |
-
-Phần phân hệ, chức năng, mô đun và luồng chính **không cần slide riêng**: chế độ trình diễn đã hiện các nội dung này trên ứng dụng thật (Bảng 8.6 và Bảng 8.7, mục 8.5 của báo cáo).
-
----
-
-## 5. Câu hỏi giảng viên có thể hỏi
+## 4. Câu hỏi giảng viên có thể hỏi
 
 | Câu hỏi | Ý trả lời |
 |---|---|
 | Ứng dụng có dùng HTTP hay API web ở đâu không? | Không. Server là `socketserver.ThreadingTCPServer`, client mở socket TCP trực tiếp. Test `test_socket_server_does_not_load_fastapi` kiểm tra rằng server không nạp FastAPI, Starlette hay Uvicorn. Bản web chỉ giữ lại để phát triển, không dùng trong demo. |
 | Làm sao biết một gói tin kết thúc ở đâu? | 4 byte đầu ghi độ dài phần đầu JSON; phần đầu ghi kích thước tệp nếu có. Bên nhận đọc cho đủ số byte (`recv_exact`), không dựa vào một lần `recv`. |
-| Gửi tệp như thế nào? | Phần đầu có `"file": {"name", "size"}`, ngay sau đó là đúng `size` byte nội dung. Demo: ERP gửi `po-demo-001.json` và `so-demo-001.json`. |
+| Gửi tệp như thế nào? | Phần đầu có `"file": {"name", "size"}`, ngay sau đó là đúng `size` byte nội dung. Trong demo, ERP gửi `po-demo-001.json` và `so-demo-001.json` (bước 13 và 21). |
 | Nhiều client cùng lúc thì sao? | Mỗi kết nối được phục vụ bởi một luồng riêng. Phiên đăng nhập gắn với từng kết nối, nên hai máy đăng nhập hai tài khoản không lẫn nhau. CSDL dùng `version_no` để phát hiện hai người sửa cùng một chứng từ (`VERSION_CONFLICT`). |
 | Client gửi gói sai hoặc mất kết nối giữa chừng? | Gói sai khuôn: server trả `PROTOCOL_ERROR` và đóng riêng kết nối đó. Lỗi ngoài dự kiến: server trả 500, ghi chi tiết, luồng phục vụ không sập. Các client khác vẫn chạy bình thường. |
-| Bảo mật mật khẩu? | Mật khẩu lưu dạng băm bcrypt. Nhật ký gói tin ở client che mật khẩu và token. Quyền kiểm tra ở server theo vai trò: lệnh không đủ quyền trả 403 `FORBIDDEN`. |
-| Vì sao client không thấy số lượng đặt hay số sổ sách? | Đếm mù: nhân viên phải đếm thật. Server không gửi các số đó cho vai trò nhân viên, nên ẩn ngay từ dữ liệu chứ không chỉ ẩn trên giao diện. |
-| Kiểm tra quy tắc nghiệp vụ ở đâu? | Ở server. Ví dụ trong demo: `nv_nhan` tự đếm lại bị server chặn với mã 409, dù nút trên client vẫn bấm được. |
+| Bảo mật mật khẩu? | Mật khẩu lưu dạng băm bcrypt. Nhật ký gói tin ở client che mật khẩu và token. Server kiểm quyền theo vai trò: lệnh không đủ quyền trả 403 `FORBIDDEN`. |
+| Vì sao nhân viên không thấy số lượng đặt hay số sổ sách? | Đếm mù: nhân viên phải đếm thật. Server không gửi các số đó cho vai trò nhân viên, nên chúng bị ẩn ngay từ dữ liệu chứ không chỉ trên giao diện. |
+| Quy tắc nghiệp vụ được kiểm tra ở đâu? | Ở server. Ví dụ ở bước 17: `nv_nhan` tự đếm lại bị server chặn với mã 409, dù nút trên client vẫn bấm được. |
 | FEFO là gì? | First Expired, First Out: lô hết hạn sớm nhất xuất trước. Lô đã hết hạn không được cấp phát. |
-| Kiểm thử thế nào? | 320 test (đơn vị, tích hợp, e2e), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả 9 vai trò và test chạy kịch bản trên cửa sổ client thật. |
-| Phân công trong nhóm? | Theo bảng ở README và chương 7 của báo cáo: Bình (lõi, socket server, client desktop, tích hợp), Phước (nhập kho, kiểm kê), Cường (xuất kho), Hiếu (nhiệm vụ, phê duyệt). |
+| Kiểm thử thế nào? | 320 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
+| Phân công trong nhóm? | Theo README và chương 7 của báo cáo: Bình (lõi, socket server, client desktop, tích hợp), Phước (nhập kho, kiểm kê), Cường (xuất kho), Hiếu (nhiệm vụ, phê duyệt). |
 
 ---
 
-## 6. Khi có sự cố trong buổi trình bày
+## 5. Khi có sự cố trong buổi trình bày
 
 | Sự cố | Xử lý nhanh |
 |---|---|
-| Máy B không kết nối được máy A | Chuyển sang **một máy**: trên máy A mở cửa sổ PowerShell thứ hai, chạy `.\.venv\Scripts\python.exe -m desktop.trinh_dien`. Giải thích rằng client vẫn đi qua socket `127.0.0.1:9000`. |
+| Máy B không kết nối được máy A | Chuyển sang **một máy**. Trên máy A, mở cửa sổ PowerShell thứ hai và chạy `.\.venv\Scripts\python.exe -m desktop.trinh_dien`. Giải thích rằng client vẫn đi qua socket, tới `127.0.0.1:9000`. |
 | Một bước báo lỗi đỏ trên bảng | Bấm **Bước tiếp** để chạy lại. Vẫn lỗi thì bấm **Bỏ qua bước** và làm bước đó bằng tay trên cửa sổ client. |
-| Mạng chậm, báo "Chờ quá 30 giây" | Mở lại trình diễn với `--cho 60`. Dữ liệu đã làm vẫn còn: bỏ qua các bước đã xong. |
-| Server bị tắt giữa chừng | Bật lại bằng `.\.venv\Scripts\python.exe -m server.socket_app`, **không** chạy lại `chuan_bi_demo.ps1` (lệnh đó xóa dữ liệu). Trên client bấm Kết nối lại. |
+| Mạng chậm, báo "Chờ quá 30 giây" | Mở lại trình diễn với `--cho 60`. Dữ liệu đã làm vẫn còn, nên bỏ qua các bước đã xong. |
+| Server bị tắt giữa chừng | Bật lại bằng `.\.venv\Scripts\python.exe -m server.socket_app`. **Không** chạy lại `chuan_bi_demo.ps1`, vì lệnh đó xóa dữ liệu. Trên client, bấm Kết nối lại. |
 | Hết giờ | Tích **Tự chạy** cho các bước còn lại, vừa chạy vừa tóm tắt. |
