@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload
 
 from server.app.modules.auth.models import RolePermission, User
@@ -41,9 +41,13 @@ class AuthRepository:
         user.last_login_at = datetime.now(timezone.utc)
 
     @staticmethod
-    def increment_failed_login(db: Session, user: User) -> None:
-        """Tăng số lần đăng nhập sai."""
-        user.failed_login_attempts += 1
+    def increment_failed_login(db: Session, user_id: uuid.UUID) -> None:
+        """Tăng số lần đăng nhập sai bằng UPDATE nguyên tử (không mất lượt khi đồng thời)."""
+        db.execute(
+            update(User)
+            .where(User.user_id == user_id)
+            .values(failed_login_attempts=User.failed_login_attempts + 1)
+        )
 
     @staticmethod
     def update_password(db: Session, user: User, new_password_hash: str) -> None:

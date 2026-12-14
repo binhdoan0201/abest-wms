@@ -35,6 +35,25 @@ def _issue_token(user: Any) -> str:
     return create_access_token(payload, expires_delta=timedelta(hours=TOKEN_HOURS))
 
 
+def _record_failed_login(db: Session, user: Any, client_ip: str | None) -> None:
+    """Ghi lần đăng nhập sai (tăng đếm + audit LOGIN_FAILED) trong transaction riêng, commit ngay.
+
+    Lỗi 401 ném ra sau đó làm phiên của request (web: ``get_db``) hoặc gói tin (socket:
+    ``Dispatcher._invoke``) bị rollback; ghi trên phiên đó sẽ mất. Vì vậy dùng một phiên ngắn trên
+    cùng engine, tách khỏi transaction của người gọi: phần còn lại vẫn rollback như cũ.
+    """
+    with Session(bind=db.get_bind().engine) as failure_db, failure_db.begin():
+        AuthRepository.increment_failed_login(failure_db, user.user_id)
+        create_audit_log(
+            failure_db,
+            action_code="LOGIN_FAILED",
+            entity_name="users",
+            actor_user_id=user.user_id,
+            warehouse_id=user.primary_warehouse_id,
+            ip_address=client_ip,
+        )
+
+
 class AuthService:
     """Service xử lý quy trình xác thực, cấp token và phân quyền."""
 
@@ -63,15 +82,7 @@ class AuthService:
             )
 
         if not verify_password(login_data.password, user.password_hash):
-            AuthRepository.increment_failed_login(db, user)
-            create_audit_log(
-                db,
-                action_code="LOGIN_FAILED",
-                entity_name="users",
-                actor_user_id=user.user_id,
-                warehouse_id=user.primary_warehouse_id,
-                ip_address=client_ip,
-            )
+            _record_failed_login(db, user, client_ip)
             raise BusinessError(
                 code="AUTH_INVALID_CREDENTIALS",
                 message="Tài khoản hoặc mật khẩu không chính xác",
