@@ -46,27 +46,77 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 
 ## 2. Chuẩn bị
 
-**Hôm trước**
+### 2.1. Chọn cách nối mạng
 
-- [ ] Hai máy đã ở bản `v0.1.4-demo`: chạy `git fetch --tags; git checkout v0.1.4-demo`.
+| | **Cách A: hotspot điện thoại** | **Cách B: Tailscale** |
+|---|---|---|
+| Khi nào dùng | Hai máy ngồi cạnh nhau, **khi trình bày trên lớp** | Hai máy ở hai nơi, khi diễn tập từ xa |
+| Cần cài thêm | Không | Tailscale trên cả hai máy (làm từ hôm trước) |
+| IP máy A | IP Wi-Fi, đổi mỗi lần đổi mạng; đọc trên console server | IP Tailscale `100.x.y.z`, cố định. Máy A hiện tại là `100.81.8.118` |
+| Lệnh trình diễn trên máy B | `python -m desktop.trinh_dien --host <IP Wi-Fi máy A> --cham 2` | `python -m desktop.trinh_dien --host 100.81.8.118 --cho 60 --cham 2` |
+
+Hai tham số trong lệnh trình diễn:
+
+- **`--cham 2`:** chậm gấp đôi tốc độ mặc định, để người xem kịp thấy chữ được gõ và nút được bấm.
+- **`--cho 60`:** cho mỗi bước chờ server tới 60 giây, dùng cho Tailscale vì chậm hơn. Tham số này không làm demo chậm đi.
+
+Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài khoản Tailscale, nằm ở mục 2 của [huong-dan-demo-hai-may.md](huong-dan-demo-hai-may.md).
+
+### 2.2. Hôm trước
+
+- [ ] Hai máy đã ở bản `v0.1.4-demo` (hoặc nhánh `develop` mới nhất): chạy `git fetch --tags; git checkout v0.1.4-demo`.
 - [ ] Máy A đã mở cổng 9000 và gỡ luật tường lửa chặn `python.exe` (mục 1.1 của hướng dẫn).
-- [ ] Diễn tập trọn kịch bản một lần, có bấm giờ.
+- [ ] **Nếu dùng cách B:** hai máy đã cài và đăng nhập Tailscale. Nếu khác tài khoản, máy A đã **Share** cho máy B và máy B đã **Accept**. Từ máy B, `Test-NetConnection 100.81.8.118 -Port 9000` ra `True`.
+- [ ] Diễn tập trọn kịch bản một lần, có bấm giờ, bằng đúng cách nối mạng sẽ dùng.
 
-**Trước giờ trình bày 15 phút**
+### 2.3. Trước giờ trình bày 15 phút
 
-- [ ] Cho hai máy vào cùng hotspot điện thoại. Wi-Fi của trường có thể chặn các máy kết nối thẳng với nhau.
-- [ ] Mở Docker Desktop trên máy A, rồi chạy:
+**Bật server (máy A):**
+
+- [ ] Mở Docker Desktop, mở PowerShell, rồi chạy:
+  ```powershell
+  cd D:\abest-wms
+  ```
   ```powershell
   powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1
   ```
-  Đợi console hiện "Socket lắng nghe : 0.0.0.0:9000".
-- [ ] Ghi lại IP máy A ở dòng "Địa chỉ kết nối" của card Wi-Fi. Không lấy 172.x hay 192.168.106.x: đó là card ảo.
-- [ ] Kiểm tra kết nối từ máy B: `Test-NetConnection <IP máy A> -Port 9000` phải ra `TcpTestSucceeded : True`.
-- [ ] Mở sẵn trình diễn trên máy B, chưa bấm gì:
+  Đợi console hiện "Socket lắng nghe : 0.0.0.0:9000". Giữ cửa sổ này mở suốt buổi; muốn dừng thì Ctrl+C.
+
+**Nối mạng, theo một trong hai cách:**
+
+- [ ] **Cách A, hotspot:**
+  - [ ] Bật hotspot trên một điện thoại (iPhone: Điểm truy cập cá nhân, bật *Tối đa hóa tương thích*; Android: Điểm truy cập di động). Cắm sạc điện thoại.
+  - [ ] Cho **cả hai máy** vào Wi-Fi của hotspot. Không dùng Wi-Fi của trường: mạng đó có thể chặn các máy kết nối thẳng với nhau.
+  - [ ] Bật lại server (Ctrl+C, rồi chạy lại lệnh trên) để console in IP mới. Đọc dòng **"Địa chỉ kết nối"** của card Wi-Fi:
+    - hotspot iPhone thường là `172.20.10.x`;
+    - hotspot Android thường là `192.168.43.x` hoặc `10.x.x.x`.
+
+    Bỏ qua các card ảo: `172.24.x.x` (vEthernet), `192.168.106.x`, `192.168.198.x`. Không chắc thì xem `ipconfig`, mục **Wireless LAN adapter Wi-Fi**.
+- [ ] **Cách B, Tailscale:**
+  - [ ] Biểu tượng Tailscale ở khay hệ thống trên hai máy đều đang **Connected**.
+  - [ ] Trên máy A, `& "C:\Program Files\Tailscale\tailscale.exe" status` liệt kê máy A với IP `100.81.8.118`.
+  - [ ] Nếu ra `Logged out`, đăng nhập lại bằng `& "C:\Program Files\Tailscale\tailscale.exe" up`.
+
+**Máy B:**
+
+- [ ] Vào thư mục code: thư mục chứa `desktop`, `netproto`, `server`. Kiểm tra bằng:
   ```powershell
-  python -m desktop.trinh_dien --host <IP máy A>
+  Test-Path desktop\trinh_dien.py
+  ```
+  Phải ra `True`.
+- [ ] Kiểm tra kết nối (Cách A: IP Wi-Fi máy A; Cách B: `100.81.8.118`):
+  ```powershell
+  Test-NetConnection <IP máy A> -Port 9000
+  ```
+  Phải ra `TcpTestSucceeded : True`.
+- [ ] Mở sẵn trình diễn bằng lệnh ở bảng 2.1, chưa bấm gì. Ví dụ với cách A:
+  ```powershell
+  python -m desktop.trinh_dien --host <IP Wi-Fi máy A> --cham 2
   ```
   Bảng trình diễn tô vàng bước 1. Không tích "Tự chạy".
+
+**Khác:**
+
 - [ ] Mở sẵn báo cáo PDF (`docs/report/Bao_Cao_LTM.pdf`) ở chương 8, để giở khi giảng viên hỏi.
 
 **Không** chạy lại `chuan_bi_demo.ps1` sau khi đã bắt đầu: lệnh này xóa dữ liệu đang có.
@@ -121,7 +171,7 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 >
 > Trên console:
 > - Dòng **"Socket lắng nghe 0.0.0.0:9000"**: server mở socket TCP ở cổng 9000, nhận kết nối trên mọi card mạng.
-> - Dòng **"Địa chỉ kết nối"**: các IP của máy. Máy B dùng IP card Wi-Fi này để kết nối vào.
+> - Dòng **"Địa chỉ kết nối"**: các IP của máy. Máy B kết nối vào bằng IP card Wi-Fi khi hai máy chung hotspot, hoặc bằng IP Tailscale bắt đầu bằng `100.` khi hai máy khác mạng.
 > - Dòng **"Số lệnh hỗ trợ: 92"**: server xử lý 92 lệnh nghiệp vụ.
 >
 > Từ giờ, mỗi kết nối và mỗi gói tin đến đều được ghi thêm một dòng ở đây.
@@ -268,6 +318,7 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 | Quy tắc nghiệp vụ được kiểm tra ở đâu? | Ở server. Ví dụ ở bước 17: `nv_nhan` tự đếm lại bị server chặn với mã 409, dù nút trên client vẫn bấm được. |
 | FEFO là gì? | First Expired, First Out: lô hết hạn sớm nhất xuất trước. Lô đã hết hạn không được cấp phát. |
 | Kiểm thử thế nào? | 320 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
+| Dùng Tailscale (hoặc hotspot) có phải là dùng giao thức web không? | Không. Hotspot chỉ là mạng Wi-Fi chung. Tailscale là mạng riêng ảo ở tầng mạng: mỗi máy có thêm một card mạng với IP `100.x.y.z`. Ứng dụng vẫn mở socket TCP từ client tới cổng 9000 của server và gửi đúng khuôn gói tin của nhóm, không có HTTP hay API nào ở giữa. Đổi sang cùng Wi-Fi thì ứng dụng không phải sửa gì, chỉ đổi địa chỉ `--host`. |
 | Phân công trong nhóm? | Theo README và chương 7 của báo cáo: Bình (lõi, socket server, client desktop, tích hợp), Phước (nhập kho, kiểm kê), Cường (xuất kho), Hiếu (nhiệm vụ, phê duyệt). |
 
 ---
@@ -276,7 +327,9 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 
 | Sự cố | Xử lý nhanh |
 |---|---|
-| Máy B không kết nối được máy A | Chuyển sang **một máy**. Trên máy A, mở cửa sổ PowerShell thứ hai và chạy `.\.venv\Scripts\python.exe -m desktop.trinh_dien`. Giải thích rằng client vẫn đi qua socket, tới `127.0.0.1:9000`. |
+| Máy B không kết nối được máy A qua hotspot | Kiểm tra hai máy cùng Wi-Fi của hotspot và IP lấy đúng card Wi-Fi. Đã cài Tailscale thì chuyển sang `--host 100.81.8.118 --cho 60 --cham 2`. |
+| `tailscale status` ra `Logged out` | Đăng nhập lại: `& "C:\Program Files\Tailscale\tailscale.exe" up`. Nếu máy A bị **Remove** trên trang Machines thì phải chia sẻ lại cho máy B. |
+| Vẫn không kết nối được | Chuyển sang **một máy**. Trên máy A, mở cửa sổ PowerShell thứ hai và chạy `.\.venv\Scripts\python.exe -m desktop.trinh_dien --cham 2`. Giải thích rằng client vẫn đi qua socket, tới `127.0.0.1:9000`. |
 | Một bước báo lỗi đỏ trên bảng | Bấm **Bước tiếp** để chạy lại. Vẫn lỗi thì bấm **Bỏ qua bước** và làm bước đó bằng tay trên cửa sổ client. |
 | Mạng chậm, báo "Chờ quá 30 giây" | Mở lại trình diễn với `--cho 60`. Dữ liệu đã làm vẫn còn, nên bỏ qua các bước đã xong. |
 | Server bị tắt giữa chừng | Bật lại bằng `.\.venv\Scripts\python.exe -m server.socket_app`. **Không** chạy lại `chuan_bi_demo.ps1`, vì lệnh đó xóa dữ liệu. Trên client, bấm Kết nối lại. |
