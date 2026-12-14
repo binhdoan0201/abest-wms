@@ -258,7 +258,7 @@ Chế độ trình diễn mở cửa sổ client desktop thật cùng một **b�
 Cách điều khiển bảng:
 
 - **Bước tiếp ▶** (hoặc phím F8) chạy bước đang tô vàng. Bước đã xong được đánh dấu ✓.
-- **Tự chạy:** tự sang bước sau, nghỉ 1,5 giây giữa hai bước. Cả 31 bước chạy hết trong khoảng 4 phút ở tốc độ mặc định.
+- **Tự chạy:** tự sang bước sau, nghỉ 1,5 giây giữa hai bước. Cả 38 bước chạy hết trong khoảng 5 phút ở tốc độ mặc định.
 - **Tốc độ (`--cham`):** hệ số nhân mọi khoảng nghỉ, mặc định `1`. Ở mức `1`: gõ 0,035 giây mỗi ký tự, nút lõm 0,35 giây trước khi bấm, nghỉ 0,3–1 giây giữa các thao tác trong một bước. **Khi thuyết trình dùng `--cham 2`** (chậm gấp đôi, cả luồng tự chạy khoảng 7 phút, ước tính), để người xem kịp thấy chữ được gõ và nút được bấm.
 - **Hai máy:** mỗi máy chỉ làm bước của mình. Đến bước của máy kia, bảng hiện "Máy B làm…" (hoặc "Máy A làm…"); khi máy kia làm xong thì bấm Bước tiếp.
 - **Khi có lỗi** (ví dụ mạng chậm, quên đặt lại dữ liệu): bảng hiện lỗi màu đỏ và dừng tự chạy. Bấm **Bước tiếp** để chạy lại bước đó, hoặc **Bỏ qua bước** để đi tiếp.
@@ -278,7 +278,7 @@ Phần này chỉ mở màn hình để xem, không ghi dữ liệu. Mỗi bư�
 
 | # | Máy | Tài khoản | Thao tác | Thấy gì | Lệnh socket |
 |---|---|---|---|---|---|
-| 1 | A | (chưa đăng nhập) | Gửi `HELP` | Server trả 92 lệnh, nhóm theo phân hệ: Xác thực 4, Nhập kho 12, Xuất kho 11, Kiểm kê 6, Phê duyệt 9, Nhiệm vụ 11, Tồn kho 6, Tổng quan 3, Tích hợp ERP/TMS 9, Dữ liệu nguồn 18 | `HELP` |
+| 1 | A | (chưa đăng nhập) | Gửi `HELP` | Server trả 93 lệnh, nhóm theo phân hệ: Xác thực 5, Nhập kho 12, Xuất kho 11, Kiểm kê 6, Phê duyệt 9, Nhiệm vụ 11, Tồn kho 6, Tổng quan 3, Tích hợp ERP/TMS 9, Dữ liệu nguồn 18 | `HELP` |
 | 2–9 | A | `thukho` | Lần lượt Xác thực, Nhập kho, Xuất kho, Kiểm kê, Phê duyệt, Nhiệm vụ, Tồn kho, Tổng quan | Màn hình của phân hệ; chức năng, mô đun, lệnh socket trên bảng | `LOGIN`, các lệnh danh sách (`GRN_LIST`, `SO_LIST`…) |
 | 10–11 | A | `admin` | Tích hợp ERP/TMS, Dữ liệu nguồn | Như trên | `MD_LIST`, `SYNC_LOG_LIST`… |
 
@@ -325,6 +325,22 @@ Cột "Lệnh socket" là dòng hiện trên console của máy A khi bấm nút
 | 2 | B | `nv_kiemke` | **Kiểm kê** → chọn phiếu → *Ghi số đếm* → **37** | Không thấy số sổ sách (40); lệch 3 nên tạo hồ sơ duyệt | `CC_GET`, `CC_COUNT_LINE` |
 | 3 | A | `thukho` | **Phê duyệt** → chọn hồ sơ kiểm kê → *Duyệt* | Hồ sơ đã duyệt | `APPROVAL_APPROVE` |
 | 4 | A | `thukho` | **Kiểm kê** → chọn phiếu → *Đóng phiếu* | Tồn `LOC-A02-04` điều chỉnh 40 → 37, vị trí mở khóa | `CC_CLOSE` |
+
+#### Phần 5: Trường hợp xấu, hệ thống ghi nhật ký (3 phút)
+
+Ngoài luồng chính: người dùng gõ sai mật khẩu đến khi bị khóa, gõ đúng khi đã khóa, kẻ lạ thử một tên không có. Server từ chối từng lần và **ghi mỗi lần vào nhật ký** (bảng `audit_logs`); admin xem lại rồi mở khóa. Ngưỡng khóa là `MAX_FAILED_LOGIN_ATTEMPTS` trong `.env` của server (mặc định 5).
+
+| # | Máy | Tài khoản | Màn → thao tác | Thấy gì | Lệnh socket |
+|---|---|---|---|---|---|
+| 1 | B | (màn đăng nhập) | Gõ `nv_kiemke`, mật khẩu sai → *Đăng nhập* | "Tài khoản hoặc mật khẩu không chính xác. Còn 4 lần thử trước khi tài khoản bị khóa" | `LOGIN` → 401 |
+| 2 | B | (màn đăng nhập) | Gõ sai tiếp | Lần thứ 5: "Sai mật khẩu 5 lần liên tiếp: tài khoản đã bị khóa…" | `LOGIN` → 401 ×3, 403 |
+| 3 | B | (màn đăng nhập) | Gõ đúng `Demo@123456` | Vẫn bị chặn: "Tài khoản đã bị khóa. Liên hệ quản trị viên để mở khóa" | `LOGIN` → 403 |
+| 4 | B | (màn đăng nhập) | Gõ tên không có `khach_la` | Thông báo chung, không lộ tài khoản có hay không | `LOGIN` → 401 |
+| 5 | A | `admin` | **Dữ liệu nguồn**, tab *Nhật ký hệ thống* → lọc *Lỗi đăng nhập & khóa tài khoản* | Mỗi lần thất bại một dòng: giờ, tài khoản, IP, "lần sai thứ 1/5…5/5"; dòng *Khóa tài khoản* tô đỏ, người thao tác *Hệ thống*; một dòng `khach_la` | `AUDIT_LIST` |
+| 6 | A | `admin` | Tab *Người dùng* → chọn `nv_kiemke` (đỏ, *Đã khóa*, sai mật khẩu 5) → *Mở khóa tài khoản* | *Đang hoạt động*, sai mật khẩu về 0; nhật ký thêm dòng *Sửa người dùng / mở khóa* | `USER_UPDATE` |
+| 7 | B | `nv_kiemke` | Đăng nhập bằng mật khẩu đúng | Vào được hệ thống | `LOGIN` |
+
+Các lần đăng nhập thất bại được ghi bằng một giao dịch riêng nên vẫn còn dù gói trả lỗi; console máy A cũng ghi từng gói `LOGIN` kèm mã 401/403. Bước 1 báo tài khoản đã khóa: lần diễn tập trước khóa mà chưa mở, làm bước 6 trước rồi chạy lại.
 
 Luồng này trùng với test `server/tests/e2e/test_demo_flow_socket.py` và `server/tests/integration/test_desktop_main_flow.py`: hai test xanh thì luồng chạy được. Trước buổi trình bày, phần nhập kho và kiểm kê còn được chạy thử lại qua socket ngày 12/12/2026.
 

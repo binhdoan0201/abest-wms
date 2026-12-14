@@ -1,6 +1,7 @@
 """Chế độ trình diễn ``python -m desktop.trinh_dien`` chạy trọn kịch bản demo trên cửa sổ Tk thật.
 
-Phần 0 giới thiệu phân hệ, chức năng, mô đun; phần 1–4 là thao tác luồng chính.
+Phần 0 giới thiệu phân hệ, chức năng, mô đun; phần 1–4 là thao tác luồng chính; phần 5 chạy các
+trường hợp xấu (sai mật khẩu đến khi khóa, tên lạ) và xem nhật ký hệ thống.
 
 Cùng kịch bản người trình bày dùng trước giảng viên (docs/demo/huong-dan-demo-hai-may.md), chạy
 ở chế độ tự chạy, không chậm; số chứng từ ERP riêng cho mỗi lần chạy test. Bỏ qua khi máy không
