@@ -67,34 +67,118 @@ git checkout v0.1.4-demo
 
 ## 2. Nối mạng hai máy: chọn một trong hai cách
 
-Mục đích của bước này là để máy B kết nối được tới địa chỉ IP và cổng 9000 của máy A. Cách A dùng khi hai máy cùng mạng, cách B dùng khi hai máy ở hai mạng khác nhau.
+Mục đích của bước này: máy B kết nối được tới địa chỉ IP, cổng 9000 của máy A.
 
-### Cách A: cùng một mạng (dùng khi trình bày)
+- **Cách A, hotspot điện thoại:** dùng khi hai máy ngồi cạnh nhau, như lúc trình bày trên lớp. Đơn giản và nhanh nhất.
+- **Cách B, Tailscale:** dùng khi hai máy ở hai nơi, như lúc diễn tập từ nhà.
 
-1. Cho cả hai máy vào **cùng một Wi-Fi**. Ở trường hoặc nơi công cộng, nên phát **hotspot từ điện thoại** cho cả hai máy, vì Wi-Fi công cộng thường chặn các máy trong mạng kết nối thẳng với nhau (*AP isolation*), dù cùng tên Wi-Fi.
-2. Trên máy A, xem địa chỉ IPv4 của card Wi-Fi:
+| | Cách A: hotspot | Cách B: Tailscale |
+|---|---|---|
+| Cần cài thêm | Không | Tailscale trên cả hai máy |
+| Địa chỉ máy A | IP Wi-Fi, ví dụ `172.20.10.2` | IP Tailscale `100.x.y.z`, giữ nguyên qua các lần |
+| Tốc độ | Nhanh | Chậm hơn, nhất là khi qua máy trung gian (`relay`) |
+| Lệnh trình diễn trên máy B | `--host <IP Wi-Fi máy A> --cham 2` | `--host 100.x.y.z --cho 60 --cham 2` |
+
+### Cách A: chung một mạng bằng hotspot điện thoại (dùng khi trình bày)
+
+Không dùng Wi-Fi của trường hay quán: mạng công cộng thường chặn các máy trong cùng mạng kết nối thẳng với nhau (*AP isolation*), dù cùng tên Wi-Fi.
+
+1. **Bật hotspot trên một điện thoại:**
+   - **iPhone:** Cài đặt → Điểm truy cập cá nhân → bật *Cho phép người khác kết nối*. Nếu có mục *Tối đa hóa tương thích*, bật mục đó để máy cũ thấy được mạng.
+   - **Android:** Cài đặt → Kết nối → Điểm truy cập di động → bật.
+
+   Điện thoại để gần hai máy và cắm sạc.
+2. **Cho cả hai máy vào Wi-Fi của hotspot đó.** Khi Windows hỏi có cho máy khác thấy máy này không, chọn gì cũng được: luật mở cổng 9000 ở mục 1.1 dùng `-Profile Any`, áp cho cả mạng Public.
+3. **Lấy IP Wi-Fi của máy A:** bật server (mục 3) và đọc dòng **"Địa chỉ kết nối"** ứng với card Wi-Fi. Có thể xem bằng `ipconfig`, ở mục **Wireless LAN adapter Wi-Fi**, dòng `IPv4 Address`.
+   - Hotspot iPhone thường cấp `172.20.10.x`; Android thường cấp `192.168.43.x` hoặc `10.x.x.x`.
+   - Bỏ qua các card ảo: `172.24.x.x` (vEthernet của WSL/Docker), `192.168.106.x`, `192.168.198.x` (VMware, VirtualBox).
+   - Mỗi lần đổi mạng, IP máy A đổi theo, nên đọc lại trên console.
+4. **Trên máy B:**
    ```powershell
-   ipconfig
+   Test-NetConnection <IP Wi-Fi máy A> -Port 9000
    ```
-   Lấy dòng `IPv4 Address` trong mục **Wireless LAN adapter Wi-Fi**, ví dụ `192.168.1.3`. Bỏ qua các card ảo (vEthernet, VMware, VirtualBox).
-3. Địa chỉ server dùng là địa chỉ đó cộng cổng 9000, ví dụ `192.168.1.3:9000`.
+   ```powershell
+   python -m desktop.trinh_dien --host <IP Wi-Fi máy A> --cham 2
+   ```
 
 ### Cách B: hai mạng khác nhau (Tailscale)
 
-Khi khác mạng, địa chỉ `192.168.x.x` của máy A chỉ dùng được trong mạng của nó; máy B ở mạng khác không gọi tới được. Tailscale tạo một mạng LAN ảo giữa hai máy: gói tin vẫn đi thẳng qua TCP socket từ client tới server, nên vẫn đúng yêu cầu không dùng HTTP.
+Khi khác mạng, địa chỉ `192.168.x.x` của máy A chỉ dùng được trong mạng của nó. Tailscale tạo một mạng LAN ảo giữa hai máy, mỗi máy một IP dạng `100.x.y.z`. Gói tin vẫn đi thẳng qua TCP socket từ client tới server, nên vẫn đúng yêu cầu không dùng HTTP. Tailscale chỉ là đường mạng, không xử lý gói tin. Bản miễn phí là đủ.
 
-1. Trên **cả hai máy**, tải và cài Tailscale từ `https://tailscale.com/download`.
-2. Đăng nhập Tailscale trên cả hai máy bằng **cùng một tài khoản** (Google, Microsoft hoặc GitHub). Bản miễn phí là đủ.
-3. Trên máy A, lấy địa chỉ Tailscale:
-   ```powershell
-   tailscale ip -4
-   ```
-   Kết quả có dạng `100.x.y.z`. Khi khởi động, server cũng in địa chỉ này trong danh sách "Địa chỉ kết nối".
-4. Địa chỉ server dùng là `100.x.y.z:9000`.
+**B1. Cài Tailscale (cả hai máy).** Mở PowerShell **Run as administrator**, mỗi lần dán **một** lệnh:
 
-Một số lưu ý với cách B:
-- **Chậm hơn cùng mạng:** mỗi gói tin mất thêm vài chục đến vài trăm mili giây tùy đường truyền. Nếu hai mạng không nối thẳng được, Tailscale chuyển tiếp gói tin qua máy trung gian của họ; khi đó `tailscale status` ghi `relay`. Luồng vẫn chạy đúng, chỉ chậm hơn.
-- **Không muốn tạo tài khoản:** có thể dùng ZeroTier hoặc Radmin VPN, cùng ý tưởng mạng LAN ảo; cách làm tương tự.
+```powershell
+Test-Path "C:\Program Files\Tailscale\tailscale.exe"
+```
+
+Ra `True` là đã cài. Ra `False` thì tải và chạy bộ cài chính thức:
+
+```powershell
+Invoke-WebRequest https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe -OutFile "$env:TEMP\tailscale-setup.exe"
+```
+
+```powershell
+Start-Process "$env:TEMP\tailscale-setup.exe"
+```
+
+Trong bộ cài: đồng ý điều khoản, bấm **Install**, bấm **Yes** khi Windows hỏi quyền. Lệnh tải không in gì khi thành công. Nếu tải bằng lệnh không được, mở link trên bằng trình duyệt.
+
+**B2. Đợi dịch vụ chạy, rồi đăng nhập (cả hai máy).** Ngay sau khi cài, dịch vụ cần vài giây để khởi động:
+
+```powershell
+Restart-Service Tailscale
+```
+
+Đợi 10 giây rồi đăng nhập:
+
+```powershell
+& "C:\Program Files\Tailscale\tailscale.exe" up
+```
+
+Lệnh in ra hoặc tự mở link `https://login.tailscale.com/a/...`; đăng nhập bằng Google, Microsoft hoặc GitHub. Cách khác: bấm biểu tượng Tailscale ở khay hệ thống, chọn **Log in**.
+
+Cửa sổ PowerShell mở trước khi cài chưa nhận lệnh `tailscale`, nên tài liệu luôn gọi bằng đường dẫn đầy đủ. Kiểm tra:
+
+```powershell
+& "C:\Program Files\Tailscale\tailscale.exe" status
+```
+
+Danh sách có chính máy đó, kèm IP `100.x.y.z`, là đã vào mạng.
+
+**B3. Máy A lấy IP Tailscale:**
+
+```powershell
+& "C:\Program Files\Tailscale\tailscale.exe" ip -4
+```
+
+Kết quả có dạng `100.x.y.z`. IP này giữ nguyên qua các lần bật máy, kể cả khi đăng nhập lại. Server cũng in IP này trong "Địa chỉ kết nối" nếu bật sau khi Tailscale đã chạy. Server bật trước vẫn nhận kết nối qua Tailscale, vì server lắng nghe `0.0.0.0`.
+
+**B4. Hai máy dùng hai tài khoản khác nhau: máy A chia sẻ máy cho máy B.** Hai máy cùng một tài khoản thì bỏ qua bước này.
+
+1. Trên máy A, mở `https://login.tailscale.com/admin/machines`.
+2. Ở dòng của máy A, bấm **⋯** → **Share…** → **Copy share link**.
+   - **Cẩn thận:** mục **Remove…** nằm ngay cạnh Share. Bấm nhầm Remove thì máy A bị đăng xuất (`tailscale status` ra `Logged out`). Khi đó đăng nhập lại như B2, rồi chia sẻ lại: link cũ mất hiệu lực.
+3. Gửi link cho người dùng máy B. Người dùng máy B mở link bằng trình duyệt **đang đăng nhập đúng tài khoản Tailscale của máy B**, rồi bấm **Accept**.
+4. Trên máy B, `tailscale status` phải có thêm dòng của máy A với IP `100.x.y.z`.
+
+Chia sẻ là một chiều: máy B kết nối được tới máy A, đúng chiều demo cần. Cách khác là mời tài khoản B vào mạng của A (trang quản trị → **Users** → **Invite users**), nhưng khi đó B thấy mọi máy của A.
+
+**B5. Trên máy B:**
+
+```powershell
+Test-NetConnection 100.x.y.z -Port 9000
+```
+
+```powershell
+python -m desktop.trinh_dien --host 100.x.y.z --cho 60 --cham 2
+```
+
+`--cho 60` cho mỗi bước chờ server tới 60 giây, vì qua Tailscale chậm hơn; tham số này không làm demo chậm đi.
+
+**Lưu ý với cách B:**
+- **Chậm hơn cùng mạng:** mỗi gói tin mất thêm vài chục đến vài trăm mili giây. Nếu hai mạng không nối thẳng được, Tailscale chuyển tiếp qua máy trung gian, và `tailscale status` ghi `relay`. Luồng vẫn chạy đúng.
+- **Wi-Fi trường chặn Tailscale:** cho máy đó dùng 4G hoặc hotspot.
+- **Không muốn tạo tài khoản:** có thể dùng ZeroTier hoặc Radmin VPN, cùng ý tưởng mạng LAN ảo.
 
 ### Kiểm tra kết nối (cả hai cách)
 
@@ -163,14 +247,15 @@ Chế độ trình diễn mở cửa sổ client desktop thật cùng một **b�
 
 | Cách chạy | Máy A | Máy B |
 |---|---|---|
-| **Máy A chỉ chạy server, máy B làm mọi vai trò** (khuyên dùng khi thuyết trình) | `scripts\chuan_bi_demo.ps1` rồi để yên cho xem console | `python -m desktop.trinh_dien --host 192.168.1.3` (cách B: `--host 100.x.y.z`) |
-| Mỗi máy một nhóm vai trò (cần hai người bấm) | `scripts\chuan_bi_demo.ps1 -TrinhDien` (trình diễn `--may A`) | `python -m desktop.trinh_dien --host 192.168.1.3 --may B` |
+| **Máy A chỉ chạy server, máy B làm mọi vai trò** (khuyên dùng khi thuyết trình) | `scripts\chuan_bi_demo.ps1` rồi để yên cho xem console | `python -m desktop.trinh_dien --host <IP máy A> --cham 2` (cách B thêm `--cho 60`) |
+| Mỗi máy một nhóm vai trò (cần hai người bấm) | `scripts\chuan_bi_demo.ps1 -TrinhDien` (trình diễn `--may A`) | `python -m desktop.trinh_dien --host <IP máy A> --may B --cham 2` |
 | Chỉ có một máy | `scripts\chuan_bi_demo.ps1 -TrinhDien -MotMay` | Không dùng |
 
 Cách điều khiển bảng:
 
 - **Bước tiếp ▶** (hoặc phím F8) chạy bước đang tô vàng. Bước đã xong được đánh dấu ✓.
-- **Tự chạy:** tự sang bước sau. Cả 31 bước chạy hết trong khoảng 4 phút; muốn chậm hơn thì thêm `--cham 2`.
+- **Tự chạy:** tự sang bước sau, nghỉ 1,5 giây giữa hai bước. Cả 31 bước chạy hết trong khoảng 4 phút ở tốc độ mặc định.
+- **Tốc độ (`--cham`):** hệ số nhân mọi khoảng nghỉ, mặc định `1`. Ở mức `1`: gõ 0,035 giây mỗi ký tự, nút lõm 0,35 giây trước khi bấm, nghỉ 0,3–1 giây giữa các thao tác trong một bước. **Khi thuyết trình dùng `--cham 2`** (chậm gấp đôi, cả luồng tự chạy khoảng 7 phút, ước tính), để người xem kịp thấy chữ được gõ và nút được bấm.
 - **Hai máy:** mỗi máy chỉ làm bước của mình. Đến bước của máy kia, bảng hiện "Máy B làm…" (hoặc "Máy A làm…"); khi máy kia làm xong thì bấm Bước tiếp.
 - **Khi có lỗi** (ví dụ mạng chậm, quên đặt lại dữ liệu): bảng hiện lỗi màu đỏ và dừng tự chạy. Bấm **Bước tiếp** để chạy lại bước đó, hoặc **Bỏ qua bước** để đi tiếp.
 - **Sau bước cuối:** cửa sổ client vẫn dùng được để thao tác tay, trả lời câu hỏi của giảng viên.
@@ -253,3 +338,9 @@ Luồng này trùng với test `server/tests/e2e/test_demo_flow_socket.py` và `
 | `python -m desktop` báo thiếu `tkinter` | Lúc cài Python bỏ chọn tcl/tk | Cài lại Python từ python.org, giữ tùy chọn tcl/tk |
 | Bảng trình diễn báo "Chờ quá 30 giây" | Mạng chậm (cách B) hoặc server dừng | Xem console máy A; thêm `--cho 60` khi chạy trình diễn |
 | Thao tác chậm vài giây | Cách B đang chuyển tiếp qua máy trung gian (`relay`) | Chấp nhận khi diễn tập; khi trình bày dùng cách A |
+| `tailscale : The term 'tailscale' is not recognized` | Cửa sổ PowerShell mở trước khi cài Tailscale | Gọi bằng đường dẫn đầy đủ `& "C:\Program Files\Tailscale\tailscale.exe" …`, hoặc mở cửa sổ mới |
+| `failed to connect to local tailscaled … 503 … no backend` | Dịch vụ Tailscale vừa cài, chưa khởi động xong | `Restart-Service Tailscale`, đợi 10 giây; vẫn lỗi thì khởi động lại máy |
+| `tailscale status` ra `Logged out` | Chưa đăng nhập, hoặc máy bị **Remove** trên trang Machines | Đăng nhập lại (cách B, bước B2); nếu đã chia sẻ cho máy B thì chia sẻ lại |
+| Máy B không thấy máy A trong `tailscale status` | Chưa Accept link chia sẻ, hoặc Accept bằng tài khoản khác | Mở lại link bằng đúng tài khoản Tailscale của máy B |
+| Dấu nhắc PowerShell đổi thành `>>` | Lệnh dán bị thiếu hoặc bị ngắt dòng | Bấm Ctrl+C, dán lại đúng một lệnh |
+| `cd : Cannot find path …` hoặc `No module named desktop` | Không đứng ở thư mục gốc của code | `cd` vào thư mục chứa `desktop`, `netproto`, `server`; kiểm tra bằng `Test-Path desktop\trinh_dien.py` |
