@@ -10,13 +10,83 @@ Bắt buộc ghi audit_logs cho các hành động:
 - Đổi hoặc hủy đơn từ ERP (ERP_ORDER_CHANGE)
 
 Bảng audit_logs là bản ghi bất biến (chỉ cho phép INSERT, cấm UPDATE/DELETE bởi trigger CSDL).
+
+Màn hình server (tab "Hoạt động người dùng") đăng ký nghe qua ``add_audit_listener``: mỗi dòng
+nhật ký chỉ được báo ra SAU KHI giao dịch commit; giao dịch rollback thì dòng đó bị bỏ, đúng như
+trong CSDL. Không có ai nghe thì không tốn thêm truy vấn nào.
 """
 
+import json
+import logging
 import uuid
+from collections.abc import Callable
+from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.orm import Session
+
+AuditListener = Callable[[dict[str, Any]], None]
+
+_listeners: list[AuditListener] = []
+_PENDING_KEY = "abest_pending_audit"
+_log = logging.getLogger(__name__)
+
+
+def add_audit_listener(listener: AuditListener) -> None:
+    """Nhận mỗi dòng audit (dict) ngay sau khi giao dịch chứa nó commit thành công."""
+    if listener not in _listeners:
+        _listeners.append(listener)
+
+
+def remove_audit_listener(listener: AuditListener) -> None:
+    if listener in _listeners:
+        _listeners.remove(listener)
+
+
+@event.listens_for(Session, "after_commit")
+def _publish_after_commit(session: Session) -> None:
+    for entry in session.info.pop(_PENDING_KEY, None) or []:
+        for listener in list(_listeners):
+            try:
+                listener(entry)
+            except Exception:  # noqa: BLE001 - lỗi ở màn hình không được làm hỏng nghiệp vụ
+                _log.exception("Audit listener lỗi")
+
+
+@event.listens_for(Session, "after_rollback")
+def _discard_after_rollback(session: Session) -> None:
+    session.info.pop(_PENDING_KEY, None)
+
+
+def _queue_for_listeners(db: Session, audit_id: int, params: dict[str, Any]) -> None:
+    """Ghi tạm dòng audit (kèm tên người dùng, mã kho) để báo ra sau khi commit."""
+    names = db.execute(
+        text(
+            """
+            SELECT (SELECT username FROM users WHERE user_id = :actor) AS username,
+                   (SELECT full_name FROM users WHERE user_id = :actor) AS full_name,
+                   (SELECT erp_warehouse_code FROM warehouses WHERE warehouse_id = :wh) AS wh
+            """
+        ),
+        {"actor": params["actor_user_id"], "wh": params["warehouse_id"]},
+    ).one()
+    entry = {
+        "audit_id": audit_id,
+        "at": datetime.now(timezone.utc),
+        "action_code": params["action_code"],
+        "entity_name": params["entity_name"],
+        "entity_id": params["entity_id"],
+        "username": names.username,
+        "full_name": names.full_name,
+        "warehouse": names.wh,
+        "ip_address": params["ip_address"],
+        "reauth_verified": params["reauth_verified"],
+        "delegated": params["delegated_from_user_id"] is not None,
+        "old_values": params["old_values_obj"],
+        "new_values": params["new_values_obj"],
+    }
+    db.info.setdefault(_PENDING_KEY, []).append(entry)
 
 
 def create_audit_log(
@@ -34,8 +104,6 @@ def create_audit_log(
     device_id: uuid.UUID | None = None,
 ) -> int:
     """Ghi một dòng nhật ký kiểm toán bất biến vào bảng audit_logs."""
-    import json
-
     stmt = text(
         """
         INSERT INTO audit_logs (
@@ -68,4 +136,10 @@ def create_audit_log(
 
     result = db.execute(stmt, params)
     audit_id: int = result.scalar_one()
+    if _listeners:
+        _queue_for_listeners(
+            db,
+            audit_id,
+            {**params, "old_values_obj": old_values, "new_values_obj": new_values},
+        )
     return audit_id
