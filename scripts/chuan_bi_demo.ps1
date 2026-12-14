@@ -6,7 +6,8 @@ Chuẩn bị máy A (máy chủ) cho buổi demo ABEST WMS, rồi bật socket s
     powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1 -GiuDuLieu
 
 Các bước: bật CSDL (Docker) -> đặt lại CSDL demo và nạp dữ liệu demo -> bật socket server ở
-cửa sổ này (in IP, cổng, nhật ký gói tin). -TrinhDien mở thêm cửa sổ trình diễn
+cửa sổ này (in IP, cổng, nhật ký gói tin). Nhật ký server được ghi thêm vào
+logs\server-<ngày giờ>.log, mỗi lần chạy một file. -TrinhDien mở thêm cửa sổ trình diễn
 (python -m desktop.trinh_dien) cho máy A; -MotMay để một máy làm mọi vai trò.
 -GiuDuLieu bỏ qua bước đặt lại dữ liệu.
 #>
@@ -70,5 +71,8 @@ if ($TrinhDien) {
     Start-Process powershell -ArgumentList @("-NoProfile", "-Command", $cmd) -WorkingDirectory $root -WindowStyle Hidden
 }
 
+# Mỗi lần chạy một file nhật ký riêng theo ngày giờ, không ghi đè lần trước
+$log = Join-Path $root ("logs\server-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
 Write-Host "== 3. Bật socket server (Ctrl+C để dừng) ==" -ForegroundColor Cyan
-& $python -m server.socket_app --port $Port
+Write-Host "Nhật ký server ghi thêm vào: $log" -ForegroundColor Cyan
+& $python -m server.socket_app --port $Port --log-file $log

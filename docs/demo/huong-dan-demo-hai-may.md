@@ -202,7 +202,11 @@ Kết quả `TcpTestSucceeded : True` là máy B kết nối được. Nếu ra 
 powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1
 ```
 
-Lệnh này bật CSDL, đặt lại dữ liệu, nạp dữ liệu demo rồi bật socket server ngay trong cửa sổ đó. Có thể thêm các tùy chọn sau:
+Lệnh này bật CSDL, đặt lại dữ liệu, nạp dữ liệu demo rồi bật socket server ngay trong cửa sổ đó.
+
+**Nhật ký server được lưu ra file.** Mọi dòng trên console (kết nối, từng gói tin) được ghi thêm vào `logs\server-<ngày giờ>.log`, ví dụ `logs\server-20261214-142109.log`. Mỗi lần chạy một file riêng, không ghi đè lần trước, nên xem lại được sau buổi demo. Mỗi dòng trong file có cả ngày lẫn giờ, mã hóa UTF-8. Thư mục `logs` không đưa lên git.
+
+Có thể thêm các tùy chọn sau:
 
 - `-TrinhDien`: mở thêm cửa sổ trình diễn tự chạy cho máy A (mục 4.1).
 - `-TrinhDien -MotMay`: một máy làm mọi vai trò.
@@ -216,12 +220,12 @@ Lệnh này bật CSDL, đặt lại dữ liệu, nạp dữ liệu demo rồi b
 docker compose up -d
 & "C:\Program Files\Git\bin\bash.exe" scripts/reset_db.sh
 .\.venv\Scripts\python.exe -m scripts.load_demo
-.\.venv\Scripts\python.exe -m server.socket_app
+.\.venv\Scripts\python.exe -m server.socket_app --log-file logs\server.log
 ```
 
 - `reset_db.sh` xóa và tạo lại CSDL, nạp cấu trúc bảng và dữ liệu gốc. Lệnh gọi `bash` của Git for Windows theo đường dẫn đầy đủ, để không nhầm sang `bash` của WSL. PowerShell hiện nhiều dòng `NOTICE: ... does not exist, skipping` màu đỏ: đó là thông báo bình thường của PostgreSQL. Dòng cuối `[THÀNH CÔNG] Đã reset và seed dữ liệu` là xong.
 - `load_demo` tạo thêm hai tài khoản `nv_nhan2`, `nv_kiemke2` (đếm lại phải do người khác làm) và tồn mẫu trên kệ dãy A02.
-- Server in IP, cổng, rồi chờ client. Giữ nguyên cửa sổ này trong suốt buổi demo.
+- Server in IP, cổng, rồi chờ client. Giữ nguyên cửa sổ này trong suốt buổi demo. `--log-file` ghi thêm nhật ký vào file đó (ghi nối nếu file đã có); bỏ tham số này thì nhật ký chỉ hiện trên màn hình.
 
 Mở client trên cả hai máy (thay bằng địa chỉ server đã lấy ở mục 2):
 
