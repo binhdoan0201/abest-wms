@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-this-in-production-dev-secret-key-32-chars-min"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_HOURS: int = 8
+    # Sai mật khẩu liên tiếp đến ngưỡng này thì khóa tài khoản (LOCKED); admin mở khóa
+    MAX_FAILED_LOGIN_ATTEMPTS: int = 5
 
     # Server API
     SERVER_HOST: str = "0.0.0.0"

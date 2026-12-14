@@ -43,6 +43,7 @@ WEB_TO_SOCKET = {
     "GET /auth/me": "ME",
     "POST /auth/refresh": "REFRESH_TOKEN",
     "POST /auth/change-password": "CHANGE_PASSWORD",
+    "GET /auth/audit-logs": "AUDIT_LIST",
     "GET /purchase-orders": "PO_LIST",
     "GET /purchase-orders/{po_id}": "PO_GET",
     "GET /asns": "ASN_LIST",

@@ -132,7 +132,7 @@ File mẫu của kịch bản demo nằm ở `docs/demo/socket/` (`po-demo-001.j
 
 ## 6. Bảng lệnh
 
-Lệnh của tầng socket: `PING` (kiểm tra kết nối), `HELP` (danh sách lệnh), `LOGOUT`. Dưới đây là 89 lệnh nghiệp vụ; cột "Quyền" là mã quyền mà lệnh yêu cầu, "kiểm trong nghiệp vụ" nghĩa là quyền được kiểm bên trong hàm nghiệp vụ (theo vai trò, tầng duyệt, người được giao). Dữ liệu nguồn dùng chung 5 lệnh `MD_*` cho 11 danh mục, chọn danh mục bằng `data.resource`: `warehouses`, `zones`, `locations`, `item-categories`, `skus`, `sku-barcodes`, `suppliers`, `customers`, `reason-codes`, `box-types`, `vehicles`.
+Lệnh của tầng socket: `PING` (kiểm tra kết nối), `HELP` (danh sách lệnh), `LOGOUT`. Dưới đây là 90 lệnh nghiệp vụ; cột "Quyền" là mã quyền mà lệnh yêu cầu, "kiểm trong nghiệp vụ" nghĩa là quyền được kiểm bên trong hàm nghiệp vụ (theo vai trò, tầng duyệt, người được giao). Dữ liệu nguồn dùng chung 5 lệnh `MD_*` cho 11 danh mục, chọn danh mục bằng `data.resource`: `warehouses`, `zones`, `locations`, `item-categories`, `skus`, `sku-barcodes`, `suppliers`, `customers`, `reason-codes`, `box-types`, `vehicles`.
 
 ### Xác thực
 
@@ -142,6 +142,7 @@ Lệnh của tầng socket: `PING` (kiểm tra kết nối), `HELP` (danh sách 
 | `ME` | Thông tin người dùng và quyền | – | kiểm trong nghiệp vụ |
 | `REFRESH_TOKEN` | Gia hạn phiên đăng nhập | – | kiểm trong nghiệp vụ |
 | `CHANGE_PASSWORD` | Đổi mật khẩu | `body` | kiểm trong nghiệp vụ |
+| `AUDIT_LIST` | Nhật ký kiểm toán: đăng nhập sai, khóa tài khoản, thao tác nghiệp vụ | `action_code` (một hoặc nhiều mã cách nhau dấu phẩy), `username`, `page`, `page_size` | `AD-1` |
 
 ### Nhập kho
 

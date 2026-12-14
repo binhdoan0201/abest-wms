@@ -5,7 +5,7 @@ Tài liệu cho buổi trình bày trước giảng viên (TS. Đặng Hùng Vĩ
 Buổi trình bày **không dùng slide**. Mọi nội dung được chỉ ngay trên ứng dụng đang chạy:
 
 - **Máy A:** console của socket server. Dùng để nói về IP, socket, kết nối và từng gói tin đến.
-- **Máy B:** cửa sổ client desktop, kèm bảng trình diễn bên phải. Bảng có 31 bước, chạy lần lượt theo thứ tự phân hệ → chức năng → mô đun → thao tác luồng chính. Khung **Nhật ký gói tin** ở cuối cửa sổ client dùng để giải thích giao thức: chọn một dòng là hiện nguyên văn gói gửi đi và gói nhận về.
+- **Máy B:** cửa sổ client desktop, kèm bảng trình diễn bên phải. Bảng có 38 bước, chạy lần lượt theo thứ tự phân hệ → chức năng → mô đun → thao tác luồng chính → trường hợp xấu ngoài luồng. Khung **Nhật ký gói tin** ở cuối cửa sổ client dùng để giải thích giao thức: chọn một dòng là hiện nguyên văn gói gửi đi và gói nhận về.
 
 Mỗi bước trong tài liệu có ba phần:
 
@@ -28,10 +28,11 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 | 5 | Luồng chính: tổng quan, nhập kho có lệch | 12–20 | 6 phút | Máy B | Phước (nhập kho), Hiếu (phê duyệt) |
 | 6 | Luồng chính: xuất kho | 21–27 | 4 phút | Máy B | Cường |
 | 7 | Luồng chính: kiểm kê | 28–31 | 3 phút | Máy B | Phước (kiểm kê), Hiếu (phê duyệt) |
-| 8 | Kết thúc: nhật ký server, kiểm thử, kết luận | | 3 phút | Máy A | Bình |
-| 9 | Hỏi đáp | | còn lại | Máy B | Cả nhóm |
+| 8 | Trường hợp xấu: khóa tài khoản, nhật ký hệ thống | 32–38 | 3 phút | Máy B | Bình |
+| 9 | Kết thúc: nhật ký server, kiểm thử, kết luận | | 3 phút | Máy A | Bình |
+| 10 | Hỏi đáp | | còn lại | Máy B | Cả nhóm |
 
-- **Thời lượng:** khoảng 30 phút.
+- **Thời lượng:** khoảng 33 phút.
 - **Người nói:** chia theo mô đun mỗi người phụ trách trong README. Nhóm có thể đổi; người nói nên là người bấm F8.
 - **Hết giờ:** tích **Tự chạy** trên bảng trình diễn, vừa chạy vừa tóm tắt.
 
@@ -40,7 +41,7 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 - **Máy A** chỉ chạy server, không bấm gì.
 - **Máy B** chạy trình diễn ở chế độ **từng bước**, với mọi tài khoản.
 - **Mỗi lần bấm Bước tiếp (F8):** nói trước bước đó làm gì, bấm, chờ bảng hiện kết quả của bước, rồi chỉ vào kết quả.
-- **Chỉ có một máy chiếu:** chuyển hình sang máy A ở đoạn 2, cuối đoạn 3 và đoạn 8.
+- **Chỉ có một máy chiếu:** chuyển hình sang máy A ở đoạn 2, cuối đoạn 3 và đoạn 9.
 
 ---
 
@@ -122,7 +123,7 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 > Trên console:
 > - Dòng **"Socket lắng nghe 0.0.0.0:9000"**: server mở socket TCP ở cổng 9000, nhận kết nối trên mọi card mạng.
 > - Dòng **"Địa chỉ kết nối"**: các IP của máy. Máy B dùng IP card Wi-Fi này để kết nối vào.
-> - Dòng **"Số lệnh hỗ trợ: 92"**: server xử lý 92 lệnh nghiệp vụ.
+> - Dòng **"Số lệnh hỗ trợ: 93"**: server xử lý 93 lệnh.
 >
 > Từ giờ, mỗi kết nối và mỗi gói tin đến đều được ghi thêm một dòng ở đây.
 
@@ -136,7 +137,7 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 >
 > Bước đầu tiên, client gửi lệnh `HELP`, lệnh duy nhất không cần đăng nhập, để hỏi server có những lệnh gì.
 
-**Thao tác:** bấm F8 (bước 1, *Gửi HELP: server liệt kê lệnh theo phân hệ*). Bảng hiện "Server hỗ trợ 92 lệnh" kèm số lệnh từng phân hệ. Sau đó chọn dòng `HELP` trong khung **Nhật ký gói tin**.
+**Thao tác:** bấm F8 (bước 1, *Gửi HELP: server liệt kê lệnh theo phân hệ*). Bảng hiện "Server hỗ trợ 93 lệnh" kèm số lệnh từng phân hệ. Sau đó chọn dòng `HELP` trong khung **Nhật ký gói tin**.
 
 **Lời nói, chỉ vào khung bên phải nhật ký:**
 
@@ -149,7 +150,7 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 >
 > Bên nhận đọc đủ 4 byte để biết độ dài, rồi đọc cho đủ số byte đó. Không giả định rằng một lần `recv` sẽ nhận trọn một gói.
 >
-> Gói trả về có `ok`, mã trạng thái `status` và dữ liệu, ở đây là danh sách 92 lệnh. `id` của gói trả về trùng với gói gửi, để client ghép đúng câu trả lời.
+> Gói trả về có `ok`, mã trạng thái `status` và dữ liệu, ở đây là danh sách 93 lệnh. `id` của gói trả về trùng với gói gửi, để client ghép đúng câu trả lời.
 >
 > Giới hạn: phần đầu tối đa 8 MB, tệp tối đa 20 MB. Gói sai khuôn thì server trả mã `PROTOCOL_ERROR` và đóng riêng kết nối đó; các client khác vẫn chạy bình thường.
 
@@ -170,7 +171,7 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 
 | Bước | Lời nói |
 |---|---|
-| 2. Phân hệ Xác thực | "Bảng tự đăng nhập bằng tài khoản thủ kho, qua gói `LOGIN`. Mật khẩu lưu dạng băm bcrypt. Sau khi đăng nhập, phiên gắn với kết nối socket, nên các gói sau không phải gửi lại mật khẩu hay token. Menu trên client hiện theo quyền của vai trò thủ kho. Trong nhật ký, mật khẩu đã được che bằng dấu sao." |
+| 2. Phân hệ Xác thực | "Bảng tự đăng nhập bằng tài khoản thủ kho, qua gói `LOGIN`. Mật khẩu lưu dạng băm bcrypt. Sau khi đăng nhập, phiên gắn với kết nối socket, nên các gói sau không phải gửi lại mật khẩu hay token. Menu trên client hiện theo quyền của vai trò thủ kho. Trong nhật ký, mật khẩu đã được che bằng dấu sao. Phân hệ còn khóa tài khoản khi sai mật khẩu nhiều lần và lệnh `AUDIT_LIST` xem nhật ký; phần 5 sẽ chạy thử." |
 | 3. Phân hệ Nhập kho | "Mô đun MOD-01 và MOD-02. Chức năng: mở phiếu nhận từ PO, đếm mù, chốt đếm, đếm lại khi lệch, nhập tồn, gợi ý vị trí và cất pallet. Ở server, tệp xử lý là `handlers/inbound.py`; ở client, màn hình là `screens/inbound.py`. Phân hệ có 12 lệnh socket, như trên bảng." |
 | 4. Phân hệ Xuất kho | "MOD-03, 11 lệnh: cấp phát tồn theo FEFO hoặc FIFO, phiên soạn hàng, xác nhận soạn, xử lý ngoại lệ khi soạn, đóng gói và lập phiếu xuất." |
 | 5. Phân hệ Kiểm kê | "MOD-05: lập phiếu kiểm kê, khóa vị trí trong lúc kiểm, đếm mù, rồi điều chỉnh tồn sau khi chênh lệch được duyệt." |
@@ -179,7 +180,7 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 | 8. Phân hệ Tồn kho | "Số dư tồn theo mã hàng, vị trí, lô và hạn dùng; lịch sử giao dịch kho; danh sách pallet." |
 | 9. Phân hệ Tổng quan | "MOD-09: số liệu nhiệm vụ, tồn kho, đơn hàng và cảnh báo lô sắp hết hạn, dành cho quản lý và ban giám đốc." |
 | 10. Phân hệ Tích hợp ERP/TMS | "Bảng đăng nhập lại bằng tài khoản admin. MOD-11: ERP gửi đơn mua, đơn bán sang kho bằng **gói tệp JSON**. Kho gửi phiếu nhận, phiếu xuất ngược lại ERP qua hàng đợi đồng bộ. Hệ thống vận chuyển TMS cấp mã vận đơn. ERP và TMS trong demo là bản giả lập." |
-| 11. Phân hệ Dữ liệu nguồn | "MOD-10, 18 lệnh: 11 danh mục như kho, khu, vị trí, mã hàng, nhà cung cấp, khách hàng; cấu hình kho và người dùng. Tổng cộng 10 phân hệ và 92 lệnh, khớp bảng 8.6 của báo cáo." |
+| 11. Phân hệ Dữ liệu nguồn | "MOD-10, 18 lệnh: 11 danh mục như kho, khu, vị trí, mã hàng, nhà cung cấp, khách hàng; cấu hình kho và người dùng. Tổng cộng 10 phân hệ và 93 lệnh." |
 
 **Câu chuyển đoạn:**
 
@@ -218,9 +219,27 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 | 28. Tạo phiếu kiểm kê vị trí LOC-A02-04 (`thukho`) | "Thủ kho lập phiếu kiểm kê một vị trí." | "Vị trí bị khóa trong lúc kiểm, không nhập hay xuất được, để số liệu không thay đổi khi đang đếm." |
 | 29. Đếm mù: ghi 37 (`nv_kiemke`) | "Nhân viên kiểm kê không thấy số trên sổ sách, chỉ ghi số đếm được: 37." | "Sổ sách là 40, lệch 3, nên hệ thống tự tạo hồ sơ chênh lệch chờ duyệt." |
 | 30. Phê duyệt hồ sơ kiểm kê (`thukho`) | "Hồ sơ lệch kiểm kê đi qua cùng phân hệ Phê duyệt như phần nhập kho." | "Hồ sơ đã duyệt." |
-| 31. Đóng phiếu kiểm kê (`thukho`) | "Thủ kho đóng phiếu." | "Tồn được điều chỉnh từ 40 xuống 37, vị trí mở khóa. Bảng báo **Hết luồng demo**." |
+| 31. Đóng phiếu kiểm kê (`thukho`) | "Thủ kho đóng phiếu." | "Tồn được điều chỉnh từ 40 xuống 37, vị trí mở khóa. Luồng chính xong." |
 
-### Đoạn 8. Kết thúc (3 phút)
+**Câu chuyển đoạn:**
+
+> Luồng chính chạy trơn tru. Phần cuối nhóm thử các trường hợp xấu: người dùng nhập sai mật khẩu, kẻ lạ dò tài khoản. Câu hỏi là hệ thống có chặn và **có ghi lại** hay không.
+
+### Đoạn 8. Trường hợp xấu: khóa tài khoản, nhật ký hệ thống (3 phút): bước 32–38
+
+**Màn hình:** máy B. Bốn bước đầu diễn ra trên màn đăng nhập; chỉ vào thông báo đỏ dưới nút *Đăng nhập* và dòng `LOGIN` mới trong **Nhật ký gói tin** (kết quả 401 hoặc 403).
+
+| Bước | Lời nói trước khi bấm | Sau khi chạy, chỉ vào và nói |
+|---|---|---|
+| 32. nv_kiemke gõ sai mật khẩu | "Nhân viên kiểm kê gõ nhầm mật khẩu." | "Server từ chối, mã 401, và báo còn 4 lần thử. Bộ đếm lần sai nằm ở server, trong cột `failed_login_attempts`, nên đổi máy hay mở lại client cũng không đếm lại từ đầu." |
+| 33. Gõ sai tiếp đến khi bị khóa | "Giả sử có người đoán mật khẩu, gõ sai liên tục." | "Lần sai thứ 5, server chuyển tài khoản sang **Đã khóa**, mã 403. Ngưỡng 5 là cấu hình của server." |
+| 34. Gõ đúng mật khẩu khi đã bị khóa | "Bây giờ gõ đúng mật khẩu." | "Vẫn bị chặn: tài khoản đã khóa thì mật khẩu đúng cũng không vào được, phải nhờ quản trị viên. Đoán trúng mật khẩu sau khi đã khóa cũng vô ích." |
+| 35. Đăng nhập bằng tài khoản không tồn tại «khach_la» | "Một người lạ thử một tên không có trong hệ thống." | "Thông báo giống hệt trường hợp sai mật khẩu, không nói tài khoản có tồn tại hay không, để kẻ dò không biết tên nào có thật." |
+| 36. Dữ liệu nguồn → Nhật ký hệ thống: lọc lỗi đăng nhập (`admin`) | "Câu hỏi quan trọng: những lần thất bại vừa rồi có được ghi lại không? Quản trị viên mở **Nhật ký hệ thống**." | "Mỗi lần thất bại là một dòng: giờ, tài khoản, IP máy gửi, lần sai thứ mấy trên 5. Dòng đỏ *Khóa tài khoản* do **Hệ thống** tự thực hiện. Cả tên lạ `khach_la` cũng được ghi. Lỗi trả về client nhưng nhật ký vẫn được lưu: server ghi nhật ký này trong một giao dịch riêng, không bị hủy theo gói lỗi. Dữ liệu lấy qua lệnh `AUDIT_LIST`, chỉ admin dùng được." |
+| 37. Người dùng → chọn nv_kiemke → Mở khóa tài khoản (`admin`) | "Ở tab Người dùng, `nv_kiemke` hiện đỏ, trạng thái *Đã khóa*, sai mật khẩu 5. Quản trị viên xác minh rồi mở khóa." | "Trạng thái về *Đang hoạt động*, đếm lần sai về 0. Thao tác mở khóa cũng được ghi vào nhật ký, kèm tên admin." |
+| 38. Đăng nhập lại bằng mật khẩu đúng (`nv_kiemke`) | "Nhân viên đăng nhập lại." | "Vào được bình thường. Bảng báo **Hết luồng demo**." |
+
+### Đoạn 9. Kết thúc (3 phút)
 
 **Màn hình:** máy A, console server. Cuộn lên một đoạn cho thấy các dòng gói tin.
 
@@ -229,14 +248,14 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 > Console ghi lại khoảng 250 gói tin của buổi demo vừa rồi. Mỗi dòng có tên lệnh, kích thước gói, tài khoản, kết quả và thời gian xử lý. Phần lớn các gói được xử lý dưới 50 mili giây; đăng nhập lâu hơn vì phải kiểm mật khẩu bcrypt.
 >
 > Về kiểm thử:
-> - Dự án có 320 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
+> - Dự án có 324 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
 > - Một test nạp socket server trong tiến trình riêng và kiểm tra rằng không có thư viện web nào được nạp: không FastAPI, không Starlette, không Uvicorn.
-> - Một test chạy trọn kịch bản 31 bước thầy vừa xem, trên cửa sổ client thật.
+> - Một test chạy trọn kịch bản 38 bước thầy vừa xem, trên cửa sổ client thật.
 >
 > Tóm lại, nhóm đã xây dựng:
 > - một socket server tự định nghĩa giao thức gói tin trên TCP, nhận cả gói chuỗi lẫn gói tệp;
 > - một client desktop chỉ nói chuyện với server qua socket;
-> - 10 phân hệ nghiệp vụ kho với 92 lệnh.
+> - 10 phân hệ nghiệp vụ kho với 93 lệnh, có khóa tài khoản khi sai mật khẩu và nhật ký kiểm toán.
 >
 > Hạn chế:
 > - mới diễn tập trên hai máy;
@@ -246,9 +265,9 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 >
 > Nhóm em xin cảm ơn thầy và sẵn sàng trả lời câu hỏi.
 
-### Đoạn 9. Hỏi đáp
+### Đoạn 10. Hỏi đáp
 
-- **Màn hình:** máy B. Sau bước 31, cửa sổ client vẫn mở và thao tác tay được, nên có thể trả lời bằng chính ứng dụng.
+- **Màn hình:** máy B. Sau bước 38, cửa sổ client vẫn mở và thao tác tay được, nên có thể trả lời bằng chính ứng dụng.
 - **Câu hỏi về gói tin:** chọn dòng tương ứng trong Nhật ký gói tin.
 - **Câu hỏi về thiết kế:** giở báo cáo chương 8.
 
@@ -266,8 +285,10 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 | Bảo mật mật khẩu? | Mật khẩu lưu dạng băm bcrypt. Nhật ký gói tin ở client che mật khẩu và token. Server kiểm quyền theo vai trò: lệnh không đủ quyền trả 403 `FORBIDDEN`. |
 | Vì sao nhân viên không thấy số lượng đặt hay số sổ sách? | Đếm mù: nhân viên phải đếm thật. Server không gửi các số đó cho vai trò nhân viên, nên chúng bị ẩn ngay từ dữ liệu chứ không chỉ trên giao diện. |
 | Quy tắc nghiệp vụ được kiểm tra ở đâu? | Ở server. Ví dụ ở bước 17: `nv_nhan` tự đếm lại bị server chặn với mã 409, dù nút trên client vẫn bấm được. |
+| Hệ thống có ghi lại lỗi, truy cập trái phép không? | Có. Mỗi lần đăng nhập thất bại ghi `LOGIN_FAILED` vào bảng `audit_logs` (giờ, tài khoản hoặc tên đã gõ, IP, lý do, lần sai thứ mấy); lần làm khóa ghi thêm `ACCOUNT_LOCKED`. Các dòng này commit trong giao dịch riêng nên còn lại dù gói trả lỗi. Admin xem ở *Dữ liệu nguồn → Nhật ký hệ thống* (lệnh `AUDIT_LIST`). Thêm vào đó, console server ghi mọi gói tin kèm mã kết quả. Xem bước 36. |
+| Sai mật khẩu nhiều lần thì sao? | Sai liên tiếp 5 lần (cấu hình `MAX_FAILED_LOGIN_ATTEMPTS`) thì tài khoản bị khóa; gõ đúng cũng không vào được cho tới khi admin mở khóa. Đăng nhập đúng trước ngưỡng thì đếm về 0. Bước 32–38. |
 | FEFO là gì? | First Expired, First Out: lô hết hạn sớm nhất xuất trước. Lô đã hết hạn không được cấp phát. |
-| Kiểm thử thế nào? | 320 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
+| Kiểm thử thế nào? | 324 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
 | Phân công trong nhóm? | Theo README và chương 7 của báo cáo: Bình (lõi, socket server, client desktop, tích hợp), Phước (nhập kho, kiểm kê), Cường (xuất kho), Hiếu (nhiệm vụ, phê duyệt). |
 
 ---
