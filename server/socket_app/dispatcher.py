@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+import traceback
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -31,6 +32,12 @@ from server.socket_app.context import Ctx, Out, Page, to_jsonable
 from server.socket_app.registry import Command
 
 logger = logging.getLogger("socket_server.dispatcher")
+
+BUILTIN_COMMANDS: tuple[dict[str, str], ...] = (
+    {"cmd": "PING", "group": "Hệ thống", "summary": "Kiểm tra kết nối"},
+    {"cmd": "HELP", "group": "Hệ thống", "summary": "Danh sách lệnh server hỗ trợ"},
+    {"cmd": "LOGOUT", "group": "Hệ thống", "summary": "Đăng xuất khỏi kết nối"},
+)
 
 
 @dataclass
@@ -114,8 +121,15 @@ class Dispatcher:
                 )
             else:
                 status, content = self._dispatch(name, header, packet, conn, extra)
-        except Exception:  # lỗi ngoài dự kiến: không làm sập luồng phục vụ client
+        except Exception as exc:  # lỗi ngoài dự kiến: không làm sập luồng phục vụ client
             logger.exception("Lỗi khi xử lý lệnh %s", name)
+            # Cho màn hình server (tab "Sự cố & CSDL"): loại lỗi, thông báo, traceback đầy đủ
+            extra["exception"] = {
+                "type": type(exc).__name__,
+                "module": type(exc).__module__,
+                "message": str(exc),
+                "traceback": traceback.format_exc(),
+            }
             status, content = _error(
                 500,
                 "INTERNAL_SERVER_ERROR",
@@ -216,12 +230,15 @@ class Dispatcher:
             db.close()
 
     # ------------------------------------------------------------------ danh sách lệnh
+    def summary(self, name: str) -> str:
+        """Mô tả ngắn của lệnh (để hiện trên màn hình server); lệnh lạ trả về chuỗi rỗng."""
+        cmd = self.commands.get(name)
+        if cmd is not None:
+            return cmd.summary
+        return next((b["summary"] for b in BUILTIN_COMMANDS if b["cmd"] == name), "")
+
     def describe(self) -> list[dict[str, Any]]:
-        builtins = [
-            {"cmd": "PING", "group": "Hệ thống", "summary": "Kiểm tra kết nối"},
-            {"cmd": "HELP", "group": "Hệ thống", "summary": "Danh sách lệnh server hỗ trợ"},
-            {"cmd": "LOGOUT", "group": "Hệ thống", "summary": "Đăng xuất khỏi kết nối"},
-        ]
+        builtins = [dict(b) for b in BUILTIN_COMMANDS]
         return builtins + [
             {
                 "cmd": c.name,
