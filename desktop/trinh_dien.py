@@ -714,7 +714,8 @@ def _unknown_user(p: Player) -> None:
     message = p.attempt_login(UNKNOWN_USER, WRONG_PASSWORD)
     p.note = (
         f"Server từ chối (401): {message}\n"
-        "Không nói tài khoản có tồn tại hay không, nhưng vẫn ghi lại tên đã gõ và IP."
+        "Giống hệt sai mật khẩu với tài khoản thật, nên không đoán được tên nào có thật;\n"
+        "server vẫn ghi lại tên đã gõ và IP."
     )
 
 

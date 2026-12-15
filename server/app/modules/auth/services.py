@@ -1,9 +1,10 @@
 """ABEST WMS - Tầng Nghiệp vụ (Service) cho Phân hệ Xác thực và Quản lý phiên."""
 
 import re
+import threading
 import uuid
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, NoReturn
 
 from sqlalchemy.orm import Session
 
@@ -41,6 +42,66 @@ INVALID_CREDENTIALS_MESSAGE = "Tài khoản hoặc mật khẩu không chính x�
 LOCKED_MESSAGE = "Tài khoản đã bị khóa. Liên hệ quản trị viên để mở khóa"
 AUDIT_PAGE_SIZE_MAX = 200
 _ACTION_CODE = re.compile(r"^[A-Z][A-Z0-9_]{1,49}$")
+
+
+class _UnknownLoginCounter:
+    """Đếm lần đăng nhập vào tên không tồn tại (trong bộ nhớ, theo tiến trình server).
+
+    Dùng để trả phản hồi giống tài khoản thật: "Còn N lần thử" giảm dần, đến ngưỡng thì báo khóa.
+    Không ghi CSDL vì tên đó không có dòng ``users``; giới hạn số tên nhớ để không phình bộ nhớ.
+    """
+
+    MAX_NAMES = 10_000
+
+    def __init__(self) -> None:
+        self._counts: dict[str, int] = {}
+        self._lock = threading.Lock()
+
+    def register(self, username: str) -> int:
+        key = username.strip().lower()[:100]
+        with self._lock:
+            if key not in self._counts and len(self._counts) >= self.MAX_NAMES:
+                self._counts.clear()
+            self._counts[key] = self._counts.get(key, 0) + 1
+            return self._counts[key]
+
+
+_unknown_attempts = _UnknownLoginCounter()
+
+
+def _raise_failed_attempt(failed: int, max_attempts: int) -> NoReturn:
+    """Lỗi trả cho một lần sai mật khẩu: 401 kèm số lần thử còn lại, đủ ngưỡng thì 403 khóa."""
+    if failed > max_attempts:
+        raise BusinessError(
+            code="AUTH_ACCOUNT_LOCKED",
+            message=LOCKED_MESSAGE,
+            http_status=403,
+            details={"status": "LOCKED"},
+        )
+    if failed == max_attempts:
+        raise BusinessError(
+            code="AUTH_ACCOUNT_LOCKED",
+            message=(
+                f"Sai mật khẩu {max_attempts} lần liên tiếp: tài khoản đã bị khóa. "
+                "Liên hệ quản trị viên để mở khóa"
+            ),
+            http_status=403,
+            details={
+                "status": "LOCKED",
+                "failed_login_attempts": failed,
+                "max_failed_login_attempts": max_attempts,
+            },
+        )
+    remaining = max_attempts - failed
+    raise BusinessError(
+        code="AUTH_INVALID_CREDENTIALS",
+        message=(
+            f"{INVALID_CREDENTIALS_MESSAGE}. "
+            f"Còn {remaining} lần thử trước khi tài khoản bị khóa"
+        ),
+        http_status=401,
+        details={"remaining_attempts": remaining},
+    )
 
 
 def _record_failed_login(
@@ -161,7 +222,8 @@ class AuthService:
         user = AuthRepository.get_user_by_username(db, login_data.username)
 
         if not user or not user.password_hash:
-            # Không nói rõ tài khoản có tồn tại hay không; vẫn ghi lại lần thử
+            # Vẫn ghi lại lần thử. Phản hồi giống hệt sai mật khẩu với tài khoản có thật (đếm lùi
+            # "Còn N lần thử", rồi khóa), để không đoán được tên đăng nhập nào tồn tại.
             _record_failed_login(
                 db,
                 user,
@@ -169,11 +231,8 @@ class AuthService:
                 "UNKNOWN_USER" if not user else "NO_PASSWORD",
                 client_ip,
             )
-            raise BusinessError(
-                code="AUTH_INVALID_CREDENTIALS",
-                message=INVALID_CREDENTIALS_MESSAGE,
-                http_status=401,
-            )
+            failed = _unknown_attempts.register(login_data.username)
+            _raise_failed_attempt(failed, get_settings().MAX_FAILED_LOGIN_ATTEMPTS)
 
         if user.status != "ACTIVE":
             _record_failed_login(db, user, login_data.username, f"ACCOUNT_{user.status}", client_ip)
@@ -192,32 +251,7 @@ class AuthService:
             attempts, _ = _record_failed_login(
                 db, user, login_data.username, "WRONG_PASSWORD", client_ip
             )
-            max_attempts = get_settings().MAX_FAILED_LOGIN_ATTEMPTS
-            failed = attempts or 0
-            if failed >= max_attempts:
-                raise BusinessError(
-                    code="AUTH_ACCOUNT_LOCKED",
-                    message=(
-                        f"Sai mật khẩu {max_attempts} lần liên tiếp: tài khoản đã bị khóa. "
-                        "Liên hệ quản trị viên để mở khóa"
-                    ),
-                    http_status=403,
-                    details={
-                        "status": "LOCKED",
-                        "failed_login_attempts": failed,
-                        "max_failed_login_attempts": max_attempts,
-                    },
-                )
-            remaining = max_attempts - failed
-            raise BusinessError(
-                code="AUTH_INVALID_CREDENTIALS",
-                message=(
-                    f"{INVALID_CREDENTIALS_MESSAGE}. "
-                    f"Còn {remaining} lần thử trước khi tài khoản bị khóa"
-                ),
-                http_status=401,
-                details={"remaining_attempts": remaining},
-            )
+            _raise_failed_attempt(attempts or 0, get_settings().MAX_FAILED_LOGIN_ATTEMPTS)
 
         # Đăng nhập thành công: ghi nhận thời gian và reset số lần sai
         AuthRepository.record_login_success(db, user)

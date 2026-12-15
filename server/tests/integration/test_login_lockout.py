@@ -152,7 +152,9 @@ def test_web_unknown_username_is_logged_without_revealing_it() -> None:
     assert res.status_code == 401
     err = res.json()["error"]
     assert err["code"] == "AUTH_INVALID_CREDENTIALS"
-    assert "Còn" not in err["message"]
+    # giống hệt sai mật khẩu với tài khoản thật: không so phản hồi để đoán tên có tồn tại
+    assert err["details"] == {"remaining_attempts": MAX - 1}
+    assert f"Còn {MAX - 1} lần thử" in err["message"]
     logs = _audits(username)
     assert len(logs) == 1
     code, values, ip = logs[0]
@@ -193,3 +195,20 @@ def test_socket_wrong_passwords_lock_account_and_admin_unlocks(
     with SocketClient(*addr, timeout=10) as c:
         assert c.login(temp_user, PASSWORD)["ok"]
         assert c.request("AUDIT_LIST")["error"]["code"] == "FORBIDDEN"
+
+
+def test_unknown_username_counts_down_and_locks_like_a_real_account(temp_user: str) -> None:
+    """Tên lạ và tài khoản thật cho cùng chuỗi phản hồi (mã, status, details) qua mọi lần thử."""
+    unknown = f"khong_co_{uuid.uuid4().hex[:6]}"
+
+    def replies(username: str) -> list[tuple[int, str, Any]]:
+        out = []
+        for _ in range(MAX + 1):
+            res = _web_login(username, "sai-mat-khau")
+            err = res.json()["error"]
+            out.append((res.status_code, err["code"], err.get("details")))
+        return out
+
+    real, fake = replies(temp_user), replies(unknown)
+    assert real == fake
+    assert [r[0] for r in fake] == [401] * (MAX - 1) + [403, 403]

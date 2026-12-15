@@ -335,7 +335,7 @@ Ngoài luồng chính: người dùng gõ sai mật khẩu đến khi bị khóa
 | 1 | B | (màn đăng nhập) | Gõ `nv_kiemke`, mật khẩu sai → *Đăng nhập* | "Tài khoản hoặc mật khẩu không chính xác. Còn 4 lần thử trước khi tài khoản bị khóa" | `LOGIN` → 401 |
 | 2 | B | (màn đăng nhập) | Gõ sai tiếp | Lần thứ 5: "Sai mật khẩu 5 lần liên tiếp: tài khoản đã bị khóa…" | `LOGIN` → 401 ×3, 403 |
 | 3 | B | (màn đăng nhập) | Gõ đúng `Demo@123456` | Vẫn bị chặn: "Tài khoản đã bị khóa. Liên hệ quản trị viên để mở khóa" | `LOGIN` → 403 |
-| 4 | B | (màn đăng nhập) | Gõ tên không có `khach_la` | Thông báo chung, không lộ tài khoản có hay không | `LOGIN` → 401 |
+| 4 | B | (màn đăng nhập) | Gõ tên không có `khach_la` | Giống hệt sai mật khẩu ("Còn 4 lần thử"), không lộ tài khoản có hay không | `LOGIN` → 401 |
 | 5 | A | `admin` | **Dữ liệu nguồn**, tab *Nhật ký hệ thống* → lọc *Lỗi đăng nhập & khóa tài khoản* | Mỗi lần thất bại một dòng: giờ, tài khoản, IP, "lần sai thứ 1/5…5/5"; dòng *Khóa tài khoản* tô đỏ, người thao tác *Hệ thống*; một dòng `khach_la` | `AUDIT_LIST` |
 | 6 | A | `admin` | Tab *Người dùng* → chọn `nv_kiemke` (đỏ, *Đã khóa*, sai mật khẩu 5) → *Mở khóa tài khoản* | *Đang hoạt động*, sai mật khẩu về 0; nhật ký thêm dòng *Sửa người dùng / mở khóa* | `USER_UPDATE` |
 | 7 | B | `nv_kiemke` | Đăng nhập bằng mật khẩu đúng | Vào được hệ thống | `LOGIN` |

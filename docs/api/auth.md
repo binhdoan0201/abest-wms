@@ -31,7 +31,9 @@ Mọi endpoint cần token đọc lại trạng thái, vai trò, kho của ngư�
     `max_failed_login_attempts`.
   - Tài khoản đang `LOCKED`, `INACTIVE`, `EXPIRED` (kể cả gõ đúng mật khẩu): `403 AUTH_ACCOUNT_LOCKED`,
     `details.status`; không tăng đếm.
-  - Tên tài khoản không tồn tại: `401 AUTH_INVALID_CREDENTIALS` với thông điệp chung, không có số lần còn lại.
+  - Tên tài khoản không tồn tại (hoặc không có mật khẩu cục bộ): phản hồi **giống hệt** sai mật khẩu với tài
+    khoản có thật: `401` kèm "Còn N lần thử" giảm dần, đến ngưỡng thì `403 AUTH_ACCOUNT_LOCKED`. Server đếm
+    các tên này trong bộ nhớ, nên không so phản hồi để đoán được tên nào có thật.
   - Admin mở khóa bằng `PATCH /api/v1/users/{user_id}` với `status = ACTIVE` (đếm về 0) hoặc đặt mật khẩu tạm
     (`POST /api/v1/users/{user_id}/reset-password`).
 - **Nhật ký:** mọi lần đăng nhập thất bại ghi `audit_logs` dòng `LOGIN_FAILED` (IP, `new_values.username`,

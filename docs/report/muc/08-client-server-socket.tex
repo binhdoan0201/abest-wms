@@ -331,7 +331,7 @@ Ngoài luồng chính, server phải chặn và ghi lại các lần truy cập 
 Sai mật khẩu, chưa đủ ngưỡng & 401 \code{AUTH\_INVALID\_CREDENTIALS}, thông báo ``Còn $N$ lần thử trước khi tài khoản bị khóa'' & \code{LOGIN\_FAILED}: tài khoản, IP, lý do \code{WRONG\_PASSWORD}, lần sai thứ mấy\\
 Sai lần thứ 5 & 403 \code{AUTH\_ACCOUNT\_LOCKED}: tài khoản đã bị khóa, liên hệ quản trị viên & \code{LOGIN\_FAILED} và \code{ACCOUNT\_LOCKED} (người thao tác: hệ thống)\\
 Gõ đúng mật khẩu khi đã khóa & 403 \code{AUTH\_ACCOUNT\_LOCKED}, không tăng đếm & \code{LOGIN\_FAILED}, lý do \code{ACCOUNT\_LOCKED}\\
-Tên tài khoản không tồn tại & 401 với thông báo chung, không lộ tài khoản có tồn tại hay không & \code{LOGIN\_FAILED}, lý do \code{UNKNOWN\_USER}, kèm tên đã gõ\\
+Tên tài khoản không tồn tại & Giống hệt sai mật khẩu: 401 ``Còn $N$ lần thử'' giảm dần, đến ngưỡng thì 403; không so phản hồi để đoán được tên nào có thật & \code{LOGIN\_FAILED}, lý do \code{UNKNOWN\_USER}, kèm tên đã gõ\\
 Admin mở khóa (Dữ liệu nguồn $\rightarrow$ Người dùng $\rightarrow$ \emph{Mở khóa tài khoản}) & 200, trạng thái \code{ACTIVE}, đếm lần sai về 0 & \code{USER\_UPDATE}: trạng thái cũ và mới, người thao tác là admin\\
 \end{longtable}
 \endgroup
