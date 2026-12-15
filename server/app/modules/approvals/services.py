@@ -11,6 +11,7 @@ Triển khai đầy đủ các luồng nghiệp vụ phê duyệt đa cấp (D1_
   (`resubmit_approval_info`, `supersede_approval_for_recount`).
 """
 
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -300,6 +301,34 @@ def create_approval_request(
     return approval
 
 
+_FK_DETAIL = re.compile(r"Key \((?P<field>[^)]+)\)=\((?P<value>[^)]*)\)")
+
+
+def _adjustment_db_error(exc: DBAPIError) -> BusinessError:
+    """Lỗi ràng buộc khi lưu đề xuất điều chỉnh tồn: trả 404/409 rõ ràng thay vì 500."""
+    sqlstate = getattr(exc.orig, "sqlstate", None)
+    diag = getattr(exc.orig, "diag", None)
+    if sqlstate == "23503":  # vị trí, lô, pallet... không tồn tại
+        match = _FK_DETAIL.search(getattr(diag, "message_detail", None) or str(exc.orig))
+        field = match.group("field") if match else "dữ liệu tham chiếu"
+        value = match.group("value") if match else ""
+        return BusinessError(
+            code="NOT_FOUND",
+            message=f"Không tìm thấy {field} {value}".strip(),
+            http_status=404,
+            details={"field": field},
+        )
+    if sqlstate == "23505" and getattr(diag, "constraint_name", None) == (
+        "idx_unique_pending_adjustment"
+    ):
+        return BusinessError(
+            code="INVALID_STATE",
+            message="Đã có đề xuất điều chỉnh đang chờ duyệt cho SKU này tại vị trí, lô này",
+            http_status=409,
+        )
+    return translate_db_error(exc)
+
+
 def propose_stock_adjustment(
     db: Session,
     user_ctx: UserContext,
@@ -316,6 +345,19 @@ def propose_stock_adjustment(
             code="FORBIDDEN",
             message="Chỉ Thủ kho mới có quyền đề xuất điều chỉnh tồn hoặc hủy hàng.",
             http_status=403,
+        )
+
+    reason_active = repo.get_reason_code_active(db, req.reason_code)
+    if not reason_active:
+        raise BusinessError(
+            code="VALIDATION_ERROR",
+            message=(
+                f"Mã lý do {req.reason_code} không có trong danh mục"
+                if reason_active is None
+                else f"Mã lý do {req.reason_code} đã ngừng sử dụng"
+            ),
+            http_status=422,
+            details={"errors": [f"reason_code: mã {req.reason_code} không dùng được"]},
         )
 
     unit_cost = repo.get_sku_unit_cost(db, req.sku_id)
@@ -350,7 +392,7 @@ def propose_stock_adjustment(
         db.add(adj)
         db.flush()
     except (IntegrityError, DBAPIError) as exc:
-        raise translate_db_error(exc) from exc
+        raise _adjustment_db_error(exc) from exc
 
     approval = create_approval_request(
         db=db,
