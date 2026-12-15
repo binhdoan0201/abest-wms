@@ -152,6 +152,7 @@ def test_networker_connect_refused_is_reported() -> None:
         worker.shutdown()
     assert errors[0]["code"] == NETWORK_ERROR
     assert "127.0.0.1:1" in errors[0]["message"]
+    assert "server chưa chạy hoặc sai cổng" in errors[0]["message"]
 
 
 # ---------------------------------------------------------------------- dữ liệu hiển thị

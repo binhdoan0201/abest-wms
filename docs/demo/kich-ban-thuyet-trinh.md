@@ -5,7 +5,7 @@ Tài liệu cho buổi trình bày trước giảng viên (TS. Đặng Hùng Vĩ
 Buổi trình bày **không dùng slide**. Mọi nội dung được chỉ ngay trên ứng dụng đang chạy:
 
 - **Máy A:** socket server, bật kèm **màn hình theo dõi** (`-Gui`) có 3 tab log: *Kết nối & yêu cầu*, *Sự cố & CSDL*, *Hoạt động người dùng*. Console vẫn chạy phía sau. Dùng để nói về IP, socket, kết nối, từng gói tin đến và các sự cố server ghi lại.
-- **Máy B:** cửa sổ client desktop, kèm bảng trình diễn bên phải. Bảng có 45 bước, chạy lần lượt theo thứ tự phân hệ → chức năng → mô đun → thao tác luồng chính → trường hợp xấu ngoài luồng → sự cố giao thức, mạng và CSDL. Khung **Nhật ký gói tin** ở cuối cửa sổ client dùng để giải thích giao thức: chọn một dòng là hiện nguyên văn gói gửi đi và gói nhận về.
+- **Máy B:** cửa sổ client desktop, kèm bảng trình diễn bên phải. Bảng có 52 bước, chạy lần lượt theo thứ tự phân hệ → chức năng → mô đun → thao tác luồng chính → trường hợp xấu ngoài luồng → sự cố giao thức, mạng và CSDL → ngoại lệ client-server và tệp ERP. Khung **Nhật ký gói tin** ở cuối cửa sổ client dùng để giải thích giao thức: chọn một dòng là hiện nguyên văn gói gửi đi và gói nhận về.
 
 Mỗi bước trong tài liệu có ba phần:
 
@@ -30,10 +30,11 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 | 7 | Luồng chính: kiểm kê | 28–31 | 3 phút | Máy B | Phước (kiểm kê), Hiếu (phê duyệt) |
 | 8 | Trường hợp xấu: khóa tài khoản, nhật ký hệ thống | 32–39 | 3 phút | Máy B | Bình |
 | 9 | Sự cố: giao thức, mạng, CSDL | 40–45 | 4 phút | Máy A và máy B | Bình |
-| 10 | Kết thúc: nhật ký server, kiểm thử, kết luận | | 3 phút | Máy A | Bình |
-| 11 | Hỏi đáp | | còn lại | Máy B | Cả nhóm |
+| 10 | Ngoại lệ client-server và tệp ERP | 46–52 | 4 phút | Máy B, rồi máy A | Bình (kết nối), Hiếu (duyệt trùng) |
+| 11 | Kết thúc: nhật ký server, kiểm thử, kết luận | | 3 phút | Máy A | Bình |
+| 12 | Hỏi đáp | | còn lại | Máy B | Cả nhóm |
 
-- **Thời lượng:** khoảng 37 phút.
+- **Thời lượng:** khoảng 41 phút. Thiếu giờ thì tích **Tự chạy** ở đoạn 10.
 - **Người nói:** chia theo mô đun mỗi người phụ trách trong README. Nhóm có thể đổi; người nói nên là người bấm F8.
 - **Hết giờ:** tích **Tự chạy** trên bảng trình diễn, vừa chạy vừa tóm tắt.
 
@@ -308,20 +309,40 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | 42. Mạng của client bị đứt đột ngột (máy B) | "Bây giờ giả lập rút dây mạng: kết nối bị cắt ngang, không chào tạm biệt." | "Client phát hiện **mất kết nối**, quay về màn *Kết nối*, không văng. Máy A ghi **Client ngắt kết nối đột ngột** (`ConnectionResetError`), cổng client của kết nối đó; các client khác không bị ảnh hưởng." |
 | 43. Bấm Kết nối lại, nv_soan đăng nhập (máy B) | "Người dùng bấm *Kết nối* lại." | "Một kết nối TCP mới, cổng client mới, đăng nhập và làm việc tiếp. Máy A hiện thêm dòng kết nối mới." |
 | 44. Tắt CSDL (`docker stop abest-wms-postgres`) → Tổng quan → Làm mới (`thukho`, máy A) | "Sự cố nặng nhất: máy chủ cơ sở dữ liệu tắt. Nhóm dừng hẳn container PostgreSQL." | "Thủ kho bấm *Làm mới*: client nhận **503 `DB_UNAVAILABLE`**, chữ đỏ 'Máy chủ CSDL không phản hồi… Thao tác chưa được ghi, dữ liệu không thay đổi'. Socket server **không sập**, vẫn trả lời. Tab *Sự cố & CSDL* ghi lỗi CSDL, giải thích chuyện gì xảy ra và nên làm gì." |
-| 45. Bật lại CSDL (`docker start`) → Làm mới (`thukho`, máy A) | "Bật lại CSDL." | "Bấm *Làm mới*: chạy bình thường, **không cần khởi động lại server hay client**. Server tự kết nối lại CSDL. Dữ liệu còn nguyên vì nằm trong volume Docker. Bảng báo **Hết luồng demo**." |
+| 45. Bật lại CSDL (`docker start`) → Làm mới (`thukho`, máy A) | "Bật lại CSDL." | "Bấm *Làm mới*: chạy bình thường, **không cần khởi động lại server hay client**. Server tự kết nối lại CSDL. Dữ liệu còn nguyên vì nằm trong volume Docker." |
 
-### Đoạn 10. Kết thúc (3 phút)
+### Đoạn 10. Ngoại lệ client-server và tệp ERP (4 phút): bước 46–52
 
-**Màn hình:** máy A, màn hình theo dõi server: tab *Kết nối & yêu cầu* (cuộn lên cho thấy các dòng gói tin), tab *Sự cố & CSDL* (các sự cố vừa gây ở đoạn 9), tab *Hoạt động người dùng*.
+**Màn hình:** máy B ở bước 46–48 (kết nối), máy A ở bước 49–52 (nhiều máy cùng sửa, tệp ERP). Vẫn chỉ cho thầy cả hai phía: client báo gì, màn hình theo dõi server ghi gì.
+
+**Thao tác:** không cần làm tay. Ở bước 49 và 50, "máy khác" là một kết nối socket thứ hai do bảng trình diễn tự mở, đăng nhập cùng tài khoản; console server hiện thêm một kết nối mới đúng lúc đó.
+
+**Lời nói mở đoạn:**
+
+> Đoạn cuối là những ngoại lệ chỉ có ở ứng dụng client-server: phiên gắn với kết nối, client không tìm thấy server, nhiều máy cùng sửa một chứng từ, và tệp gửi lên bị trùng hoặc sai.
+
+| Bước | Lời nói trước khi bấm | Sau khi chạy, chỉ vào và nói |
+|---|---|---|
+| 46. Đăng xuất rồi vẫn gửi lệnh trên kết nối cũ (máy B) | "Người dùng đăng xuất nhưng chương trình vẫn gửi lệnh trên kết nối cũ." | "Kết nối TCP vẫn mở, nhưng phiên đăng nhập gắn với kết nối đã bị xóa: hai lệnh nhận **401 `AUTH_REQUIRED`**. Hệ thống không dùng token; server biết ai đang dùng nhờ chính kết nối, nên đăng xuất là hết quyền ngay." |
+| 47. Ngắt kết nối, kết nối tới địa chỉ không có server (máy B) | "Gõ nhầm địa chỉ, hoặc server chưa bật." | "Client báo **Không kết nối được … máy đích từ chối kết nối, server chưa chạy hoặc sai cổng**, vẫn ở màn *Kết nối*, không treo, không văng." |
+| 48. Sửa lại địa chỉ server, kết nối, nv_soan đăng nhập (máy B) | "Sửa lại địa chỉ đúng." | "Kết nối lại được ngay; máy A hiện dòng kết nối mới." |
+| 49. Hai máy cùng đổi ưu tiên một nhiệm vụ (`thukho`, máy A) | "Hai máy cùng mở một nhiệm vụ. Máy kia đổi ưu tiên thành Khẩn và lưu trước; máy này đổi thành Cao và lưu sau." | "Máy lưu sau nhận **409 `VERSION_CONFLICT`**: mỗi chứng từ có số phiên bản `version_no`, lưu với phiên bản cũ thì bị chặn, nên không ai ghi đè ai. Tải lại thấy phiên bản mới rồi sửa thì được. Nhiệm vụ thử được hủy ngay sau đó." |
+| 50. Hai máy cùng xử lý một hồ sơ duyệt (`quanly`, máy A) | "Thủ kho đề xuất giảm 1 đơn vị tồn. Quản lý mở hồ sơ trên máy này; trên máy kia, cùng quản lý đó đã từ chối trước." | "Bấm *Duyệt*: hộp thoại báo **409 `VERSION_CONFLICT`**, hồ sơ đã được người khác cập nhật. Hồ sơ không bị xử lý hai lần, tồn kho không bị điều chỉnh; *Làm mới* thì hồ sơ rời hàng chờ." |
+| 51. Tích hợp ERP: gửi lại tệp `po-demo-001.json` (`admin`, máy A) | "ERP gửi lại một đơn mua đã gửi ở bước đầu." | "Server từ chối **`INBOUND_PO_DUPLICATE`: Số PO đã tồn tại**, không tạo phiếu thứ hai. Nhật ký đồng bộ vẫn ghi lần nhận lỗi để đối soát với ERP." |
+| 52. Tích hợp ERP: gửi tệp `po-loi-du-lieu.json` (`admin`, máy A) | "Tệp này thiếu mã kho, có dòng số lượng âm, có dòng thiếu đơn vị tính." | "Server kiểm tra tệp trước khi ghi, trả **422 `VALIDATION_ERROR`** kèm **từng trường sai** bằng tiếng Việt, ví dụ `lines.0.qty_ordered: phải lớn hơn 0`. Không có gì được ghi vào kho. Bảng báo **Hết luồng demo**." |
+
+### Đoạn 11. Kết thúc (3 phút)
+
+**Màn hình:** máy A, màn hình theo dõi server: tab *Kết nối & yêu cầu* (cuộn lên cho thấy các dòng gói tin), tab *Sự cố & CSDL* (các sự cố vừa gây ở đoạn 9 và 10), tab *Hoạt động người dùng*.
 
 **Lời nói:**
 
 > Console ghi lại khoảng 250 gói tin của buổi demo vừa rồi, đồng thời lưu vào file nhật ký trong thư mục `logs`. Mỗi dòng có tên lệnh, kích thước gói, tài khoản, kết quả và thời gian xử lý. Phần lớn các gói được xử lý dưới 50 mili giây; đăng nhập lâu hơn vì phải kiểm mật khẩu bcrypt.
 >
 > Về kiểm thử:
-> - Dự án có 336 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
+> - Dự án có 338 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
 > - Một test nạp socket server trong tiến trình riêng và kiểm tra rằng không có thư viện web nào được nạp: không FastAPI, không Starlette, không Uvicorn.
-> - Một test chạy trọn kịch bản 45 bước thầy vừa xem, trên cửa sổ client thật (CSDL tắt/bật được giả lập trong test).
+> - Một test chạy trọn kịch bản 52 bước thầy vừa xem, trên cửa sổ client thật (CSDL tắt/bật được giả lập trong test).
 >
 > Tóm lại, nhóm đã xây dựng:
 > - một socket server tự định nghĩa giao thức gói tin trên TCP, nhận cả gói chuỗi lẫn gói tệp;
@@ -336,9 +357,9 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 >
 > Nhóm em xin cảm ơn thầy và sẵn sàng trả lời câu hỏi.
 
-### Đoạn 11. Hỏi đáp
+### Đoạn 12. Hỏi đáp
 
-- **Màn hình:** máy B. Sau bước 45, cửa sổ client vẫn mở và thao tác tay được, nên có thể trả lời bằng chính ứng dụng.
+- **Màn hình:** máy B. Sau bước 52, cửa sổ client vẫn mở và thao tác tay được, nên có thể trả lời bằng chính ứng dụng.
 - **Câu hỏi về gói tin:** chọn dòng tương ứng trong Nhật ký gói tin.
 - **Câu hỏi về thiết kế:** giở báo cáo chương 8.
 
@@ -351,7 +372,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | Ứng dụng có dùng HTTP hay API web ở đâu không? | Không. Server là `socketserver.ThreadingTCPServer`, client mở socket TCP trực tiếp. Test `test_socket_server_does_not_load_fastapi` kiểm tra rằng server không nạp FastAPI, Starlette hay Uvicorn. Bản web chỉ giữ lại để phát triển, không dùng trong demo. |
 | Làm sao biết một gói tin kết thúc ở đâu? | 4 byte đầu ghi độ dài phần đầu JSON; phần đầu ghi kích thước tệp nếu có. Bên nhận đọc cho đủ số byte (`recv_exact`), không dựa vào một lần `recv`. |
 | Gửi tệp như thế nào? | Phần đầu có `"file": {"name", "size"}`, ngay sau đó là đúng `size` byte nội dung. Trong demo, ERP gửi `po-demo-001.json` và `so-demo-001.json` (bước 13 và 21). |
-| Nhiều client cùng lúc thì sao? | Mỗi kết nối được phục vụ bởi một luồng riêng. Phiên đăng nhập gắn với từng kết nối, nên hai máy đăng nhập hai tài khoản không lẫn nhau. CSDL dùng `version_no` để phát hiện hai người sửa cùng một chứng từ (`VERSION_CONFLICT`). |
+| Nhiều client cùng lúc thì sao? | Mỗi kết nối được phục vụ bởi một luồng riêng. Phiên đăng nhập gắn với từng kết nối, nên hai máy đăng nhập hai tài khoản không lẫn nhau. CSDL dùng `version_no` để phát hiện hai người sửa cùng một chứng từ (`VERSION_CONFLICT`, bước 49–50). |
 | Client gửi gói sai hoặc mất kết nối giữa chừng? | Gói sai khuôn: server trả `PROTOCOL_ERROR` và đóng riêng kết nối đó. Lỗi ngoài dự kiến: server trả 500, ghi chi tiết, luồng phục vụ không sập. Các client khác vẫn chạy bình thường. |
 | Bảo mật mật khẩu? | Mật khẩu lưu dạng băm bcrypt. Nhật ký gói tin ở client che mật khẩu và token. Server kiểm quyền theo vai trò: lệnh không đủ quyền trả 403 `FORBIDDEN`. |
 | Vì sao nhân viên không thấy số lượng đặt hay số sổ sách? | Đếm mù: nhân viên phải đếm thật. Server không gửi các số đó cho vai trò nhân viên, nên chúng bị ẩn ngay từ dữ liệu chứ không chỉ trên giao diện. |
@@ -361,7 +382,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | CSDL hoặc mạng gặp sự cố thì sao? | Server không sập. CSDL tắt: client nhận 503 `DB_UNAVAILABLE`, thao tác chưa được ghi; bật lại CSDL là chạy tiếp, không cần khởi động lại. Gói tin sai khuôn dạng: `PROTOCOL_ERROR`, đóng riêng kết nối đó. Client đứt mạng: client về màn *Kết nối*, server ghi ngắt đột ngột. Mọi sự cố hiện ở tab *Sự cố & CSDL* của màn hình theo dõi server và trong file `logs\server-<ngày giờ>.log`. |
 | Admin xem được những gì? | Quản trị người dùng, danh mục, cấu hình, nhật ký hệ thống (`AD-1`) và xem Tổng quan (`QL-8.1`). Các quyền nghiệp vụ kho khác bị chặn ở server. |
 | FEFO là gì? | First Expired, First Out: lô hết hạn sớm nhất xuất trước. Lô đã hết hạn không được cấp phát. |
-| Kiểm thử thế nào? | 336 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
+| Kiểm thử thế nào? | 338 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
 | Dùng Tailscale (hoặc hotspot) có phải là dùng giao thức web không? | Không. Hotspot chỉ là mạng Wi-Fi chung. Tailscale là mạng riêng ảo ở tầng mạng: mỗi máy có thêm một card mạng với IP `100.x.y.z`. Ứng dụng vẫn mở socket TCP từ client tới cổng 9000 của server và gửi đúng khuôn gói tin của nhóm, không có HTTP hay API nào ở giữa. Đổi sang cùng Wi-Fi thì ứng dụng không phải sửa gì, chỉ đổi địa chỉ `--host`. |
 | Phân công trong nhóm? | Theo README và chương 7 của báo cáo: Bình (lõi, socket server, client desktop, tích hợp), Phước (nhập kho, kiểm kê), Cường (xuất kho), Hiếu (nhiệm vụ, phê duyệt). |
 

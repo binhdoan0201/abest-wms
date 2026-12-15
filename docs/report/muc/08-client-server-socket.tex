@@ -146,7 +146,7 @@ Quy ước của giao thức:
 \code{UNKNOWN\_COMMAND} & 404 & Không có lệnh này (gửi \code{HELP} để xem danh sách)\\
 \code{AUTH\_REQUIRED} & 401 & Chưa đăng nhập trên kết nối này\\
 \code{FORBIDDEN} & 403 & Vai trò không có quyền của lệnh; admin chỉ được quản trị và xem Tổng quan\\
-\code{VALIDATION\_ERROR} & 422 & Thiếu tham số, sai kiểu (UUID, số, ngày), thân lệnh sai schema\\
+\code{VALIDATION\_ERROR} & 422 & Thiếu tham số, sai kiểu (UUID, số, ngày), thân lệnh sai schema; \code{details.errors} liệt kê từng trường sai bằng tiếng Việt\\
 \code{DB\_UNAVAILABLE} & 503 & Server mất kết nối tới PostgreSQL (CSDL tắt, mất mạng); thao tác chưa được ghi, kết nối của client vẫn mở\\
 \code{INTERNAL\_SERVER\_ERROR} & 500 & Lỗi ngoài dự kiến; server ghi chi tiết, luồng phục vụ không sập\\
 \end{tabularx}
@@ -382,9 +382,31 @@ CSDL bật lại (\code{docker start}) & Thao tác chạy bình thường, khôn
 
 Server phân biệt mất kết nối CSDL với các lỗi CSDL khác: lỗi kết nối của trình điều khiển \code{psycopg} không có mã SQLSTATE, còn deadlock (\code{40P01}) hay hết thời gian câu lệnh (\code{57014}) có mã, nên vẫn là lỗi 500. Vai trò admin, ngoài quyền quản trị (AD-1), được xem Tổng quan (QL-8.1, chỉ đọc); mọi quyền nghiệp vụ kho khác của admin vẫn bị chặn ở server (bước 38).
 
+\subsection{Ngoại lệ client--server và tệp ERP}\label{sec:ngoaile-cs}
+
+Phần 7 của chế độ trình diễn (bước 46--52) chạy những ngoại lệ chỉ có ở ứng dụng client--server (Bảng~\ref{tab:ngoaile-cs}). Ở bước 49 và 50, \emph{máy khác} là một kết nối socket thứ hai do bảng trình diễn tự mở và đăng nhập cùng tài khoản, vì dữ liệu demo mỗi vai trò chỉ có một tài khoản; với server, đó là hai client độc lập.
+
+\begingroup\footnotesize
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\caption{Ngoại lệ client--server và tệp ERP ở phần 7}\label{tab:ngoaile-cs}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tình huống} & {\color{white}\bfseries Hệ thống trả} & {\color{white}\bfseries Cơ chế}\\\endfirsthead
+\multicolumn{3}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tình huống} & {\color{white}\bfseries Hệ thống trả} & {\color{white}\bfseries Cơ chế}\\\endhead
+\hline\endfoot\hline\endlastfoot
+Đăng xuất rồi vẫn gửi lệnh trên kết nối cũ & 401 \code{AUTH\_REQUIRED}; kết nối TCP vẫn mở & Phiên gắn với kết nối, \code{LOGOUT} xóa phiên; không dùng token\\
+Kết nối tới địa chỉ không có server & Client báo máy đích từ chối kết nối, server chưa chạy hoặc sai cổng; vẫn ở màn Kết nối & Lỗi \code{ConnectionRefusedError} được dịch sang tiếng Việt ở client\\
+Hai máy cùng đổi ưu tiên một nhiệm vụ & Máy lưu sau nhận 409 \code{VERSION\_CONFLICT} kèm phiên bản hiện tại; tải lại rồi sửa thì được & Khóa lạc quan bằng cột \code{version\_no}\\
+Hai máy cùng xử lý một hồ sơ duyệt & Máy bấm Duyệt sau khi máy kia đã từ chối nhận 409; tồn kho không đổi & \code{version\_no} của hồ sơ duyệt, đọc với \code{FOR UPDATE}\\
+ERP gửi lại tệp PO đã gửi & \code{INBOUND\_PO\_DUPLICATE}, không tạo phiếu thứ hai & Số PO là duy nhất; nhật ký đồng bộ vẫn ghi lần nhận lỗi\\
+ERP gửi tệp PO sai dữ liệu & 422 \code{VALIDATION\_ERROR} kèm từng trường sai, ví dụ \code{lines.0.qty\_ordered: phải lớn hơn 0} & Kiểm tra theo schema trước khi ghi; không có gì được ghi\\
+\end{longtable}
+\endgroup
+
 \section{Kiểm thử}\label{sec:kiemthu-socket}
 
-Bộ kiểm thử tự động của dự án có 336 test, chạy trên CSDL riêng được dựng lại từ lược đồ và dữ liệu mẫu trước mỗi lần chạy, và chạy lại trên GitHub Actions cho mọi Pull Request. Các test liên quan đến phần client--server được liệt kê ở Bảng~\ref{tab:test-socket}.
+Bộ kiểm thử tự động của dự án có 338 test, chạy trên CSDL riêng được dựng lại từ lược đồ và dữ liệu mẫu trước mỗi lần chạy, và chạy lại trên GitHub Actions cho mọi Pull Request. Các test liên quan đến phần client--server được liệt kê ở Bảng~\ref{tab:test-socket}.
 
 \begin{table}[H]
 \centering\small
@@ -400,8 +422,9 @@ Bộ kiểm thử tự động của dự án có 336 test, chạy trên CSDL ri
 \code{test\_desktop\_client.py} & Lớp mạng chạy nền giữ đúng thứ tự lệnh, báo mất kết nối; nhật ký gói tin che mật khẩu; mở mọi màn hình của 9 vai trò qua socket không lỗi\\
 \code{test\_desktop\_main\_flow.py} & Chạy trọn luồng chính ở Bảng~\ref{tab:luongchinh} trên cửa sổ Tkinter thật qua socket server thật: 7 vai trò, hơn 100 gói tin; mỗi bước bấm đúng nút, điền hộp thoại như người dùng\\
 \code{test\_socket\_monitor.py} & Server phát sự kiện kết nối, yêu cầu, sự cố, audit cho màn hình theo dõi; audit chỉ báo sau khi giao dịch xác nhận; dựng cửa sổ thật, mỗi sự kiện vào đúng tab\\
+\code{test\_socket\_validation\_vi.py} & Lỗi 422 liệt kê từng trường sai bằng tiếng Việt (thiếu trường, phải lớn hơn 0, sai kiểu)\\
 \code{test\_login\_lockout.py} & Sai mật khẩu đến ngưỡng thì khóa tài khoản; nhật ký đăng nhập thất bại còn lại dù gói trả lỗi; chỉ admin dùng \code{AUDIT\_LIST}; mở khóa (mục~\ref{sec:ngoailuong})\\
-\code{test\_desktop\_trinh\_dien.py} & Chạy trọn chế độ trình diễn (\code{python -m desktop.trinh\_dien}) dùng khi demo: 45 bước, từ \code{HELP} và 10 phân hệ qua luồng chính đến trường hợp ngoài luồng và sự cố giao thức, mạng, CSDL (CSDL tắt được giả lập trong test); mỗi phân hệ trên bảng đều có lệnh trong kết quả \code{HELP}\\
+\code{test\_desktop\_trinh\_dien.py} & Chạy trọn chế độ trình diễn (\code{python -m desktop.trinh\_dien}) dùng khi demo: 52 bước, từ \code{HELP} và 10 phân hệ qua luồng chính đến trường hợp ngoài luồng, sự cố giao thức, mạng, CSDL và ngoại lệ client--server (CSDL tắt được giả lập trong test); mỗi phân hệ trên bảng đều có lệnh trong kết quả \code{HELP}\\
 \end{tabularx}
 \end{table}
 

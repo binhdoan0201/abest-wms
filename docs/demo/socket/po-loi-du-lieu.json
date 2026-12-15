@@ -1,0 +1,8 @@
+{
+  "erp_po_number": "PO-LOI-001",
+  "supplier_code": "SUPP-001",
+  "lines": [
+    {"line_number": 1, "sku_code": "SKU-GEN-008", "uom_code": "SET", "qty_ordered": -5},
+    {"line_number": 2, "sku_code": "SKU-GEN-008"}
+  ]
+}
