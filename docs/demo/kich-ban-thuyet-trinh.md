@@ -4,8 +4,8 @@ Tài liệu cho buổi trình bày trước giảng viên (TS. Đặng Hùng Vĩ
 
 Buổi trình bày **không dùng slide**. Mọi nội dung được chỉ ngay trên ứng dụng đang chạy:
 
-- **Máy A:** console của socket server. Dùng để nói về IP, socket, kết nối và từng gói tin đến.
-- **Máy B:** cửa sổ client desktop, kèm bảng trình diễn bên phải. Bảng có 38 bước, chạy lần lượt theo thứ tự phân hệ → chức năng → mô đun → thao tác luồng chính → trường hợp xấu ngoài luồng. Khung **Nhật ký gói tin** ở cuối cửa sổ client dùng để giải thích giao thức: chọn một dòng là hiện nguyên văn gói gửi đi và gói nhận về.
+- **Máy A:** socket server, bật kèm **màn hình theo dõi** (`-Gui`) có 3 tab log: *Kết nối & yêu cầu*, *Sự cố & CSDL*, *Hoạt động người dùng*. Console vẫn chạy phía sau. Dùng để nói về IP, socket, kết nối, từng gói tin đến và các sự cố server ghi lại.
+- **Máy B:** cửa sổ client desktop, kèm bảng trình diễn bên phải. Bảng có 45 bước, chạy lần lượt theo thứ tự phân hệ → chức năng → mô đun → thao tác luồng chính → trường hợp xấu ngoài luồng → sự cố giao thức, mạng và CSDL. Khung **Nhật ký gói tin** ở cuối cửa sổ client dùng để giải thích giao thức: chọn một dòng là hiện nguyên văn gói gửi đi và gói nhận về.
 
 Mỗi bước trong tài liệu có ba phần:
 
@@ -28,11 +28,12 @@ Tên bước trong tài liệu ghi đúng như trên bảng trình diễn. Cách
 | 5 | Luồng chính: tổng quan, nhập kho có lệch | 12–20 | 6 phút | Máy B | Phước (nhập kho), Hiếu (phê duyệt) |
 | 6 | Luồng chính: xuất kho | 21–27 | 4 phút | Máy B | Cường |
 | 7 | Luồng chính: kiểm kê | 28–31 | 3 phút | Máy B | Phước (kiểm kê), Hiếu (phê duyệt) |
-| 8 | Trường hợp xấu: khóa tài khoản, nhật ký hệ thống | 32–38 | 3 phút | Máy B | Bình |
-| 9 | Kết thúc: nhật ký server, kiểm thử, kết luận | | 3 phút | Máy A | Bình |
-| 10 | Hỏi đáp | | còn lại | Máy B | Cả nhóm |
+| 8 | Trường hợp xấu: khóa tài khoản, nhật ký hệ thống | 32–39 | 3 phút | Máy B | Bình |
+| 9 | Sự cố: giao thức, mạng, CSDL | 40–45 | 4 phút | Máy A và máy B | Bình |
+| 10 | Kết thúc: nhật ký server, kiểm thử, kết luận | | 3 phút | Máy A | Bình |
+| 11 | Hỏi đáp | | còn lại | Máy B | Cả nhóm |
 
-- **Thời lượng:** khoảng 33 phút.
+- **Thời lượng:** khoảng 37 phút.
 - **Người nói:** chia theo mô đun mỗi người phụ trách trong README. Nhóm có thể đổi; người nói nên là người bấm F8.
 - **Hết giờ:** tích **Tự chạy** trên bảng trình diễn, vừa chạy vừa tóm tắt.
 
@@ -79,7 +80,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
   cd D:\abest-wms
   ```
   ```powershell
-  powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1
+  powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1 -Gui
   ```
   Đợi console hiện "Socket lắng nghe : 0.0.0.0:9000". Giữ cửa sổ này mở suốt buổi; muốn dừng thì Ctrl+C.
 
@@ -228,7 +229,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | 6. Phân hệ Phê duyệt | "MOD-07: hồ sơ chênh lệch đi qua tối đa ba cấp duyệt: D1 thủ kho, D2 quản lý, D3 ban giám đốc. Người duyệt có thể duyệt, yêu cầu đếm lại, chuyển lên cấp trên hoặc từ chối." |
 | 7. Phân hệ Nhiệm vụ | "MOD-06: danh sách việc của tôi và của toàn kho, giao việc, nhận việc, đổi mức ưu tiên. Đây là phân hệ hỗ trợ cho nhập, xuất và kiểm kê." |
 | 8. Phân hệ Tồn kho | "Số dư tồn theo mã hàng, vị trí, lô và hạn dùng; lịch sử giao dịch kho; danh sách pallet." |
-| 9. Phân hệ Tổng quan | "MOD-09: số liệu nhiệm vụ, tồn kho, đơn hàng và cảnh báo lô sắp hết hạn. Màn này cần quyền `QL-8.1`: thủ kho, quản lý và ban giám đốc đều xem được, cùng một màn hình và số liệu. Nhân viên và admin không có quyền này, server trả mã 403. Phân quyền được kiểm ở server." |
+| 9. Phân hệ Tổng quan | "MOD-09: số liệu nhiệm vụ, tồn kho, đơn hàng và cảnh báo lô sắp hết hạn. Màn này cần quyền `QL-8.1`: thủ kho, quản lý, ban giám đốc và admin đều xem được, cùng một màn hình và số liệu. Admin chỉ được xem Tổng quan; các màn nghiệp vụ khác của admin vẫn bị chặn. Nhân viên không có quyền này, server trả mã 403. Phân quyền được kiểm ở server." |
 | 10. Phân hệ Tích hợp ERP/TMS | "Bảng đăng nhập lại bằng tài khoản admin. MOD-11: ERP gửi đơn mua, đơn bán sang kho bằng **gói tệp JSON**. Kho gửi phiếu nhận, phiếu xuất ngược lại ERP qua hàng đợi đồng bộ. Hệ thống vận chuyển TMS cấp mã vận đơn. ERP và TMS trong demo là bản giả lập." |
 | 11. Phân hệ Dữ liệu nguồn | "MOD-10, 18 lệnh: 11 danh mục như kho, khu, vị trí, mã hàng, nhà cung cấp, khách hàng; cấu hình kho và người dùng. Tổng cộng 10 phân hệ và 93 lệnh." |
 
@@ -275,7 +276,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 
 > Luồng chính chạy trơn tru. Phần cuối nhóm thử các trường hợp xấu: người dùng nhập sai mật khẩu, kẻ lạ dò tài khoản. Câu hỏi là hệ thống có chặn và **có ghi lại** hay không.
 
-### Đoạn 8. Trường hợp xấu: khóa tài khoản, nhật ký hệ thống (3 phút): bước 32–38
+### Đoạn 8. Trường hợp xấu: khóa tài khoản, nhật ký hệ thống (3 phút): bước 32–39
 
 **Màn hình:** máy B. Bốn bước đầu diễn ra trên màn đăng nhập; chỉ vào thông báo đỏ dưới nút *Đăng nhập* và dòng `LOGIN` mới trong **Nhật ký gói tin** (kết quả 401 hoặc 403).
 
@@ -287,20 +288,40 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | 35. Đăng nhập bằng tài khoản không tồn tại «khach_la» | "Một người lạ thử một tên không có trong hệ thống." | "Thông báo giống hệt trường hợp sai mật khẩu, kể cả dòng 'Còn 4 lần thử'. Server đếm cả tên lạ, nên kẻ dò không so được phản hồi để biết tên nào có thật." |
 | 36. Dữ liệu nguồn → Nhật ký hệ thống: lọc lỗi đăng nhập (`admin`) | "Câu hỏi quan trọng: những lần thất bại vừa rồi có được ghi lại không? Quản trị viên mở **Nhật ký hệ thống**." | "Mỗi lần thất bại là một dòng: giờ, tài khoản, IP máy gửi, lần sai thứ mấy trên 5. Dòng đỏ *Khóa tài khoản* do **Hệ thống** tự thực hiện. Cả tên lạ `khach_la` cũng được ghi. Lỗi trả về client nhưng nhật ký vẫn được lưu: server ghi nhật ký này trong một giao dịch riêng, không bị hủy theo gói lỗi. Dữ liệu lấy qua lệnh `AUDIT_LIST`, chỉ admin dùng được." |
 | 37. Người dùng → chọn nv_kiemke → Mở khóa tài khoản (`admin`) | "Ở tab Người dùng, `nv_kiemke` hiện đỏ, trạng thái *Đã khóa*, sai mật khẩu 5. Quản trị viên xác minh rồi mở khóa." | "Trạng thái về *Đang hoạt động*, đếm lần sai về 0. Thao tác mở khóa cũng được ghi vào nhật ký, kèm tên admin." |
-| 38. Đăng nhập lại bằng mật khẩu đúng (`nv_kiemke`) | "Nhân viên đăng nhập lại." | "Vào được bình thường. Bảng báo **Hết luồng demo**." |
+| 38. Tổng quan → Làm mới (`admin`) | "Quản trị viên cũng cần theo dõi tình hình kho." | "Admin thấy cùng số liệu như ban giám đốc, nhờ quyền `QL-8.1` chỉ để xem. Các màn nghiệp vụ khác của admin vẫn bị chặn: không xem tồn chi tiết, không duyệt, không nhập xuất. Tách quản trị hệ thống khỏi nghiệp vụ kho." |
+| 39. Đăng nhập lại bằng mật khẩu đúng (`nv_kiemke`) | "Nhân viên đăng nhập lại." | "Vào được bình thường." |
 
-### Đoạn 9. Kết thúc (3 phút)
+### Đoạn 9. Sự cố: giao thức, mạng, CSDL (4 phút): bước 40–45
 
-**Màn hình:** máy A, console server. Cuộn lên một đoạn cho thấy các dòng gói tin.
+**Màn hình:** chuyển qua lại giữa máy B (client) và máy A (**màn hình theo dõi server**, tab *Sự cố & CSDL*). Mỗi bước, cho thầy thấy cả hai phía: client nhận lỗi gì, server ghi lại gì.
+
+**Thao tác:** bước 44 và 45 tắt/bật CSDL bằng Docker trên máy A. Máy B chạy mọi bước thì bảng trình diễn hiện lệnh cần gõ: gõ `docker stop abest-wms-postgres` (bước 44) hoặc `docker start abest-wms-postgres` (bước 45) vào PowerShell máy A, đợi lệnh xong rồi bấm **Bước tiếp**.
+
+**Lời nói mở đoạn:**
+
+> Đoạn trước là lỗi của người dùng. Đoạn này nhóm cố tình gây sự cố thật ở ba tầng: gói tin, đường mạng và cơ sở dữ liệu. Yêu cầu là server không được sập, client nhận thông báo rõ ràng, và mọi sự cố đều được ghi lại.
+
+| Bước | Lời nói trước khi bấm | Sau khi chạy, chỉ vào và nói |
+|---|---|---|
+| 40. Gọi lệnh không đủ quyền, lệnh không tồn tại, lệnh thiếu tham số (`thukho`, máy A) | "Thủ kho gửi ba gói sai: một lệnh chỉ admin được dùng, một lệnh không có, một lệnh thiếu tham số." | "Ba mã lỗi khác nhau: **403** `FORBIDDEN`, **404** `UNKNOWN_COMMAND`, **422** `VALIDATION_ERROR`, mỗi mã kèm thông báo tiếng Việt. Kết nối vẫn mở; khung **Nhật ký gói tin** ghi đủ ba lượt." |
+| 41. Một chương trình lạ gửi gói tin rác vào cổng server (máy B) | "Giả sử có một chương trình không đúng giao thức kết nối vào cổng 9000 và gửi dữ liệu linh tinh." | "Server đọc 4 byte độ dài, thấy phần đầu không phải JSON, trả **`PROTOCOL_ERROR`** rồi đóng riêng kết nối đó. Client đang dùng vẫn chạy (gói `PING` trả 200). Trên máy A, tab *Sự cố & CSDL* thêm dòng **Gói tin sai khuôn dạng**." |
+| 42. Mạng của client bị đứt đột ngột (máy B) | "Bây giờ giả lập rút dây mạng: kết nối bị cắt ngang, không chào tạm biệt." | "Client phát hiện **mất kết nối**, quay về màn *Kết nối*, không văng. Máy A ghi **Client ngắt kết nối đột ngột** (`ConnectionResetError`), cổng client của kết nối đó; các client khác không bị ảnh hưởng." |
+| 43. Bấm Kết nối lại, nv_soan đăng nhập (máy B) | "Người dùng bấm *Kết nối* lại." | "Một kết nối TCP mới, cổng client mới, đăng nhập và làm việc tiếp. Máy A hiện thêm dòng kết nối mới." |
+| 44. Tắt CSDL (`docker stop abest-wms-postgres`) → Tổng quan → Làm mới (`thukho`, máy A) | "Sự cố nặng nhất: máy chủ cơ sở dữ liệu tắt. Nhóm dừng hẳn container PostgreSQL." | "Thủ kho bấm *Làm mới*: client nhận **503 `DB_UNAVAILABLE`**, chữ đỏ 'Máy chủ CSDL không phản hồi… Thao tác chưa được ghi, dữ liệu không thay đổi'. Socket server **không sập**, vẫn trả lời. Tab *Sự cố & CSDL* ghi lỗi CSDL, giải thích chuyện gì xảy ra và nên làm gì." |
+| 45. Bật lại CSDL (`docker start`) → Làm mới (`thukho`, máy A) | "Bật lại CSDL." | "Bấm *Làm mới*: chạy bình thường, **không cần khởi động lại server hay client**. Server tự kết nối lại CSDL. Dữ liệu còn nguyên vì nằm trong volume Docker. Bảng báo **Hết luồng demo**." |
+
+### Đoạn 10. Kết thúc (3 phút)
+
+**Màn hình:** máy A, màn hình theo dõi server: tab *Kết nối & yêu cầu* (cuộn lên cho thấy các dòng gói tin), tab *Sự cố & CSDL* (các sự cố vừa gây ở đoạn 9), tab *Hoạt động người dùng*.
 
 **Lời nói:**
 
 > Console ghi lại khoảng 250 gói tin của buổi demo vừa rồi, đồng thời lưu vào file nhật ký trong thư mục `logs`. Mỗi dòng có tên lệnh, kích thước gói, tài khoản, kết quả và thời gian xử lý. Phần lớn các gói được xử lý dưới 50 mili giây; đăng nhập lâu hơn vì phải kiểm mật khẩu bcrypt.
 >
 > Về kiểm thử:
-> - Dự án có 333 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
+> - Dự án có 336 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
 > - Một test nạp socket server trong tiến trình riêng và kiểm tra rằng không có thư viện web nào được nạp: không FastAPI, không Starlette, không Uvicorn.
-> - Một test chạy trọn kịch bản 38 bước thầy vừa xem, trên cửa sổ client thật.
+> - Một test chạy trọn kịch bản 45 bước thầy vừa xem, trên cửa sổ client thật (CSDL tắt/bật được giả lập trong test).
 >
 > Tóm lại, nhóm đã xây dựng:
 > - một socket server tự định nghĩa giao thức gói tin trên TCP, nhận cả gói chuỗi lẫn gói tệp;
@@ -315,9 +336,9 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 >
 > Nhóm em xin cảm ơn thầy và sẵn sàng trả lời câu hỏi.
 
-### Đoạn 10. Hỏi đáp
+### Đoạn 11. Hỏi đáp
 
-- **Màn hình:** máy B. Sau bước 38, cửa sổ client vẫn mở và thao tác tay được, nên có thể trả lời bằng chính ứng dụng.
+- **Màn hình:** máy B. Sau bước 45, cửa sổ client vẫn mở và thao tác tay được, nên có thể trả lời bằng chính ứng dụng.
 - **Câu hỏi về gói tin:** chọn dòng tương ứng trong Nhật ký gói tin.
 - **Câu hỏi về thiết kế:** giở báo cáo chương 8.
 
@@ -337,8 +358,10 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | Quy tắc nghiệp vụ được kiểm tra ở đâu? | Ở server. Ví dụ ở bước 17: `nv_nhan` tự đếm lại bị server chặn với mã 409, dù nút trên client vẫn bấm được. |
 | Hệ thống có ghi lại lỗi, truy cập trái phép không? | Có. Mỗi lần đăng nhập thất bại ghi `LOGIN_FAILED` vào bảng `audit_logs` (giờ, tài khoản hoặc tên đã gõ, IP, lý do, lần sai thứ mấy); lần làm khóa ghi thêm `ACCOUNT_LOCKED`. Các dòng này commit trong giao dịch riêng nên còn lại dù gói trả lỗi. Admin xem ở *Dữ liệu nguồn → Nhật ký hệ thống* (lệnh `AUDIT_LIST`). Thêm vào đó, console server ghi mọi gói tin kèm mã kết quả. Xem bước 36. |
 | Sai mật khẩu nhiều lần thì sao? | Sai liên tiếp 5 lần (cấu hình `MAX_FAILED_LOGIN_ATTEMPTS`) thì tài khoản bị khóa; gõ đúng cũng không vào được cho tới khi admin mở khóa. Đăng nhập đúng trước ngưỡng thì đếm về 0. Bước 32–38. |
+| CSDL hoặc mạng gặp sự cố thì sao? | Server không sập. CSDL tắt: client nhận 503 `DB_UNAVAILABLE`, thao tác chưa được ghi; bật lại CSDL là chạy tiếp, không cần khởi động lại. Gói tin sai khuôn dạng: `PROTOCOL_ERROR`, đóng riêng kết nối đó. Client đứt mạng: client về màn *Kết nối*, server ghi ngắt đột ngột. Mọi sự cố hiện ở tab *Sự cố & CSDL* của màn hình theo dõi server và trong file `logs\server-<ngày giờ>.log`. |
+| Admin xem được những gì? | Quản trị người dùng, danh mục, cấu hình, nhật ký hệ thống (`AD-1`) và xem Tổng quan (`QL-8.1`). Các quyền nghiệp vụ kho khác bị chặn ở server. |
 | FEFO là gì? | First Expired, First Out: lô hết hạn sớm nhất xuất trước. Lô đã hết hạn không được cấp phát. |
-| Kiểm thử thế nào? | 333 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
+| Kiểm thử thế nào? | 336 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
 | Dùng Tailscale (hoặc hotspot) có phải là dùng giao thức web không? | Không. Hotspot chỉ là mạng Wi-Fi chung. Tailscale là mạng riêng ảo ở tầng mạng: mỗi máy có thêm một card mạng với IP `100.x.y.z`. Ứng dụng vẫn mở socket TCP từ client tới cổng 9000 của server và gửi đúng khuôn gói tin của nhóm, không có HTTP hay API nào ở giữa. Đổi sang cùng Wi-Fi thì ứng dụng không phải sửa gì, chỉ đổi địa chỉ `--host`. |
 | Phân công trong nhóm? | Theo README và chương 7 của báo cáo: Bình (lõi, socket server, client desktop, tích hợp), Phước (nhập kho, kiểm kê), Cường (xuất kho), Hiếu (nhiệm vụ, phê duyệt). |
 
@@ -354,4 +377,5 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | Một bước báo lỗi đỏ trên bảng | Bấm **Bước tiếp** để chạy lại. Vẫn lỗi thì bấm **Bỏ qua bước** và làm bước đó bằng tay trên cửa sổ client. |
 | Mạng chậm, báo "Chờ quá 30 giây" | Mở lại trình diễn với `--cho 60`. Dữ liệu đã làm vẫn còn, nên bỏ qua các bước đã xong. |
 | Server bị tắt giữa chừng | Bật lại bằng `.\.venv\Scripts\python.exe -m server.socket_app --log-file logs\server.log`. **Không** chạy lại `chuan_bi_demo.ps1`, vì lệnh đó xóa dữ liệu. Trên client, bấm Kết nối lại. |
+| Bước 44 báo không chạy được `docker` | Bước tắt/bật CSDL phải chạy trên máy A (máy có Docker và CSDL). Chạy trình diễn trên máy A (`--may A`) hoặc một máy; nếu CSDL đang tắt dở, chạy tay `docker start abest-wms-postgres` rồi bấm Bước tiếp. |
 | Hết giờ | Tích **Tự chạy** cho các bước còn lại, vừa chạy vừa tóm tắt. |

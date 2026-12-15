@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import ValidationError
+from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError
 
 from netproto import PROTOCOL_VERSION, Packet
 from server.app.core.database import SessionLocal
@@ -59,6 +60,19 @@ class Reply:
     file_bytes: bytes | None = None
     elapsed_ms: float = 0.0
     extra: dict[str, Any] = field(default_factory=dict)
+
+
+def db_unavailable(exc: BaseException) -> bool:
+    """Lỗi do không nói chuyện được với PostgreSQL (CSDL tắt, mất mạng, bị ngắt giữa chừng).
+
+    Lỗi kết nối của psycopg không có mã SQLSTATE; lỗi khác cùng loại OperationalError như
+    deadlock (40P01) hay hết thời gian câu lệnh (57014) có mã, nên vẫn là 500 như cũ.
+    """
+    if isinstance(exc, DBAPIError) and exc.connection_invalidated:
+        return True
+    if isinstance(exc, (OperationalError, InterfaceError)):
+        return getattr(exc.orig, "sqlstate", None) is None
+    return False
 
 
 def _error(
@@ -122,7 +136,12 @@ class Dispatcher:
             else:
                 status, content = self._dispatch(name, header, packet, conn, extra)
         except Exception as exc:  # lỗi ngoài dự kiến: không làm sập luồng phục vụ client
-            logger.exception("Lỗi khi xử lý lệnh %s", name)
+            if db_unavailable(exc):
+                # một dòng là đủ trên console; traceback đầy đủ ở màn hình theo dõi (--gui)
+                first = str(getattr(exc, "orig", exc)).strip().splitlines()[:1]
+                logger.error("Mất kết nối CSDL khi xử lý lệnh %s: %s", name, "".join(first))
+            else:
+                logger.exception("Lỗi khi xử lý lệnh %s", name)
             # Cho màn hình server (tab "Sự cố & CSDL"): loại lỗi, thông báo, traceback đầy đủ
             extra["exception"] = {
                 "type": type(exc).__name__,
@@ -130,11 +149,19 @@ class Dispatcher:
                 "message": str(exc),
                 "traceback": traceback.format_exc(),
             }
-            status, content = _error(
-                500,
-                "INTERNAL_SERVER_ERROR",
-                "Đã xảy ra lỗi nội bộ hệ thống, vui lòng thử lại sau",
-            )
+            if db_unavailable(exc):
+                status, content = _error(
+                    503,
+                    "DB_UNAVAILABLE",
+                    "Máy chủ CSDL không phản hồi (mất kết nối tới PostgreSQL). Thao tác chưa được "
+                    "ghi, dữ liệu không thay đổi; thử lại khi CSDL hoạt động trở lại",
+                )
+            else:
+                status, content = _error(
+                    500,
+                    "INTERNAL_SERVER_ERROR",
+                    "Đã xảy ra lỗi nội bộ hệ thống, vui lòng thử lại sau",
+                )
         finally:
             request_id_ctx.reset(rid_token)
         reply_header = {

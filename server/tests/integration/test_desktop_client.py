@@ -251,6 +251,6 @@ def test_every_screen_opens_without_error_for_every_role(
         gc.collect()
 
     assert errors == []
-    assert opened["admin"] == ["master_data", "erp"]
+    assert opened["admin"] == ["dashboard", "master_data", "erp"]  # Tổng quan: chỉ xem
     assert "approvals" in opened["thukho"]
     assert packets > 50
