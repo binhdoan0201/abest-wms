@@ -601,6 +601,6 @@ Dùng một hotspot điện thoại riêng của nhóm (cách A ở mục 2.1). 
 | Vẫn không kết nối được | Chuyển sang **một máy**. Trên máy A, mở cửa sổ PowerShell thứ hai và chạy `.\.venv\Scripts\python.exe -m desktop.trinh_dien --cham 2`. Giải thích rằng client vẫn đi qua socket, tới `127.0.0.1:9000`. |
 | Một bước báo lỗi đỏ trên bảng | Bấm **Bước tiếp** để chạy lại. Vẫn lỗi thì bấm **Bỏ qua bước** và làm bước đó bằng tay trên cửa sổ client. |
 | Mạng chậm, báo "Chờ quá 30 giây" | Mở lại trình diễn với `--cho 60`. Dữ liệu đã làm vẫn còn, nên bỏ qua các bước đã xong. |
-| Server bị tắt giữa chừng | Bật lại bằng `.\.venv\Scripts\python.exe -m server.socket_app --log-file logs\server.log`. **Không** chạy lại `chuan_bi_demo.ps1`, vì lệnh đó xóa dữ liệu. Trên client, bấm Kết nối lại. |
+| Server bị tắt giữa chừng | Bật lại bằng `.\.venv\Scripts\python.exe -m server.socket_app --gui --log-file logs\server.log` (có `--gui` để mở lại màn hình theo dõi). **Không** chạy lại `chuan_bi_demo.ps1`, vì lệnh đó xóa dữ liệu. Trên client, bấm Kết nối lại. |
 | Bước 44 báo không chạy được `docker` | Bước tắt/bật CSDL phải chạy trên máy A (máy có Docker và CSDL). Chạy trình diễn trên máy A (`--may A`) hoặc một máy; nếu CSDL đang tắt dở, chạy tay `docker start abest-wms-postgres` rồi bấm Bước tiếp. |
 | Hết giờ | Tích **Tự chạy** cho các bước còn lại, vừa chạy vừa tóm tắt. |
