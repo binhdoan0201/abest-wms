@@ -1,6 +1,6 @@
 # Hướng dẫn chạy demo ABEST WMS trên hai máy
 
-Hướng dẫn dựng hai máy để chạy luồng demo: **máy A** chạy socket server, **máy B** chạy client desktop. Hai máy có thể dùng chung một mạng hoặc ở hai mạng khác nhau. Bản phát hành dùng để demo là tag `v0.1.4-demo`: có chế độ trình diễn tự chạy (mục 4.1) và lệnh chuẩn bị máy chủ (mục 3). Lời dẫn và thứ tự trình bày trước giảng viên: [kich-ban-thuyet-trinh.md](kich-ban-thuyet-trinh.md).
+Hướng dẫn dựng hai máy để chạy luồng demo: **máy A** chạy socket server, **máy B** chạy client desktop. Hai máy có thể dùng chung một mạng hoặc ở hai mạng khác nhau. Bản dùng để demo là nhánh `develop` mới nhất: có chế độ trình diễn tự chạy (mục 4.1) và lệnh chuẩn bị máy chủ (mục 3). Lời dẫn và thứ tự trình bày trước giảng viên: [kich-ban-thuyet-trinh.md](kich-ban-thuyet-trinh.md).
 
 | | Máy A: máy chủ | Máy B: máy client |
 |---|---|---|
@@ -23,7 +23,7 @@ Mở PowerShell trong thư mục muốn đặt mã nguồn:
 ```powershell
 git clone https://github.com/binhdoan0201/abest-wms.git
 cd abest-wms
-git checkout v0.1.4-demo
+git checkout develop
 copy .env.example .env
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r server/requirements.txt
@@ -50,51 +50,144 @@ Cài Python 3.12 từ python.org. Khi cài, giữ tùy chọn **tcl/tk and IDLE*
 ```powershell
 git clone https://github.com/binhdoan0201/abest-wms.git
 cd abest-wms
-git checkout v0.1.4-demo
+git checkout develop
 python -m tkinter
 ```
 
 Lệnh cuối mở một cửa sổ nhỏ nghĩa là Tkinter đã sẵn sàng; đóng cửa sổ đó lại. Client desktop chỉ dùng thư viện có sẵn của Python, nên máy B **không cần** `pip install`.
 
-Máy đã clone từ trước (đang ở bản cũ) thì chỉ cần lấy bản mới:
+Máy đã clone từ trước (đang ở bản cũ, kể cả tag `v0.1.4-demo`) thì chỉ cần lấy bản mới, trên **cả hai máy**:
 
 ```powershell
-git fetch --tags
-git checkout v0.1.4-demo
+git fetch origin
+git checkout develop
+git pull origin develop
 ```
+
+Kiểm tra máy đã đúng bản mới (52 bước, có Phần 7). Máy A dùng `.\.venv\Scripts\python.exe` thay cho `python`:
+
+```powershell
+python scripts\kiem_tra_ban_demo.py
+```
+
+Mọi dòng phải là `[ĐẠT]`. Bảng lệnh kiểm tra từng bước và ý nghĩa từng mục nằm ở mục 2.3 của [kich-ban-thuyet-trinh.md](kich-ban-thuyet-trinh.md). Máy A sau khi `git pull` phải chạy lại `chuan_bi_demo.ps1 -Gui` để nạp lại CSDL.
 
 ---
 
 ## 2. Nối mạng hai máy: chọn một trong hai cách
 
-Mục đích của bước này là để máy B kết nối được tới địa chỉ IP và cổng 9000 của máy A. Cách A dùng khi hai máy cùng mạng, cách B dùng khi hai máy ở hai mạng khác nhau.
+Mục đích của bước này: máy B kết nối được tới địa chỉ IP, cổng 9000 của máy A.
 
-### Cách A: cùng một mạng (dùng khi trình bày)
+- **Cách A, hotspot điện thoại:** dùng khi hai máy ngồi cạnh nhau, như lúc trình bày trên lớp. Đơn giản và nhanh nhất.
+- **Cách B, Tailscale:** dùng khi hai máy ở hai nơi, như lúc diễn tập từ nhà.
 
-1. Cho cả hai máy vào **cùng một Wi-Fi**. Ở trường hoặc nơi công cộng, nên phát **hotspot từ điện thoại** cho cả hai máy, vì Wi-Fi công cộng thường chặn các máy trong mạng kết nối thẳng với nhau (*AP isolation*), dù cùng tên Wi-Fi.
-2. Trên máy A, xem địa chỉ IPv4 của card Wi-Fi:
+| | Cách A: hotspot | Cách B: Tailscale |
+|---|---|---|
+| Cần cài thêm | Không | Tailscale trên cả hai máy |
+| Địa chỉ máy A | IP Wi-Fi, ví dụ `172.20.10.2` | IP Tailscale `100.x.y.z`, giữ nguyên qua các lần |
+| Tốc độ | Nhanh | Chậm hơn, nhất là khi qua máy trung gian (`relay`) |
+| Lệnh trình diễn trên máy B | `--host <IP Wi-Fi máy A> --cham 2` | `--host 100.x.y.z --cho 60 --cham 2` |
+
+### Cách A: chung một mạng bằng hotspot điện thoại (dùng khi trình bày)
+
+Không dùng Wi-Fi của trường hay quán: mạng công cộng thường chặn các máy trong cùng mạng kết nối thẳng với nhau (*AP isolation*), dù cùng tên Wi-Fi.
+
+1. **Bật hotspot trên một điện thoại:**
+   - **iPhone:** Cài đặt → Điểm truy cập cá nhân → bật *Cho phép người khác kết nối*. Nếu có mục *Tối đa hóa tương thích*, bật mục đó để máy cũ thấy được mạng.
+   - **Android:** Cài đặt → Kết nối → Điểm truy cập di động → bật.
+
+   Điện thoại để gần hai máy và cắm sạc.
+2. **Cho cả hai máy vào Wi-Fi của hotspot đó.** Khi Windows hỏi có cho máy khác thấy máy này không, chọn gì cũng được: luật mở cổng 9000 ở mục 1.1 dùng `-Profile Any`, áp cho cả mạng Public.
+3. **Lấy IP Wi-Fi của máy A:** bật server (mục 3) và đọc dòng **"Địa chỉ kết nối"** ứng với card Wi-Fi. Có thể xem bằng `ipconfig`, ở mục **Wireless LAN adapter Wi-Fi**, dòng `IPv4 Address`.
+   - Hotspot iPhone thường cấp `172.20.10.x`; Android thường cấp `192.168.43.x` hoặc `10.x.x.x`.
+   - Bỏ qua các card ảo: `172.24.x.x` (vEthernet của WSL/Docker), `192.168.106.x`, `192.168.198.x` (VMware, VirtualBox).
+   - Mỗi lần đổi mạng, IP máy A đổi theo, nên đọc lại trên console.
+4. **Trên máy B:**
    ```powershell
-   ipconfig
+   Test-NetConnection <IP Wi-Fi máy A> -Port 9000
    ```
-   Lấy dòng `IPv4 Address` trong mục **Wireless LAN adapter Wi-Fi**, ví dụ `192.168.1.3`. Bỏ qua các card ảo (vEthernet, VMware, VirtualBox).
-3. Địa chỉ server dùng là địa chỉ đó cộng cổng 9000, ví dụ `192.168.1.3:9000`.
+   ```powershell
+   python -m desktop.trinh_dien --host <IP Wi-Fi máy A> --cham 2
+   ```
 
 ### Cách B: hai mạng khác nhau (Tailscale)
 
-Khi khác mạng, địa chỉ `192.168.x.x` của máy A chỉ dùng được trong mạng của nó; máy B ở mạng khác không gọi tới được. Tailscale tạo một mạng LAN ảo giữa hai máy: gói tin vẫn đi thẳng qua TCP socket từ client tới server, nên vẫn đúng yêu cầu không dùng HTTP.
+Khi khác mạng, địa chỉ `192.168.x.x` của máy A chỉ dùng được trong mạng của nó. Tailscale tạo một mạng LAN ảo giữa hai máy, mỗi máy một IP dạng `100.x.y.z`. Gói tin vẫn đi thẳng qua TCP socket từ client tới server, nên vẫn đúng yêu cầu không dùng HTTP. Tailscale chỉ là đường mạng, không xử lý gói tin. Bản miễn phí là đủ.
 
-1. Trên **cả hai máy**, tải và cài Tailscale từ `https://tailscale.com/download`.
-2. Đăng nhập Tailscale trên cả hai máy bằng **cùng một tài khoản** (Google, Microsoft hoặc GitHub). Bản miễn phí là đủ.
-3. Trên máy A, lấy địa chỉ Tailscale:
-   ```powershell
-   tailscale ip -4
-   ```
-   Kết quả có dạng `100.x.y.z`. Khi khởi động, server cũng in địa chỉ này trong danh sách "Địa chỉ kết nối".
-4. Địa chỉ server dùng là `100.x.y.z:9000`.
+**B1. Cài Tailscale (cả hai máy).** Mở PowerShell **Run as administrator**, mỗi lần dán **một** lệnh:
 
-Một số lưu ý với cách B:
-- **Chậm hơn cùng mạng:** mỗi gói tin mất thêm vài chục đến vài trăm mili giây tùy đường truyền. Nếu hai mạng không nối thẳng được, Tailscale chuyển tiếp gói tin qua máy trung gian của họ; khi đó `tailscale status` ghi `relay`. Luồng vẫn chạy đúng, chỉ chậm hơn.
-- **Không muốn tạo tài khoản:** có thể dùng ZeroTier hoặc Radmin VPN, cùng ý tưởng mạng LAN ảo; cách làm tương tự.
+```powershell
+Test-Path "C:\Program Files\Tailscale\tailscale.exe"
+```
+
+Ra `True` là đã cài. Ra `False` thì tải và chạy bộ cài chính thức:
+
+```powershell
+Invoke-WebRequest https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe -OutFile "$env:TEMP\tailscale-setup.exe"
+```
+
+```powershell
+Start-Process "$env:TEMP\tailscale-setup.exe"
+```
+
+Trong bộ cài: đồng ý điều khoản, bấm **Install**, bấm **Yes** khi Windows hỏi quyền. Lệnh tải không in gì khi thành công. Nếu tải bằng lệnh không được, mở link trên bằng trình duyệt.
+
+**B2. Đợi dịch vụ chạy, rồi đăng nhập (cả hai máy).** Ngay sau khi cài, dịch vụ cần vài giây để khởi động:
+
+```powershell
+Restart-Service Tailscale
+```
+
+Đợi 10 giây rồi đăng nhập:
+
+```powershell
+& "C:\Program Files\Tailscale\tailscale.exe" up
+```
+
+Lệnh in ra hoặc tự mở link `https://login.tailscale.com/a/...`; đăng nhập bằng Google, Microsoft hoặc GitHub. Cách khác: bấm biểu tượng Tailscale ở khay hệ thống, chọn **Log in**.
+
+Cửa sổ PowerShell mở trước khi cài chưa nhận lệnh `tailscale`, nên tài liệu luôn gọi bằng đường dẫn đầy đủ. Kiểm tra:
+
+```powershell
+& "C:\Program Files\Tailscale\tailscale.exe" status
+```
+
+Danh sách có chính máy đó, kèm IP `100.x.y.z`, là đã vào mạng.
+
+**B3. Máy A lấy IP Tailscale:**
+
+```powershell
+& "C:\Program Files\Tailscale\tailscale.exe" ip -4
+```
+
+Kết quả có dạng `100.x.y.z`. IP này giữ nguyên qua các lần bật máy, kể cả khi đăng nhập lại. Server cũng in IP này trong "Địa chỉ kết nối" nếu bật sau khi Tailscale đã chạy. Server bật trước vẫn nhận kết nối qua Tailscale, vì server lắng nghe `0.0.0.0`.
+
+**B4. Hai máy dùng hai tài khoản khác nhau: máy A chia sẻ máy cho máy B.** Hai máy cùng một tài khoản thì bỏ qua bước này.
+
+1. Trên máy A, mở `https://login.tailscale.com/admin/machines`.
+2. Ở dòng của máy A, bấm **⋯** → **Share…** → **Copy share link**.
+   - **Cẩn thận:** mục **Remove…** nằm ngay cạnh Share. Bấm nhầm Remove thì máy A bị đăng xuất (`tailscale status` ra `Logged out`). Khi đó đăng nhập lại như B2, rồi chia sẻ lại: link cũ mất hiệu lực.
+3. Gửi link cho người dùng máy B. Người dùng máy B mở link bằng trình duyệt **đang đăng nhập đúng tài khoản Tailscale của máy B**, rồi bấm **Accept**.
+4. Trên máy B, `tailscale status` phải có thêm dòng của máy A với IP `100.x.y.z`.
+
+Chia sẻ là một chiều: máy B kết nối được tới máy A, đúng chiều demo cần. Cách khác là mời tài khoản B vào mạng của A (trang quản trị → **Users** → **Invite users**), nhưng khi đó B thấy mọi máy của A.
+
+**B5. Trên máy B:**
+
+```powershell
+Test-NetConnection 100.x.y.z -Port 9000
+```
+
+```powershell
+python -m desktop.trinh_dien --host 100.x.y.z --cho 60 --cham 2
+```
+
+`--cho 60` cho mỗi bước chờ server tới 60 giây, vì qua Tailscale chậm hơn; tham số này không làm demo chậm đi.
+
+**Lưu ý với cách B:**
+- **Chậm hơn cùng mạng:** mỗi gói tin mất thêm vài chục đến vài trăm mili giây. Nếu hai mạng không nối thẳng được, Tailscale chuyển tiếp qua máy trung gian, và `tailscale status` ghi `relay`. Luồng vẫn chạy đúng.
+- **Wi-Fi trường chặn Tailscale:** cho máy đó dùng 4G hoặc hotspot.
+- **Không muốn tạo tài khoản:** có thể dùng ZeroTier hoặc Radmin VPN, cùng ý tưởng mạng LAN ảo.
 
 ### Kiểm tra kết nối (cả hai cách)
 
@@ -115,14 +208,19 @@ Kết quả `TcpTestSucceeded : True` là máy B kết nối được. Nếu ra 
 **Cách nhanh: một lệnh.** Mở Docker Desktop trước, rồi chạy trong thư mục `abest-wms`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1
+powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1 -Gui
 ```
 
-Lệnh này bật CSDL, đặt lại dữ liệu, nạp dữ liệu demo rồi bật socket server ngay trong cửa sổ đó. Có thể thêm các tùy chọn sau:
+Lệnh này bật CSDL, đặt lại dữ liệu, nạp dữ liệu demo rồi bật socket server ngay trong cửa sổ đó.
+
+**Nhật ký server được lưu ra file.** Mọi dòng trên console (kết nối, từng gói tin) được ghi thêm vào `logs\server-<ngày giờ>.log`, ví dụ `logs\server-20261214-142109.log`. Mỗi lần chạy một file riêng, không ghi đè lần trước, nên xem lại được sau buổi demo. Mỗi dòng trong file có cả ngày lẫn giờ, mã hóa UTF-8. Thư mục `logs` không đưa lên git.
+
+Có thể thêm các tùy chọn sau:
 
 - `-TrinhDien`: mở thêm cửa sổ trình diễn tự chạy cho máy A (mục 4.1).
 - `-TrinhDien -MotMay`: một máy làm mọi vai trò.
 - `-GiuDuLieu`: bỏ qua bước đặt lại dữ liệu.
+- `-Gui`: mở thêm màn hình theo dõi server với 3 tab nhật ký: **Kết nối & yêu cầu** (access log), **Sự cố & CSDL** (error log), **Hoạt động người dùng** (audit log). Console và file log vẫn ghi như thường.
 
 `-ExecutionPolicy Bypass` chỉ áp dụng cho lần chạy này, không đổi cài đặt của máy.
 
@@ -132,12 +230,12 @@ Lệnh này bật CSDL, đặt lại dữ liệu, nạp dữ liệu demo rồi b
 docker compose up -d
 & "C:\Program Files\Git\bin\bash.exe" scripts/reset_db.sh
 .\.venv\Scripts\python.exe -m scripts.load_demo
-.\.venv\Scripts\python.exe -m server.socket_app
+.\.venv\Scripts\python.exe -m server.socket_app --log-file logs\server.log
 ```
 
 - `reset_db.sh` xóa và tạo lại CSDL, nạp cấu trúc bảng và dữ liệu gốc. Lệnh gọi `bash` của Git for Windows theo đường dẫn đầy đủ, để không nhầm sang `bash` của WSL. PowerShell hiện nhiều dòng `NOTICE: ... does not exist, skipping` màu đỏ: đó là thông báo bình thường của PostgreSQL. Dòng cuối `[THÀNH CÔNG] Đã reset và seed dữ liệu` là xong.
 - `load_demo` tạo thêm hai tài khoản `nv_nhan2`, `nv_kiemke2` (đếm lại phải do người khác làm) và tồn mẫu trên kệ dãy A02.
-- Server in IP, cổng, rồi chờ client. Giữ nguyên cửa sổ này trong suốt buổi demo.
+- Server in IP, cổng, rồi chờ client. Giữ nguyên cửa sổ này trong suốt buổi demo. `--log-file` ghi thêm nhật ký vào file đó (ghi nối nếu file đã có); bỏ tham số này thì nhật ký chỉ hiện trên màn hình.
 
 Mở client trên cả hai máy (thay bằng địa chỉ server đã lấy ở mục 2):
 
@@ -156,21 +254,25 @@ Thứ tự trình bày theo yêu cầu của giảng viên: **phân hệ → ch�
 
 - **Phần 0** giới thiệu 10 phân hệ, khớp bảng 8.6 (mục 8.5) của báo cáo.
 - **Phần 1–4** là thao tác luồng chính.
+- **Phần 5** là trường hợp xấu của người dùng: sai mật khẩu đến khi khóa, tên lạ, admin xem nhật ký, mở khóa và xem Tổng quan.
+- **Phần 6** là sự cố giao thức, mạng và CSDL: gói sai quyền/lệnh lạ/thiếu tham số, gói rác, client đứt mạng rồi kết nối lại, tắt rồi bật CSDL.
+- **Phần 7** là ngoại lệ client-server và tệp ERP: gửi lệnh sau khi đăng xuất, kết nối tới địa chỉ không có server, hai máy cùng sửa một nhiệm vụ, hai máy cùng xử lý một hồ sơ duyệt, gửi lại tệp PO trùng, gửi tệp PO sai dữ liệu.
 
 ### 4.1. Trình diễn tự chạy
 
-Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê Phần 0 và bốn phần bên dưới. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
+Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê Phần 0 đến Phần 7. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
 
 | Cách chạy | Máy A | Máy B |
 |---|---|---|
-| **Máy A chỉ chạy server, máy B làm mọi vai trò** (khuyên dùng khi thuyết trình) | `scripts\chuan_bi_demo.ps1` rồi để yên cho xem console | `python -m desktop.trinh_dien --host 192.168.1.3` (cách B: `--host 100.x.y.z`) |
-| Mỗi máy một nhóm vai trò (cần hai người bấm) | `scripts\chuan_bi_demo.ps1 -TrinhDien` (trình diễn `--may A`) | `python -m desktop.trinh_dien --host 192.168.1.3 --may B` |
-| Chỉ có một máy | `scripts\chuan_bi_demo.ps1 -TrinhDien -MotMay` | Không dùng |
+| **Máy A chỉ chạy server, máy B làm mọi vai trò** (khuyên dùng khi thuyết trình) | `scripts\chuan_bi_demo.ps1 -Gui` rồi để yên cho xem màn hình theo dõi | `python -m desktop.trinh_dien --host <IP máy A> --cham 2` (cách B thêm `--cho 60`) |
+| Mỗi máy một nhóm vai trò (cần hai người bấm) | `scripts\chuan_bi_demo.ps1 -Gui -TrinhDien` (trình diễn `--may A`) | `python -m desktop.trinh_dien --host <IP máy A> --may B --cham 2` |
+| Chỉ có một máy | `scripts\chuan_bi_demo.ps1 -Gui -TrinhDien -MotMay` | Không dùng |
 
 Cách điều khiển bảng:
 
 - **Bước tiếp ▶** (hoặc phím F8) chạy bước đang tô vàng. Bước đã xong được đánh dấu ✓.
-- **Tự chạy:** tự sang bước sau. Cả 31 bước chạy hết trong khoảng 4 phút; muốn chậm hơn thì thêm `--cham 2`.
+- **Tự chạy:** tự sang bước sau, nghỉ 1,5 giây giữa hai bước. Cả 52 bước chạy hết trong khoảng 7 phút ở tốc độ mặc định.
+- **Tốc độ (`--cham`):** hệ số nhân mọi khoảng nghỉ, mặc định `1`. Ở mức `1`: gõ 0,035 giây mỗi ký tự, nút lõm 0,35 giây trước khi bấm, nghỉ 0,3–1 giây giữa các thao tác trong một bước. **Khi thuyết trình dùng `--cham 2`** (chậm gấp đôi, cả luồng tự chạy khoảng 11 phút, ước tính), để người xem kịp thấy chữ được gõ và nút được bấm.
 - **Hai máy:** mỗi máy chỉ làm bước của mình. Đến bước của máy kia, bảng hiện "Máy B làm…" (hoặc "Máy A làm…"); khi máy kia làm xong thì bấm Bước tiếp.
 - **Khi có lỗi** (ví dụ mạng chậm, quên đặt lại dữ liệu): bảng hiện lỗi màu đỏ và dừng tự chạy. Bấm **Bước tiếp** để chạy lại bước đó, hoặc **Bỏ qua bước** để đi tiếp.
 - **Sau bước cuối:** cửa sổ client vẫn dùng được để thao tác tay, trả lời câu hỏi của giảng viên.
@@ -189,7 +291,7 @@ Phần này chỉ mở màn hình để xem, không ghi dữ liệu. Mỗi bư�
 
 | # | Máy | Tài khoản | Thao tác | Thấy gì | Lệnh socket |
 |---|---|---|---|---|---|
-| 1 | A | (chưa đăng nhập) | Gửi `HELP` | Server trả 92 lệnh, nhóm theo phân hệ: Xác thực 4, Nhập kho 12, Xuất kho 11, Kiểm kê 6, Phê duyệt 9, Nhiệm vụ 11, Tồn kho 6, Tổng quan 3, Tích hợp ERP/TMS 9, Dữ liệu nguồn 18 | `HELP` |
+| 1 | A | (chưa đăng nhập) | Gửi `HELP` | Server trả 93 lệnh, nhóm theo phân hệ: Xác thực 5, Nhập kho 12, Xuất kho 11, Kiểm kê 6, Phê duyệt 9, Nhiệm vụ 11, Tồn kho 6, Tổng quan 3, Tích hợp ERP/TMS 9, Dữ liệu nguồn 18 | `HELP` |
 | 2–9 | A | `thukho` | Lần lượt Xác thực, Nhập kho, Xuất kho, Kiểm kê, Phê duyệt, Nhiệm vụ, Tồn kho, Tổng quan | Màn hình của phân hệ; chức năng, mô đun, lệnh socket trên bảng | `LOGIN`, các lệnh danh sách (`GRN_LIST`, `SO_LIST`…) |
 | 10–11 | A | `admin` | Tích hợp ERP/TMS, Dữ liệu nguồn | Như trên | `MD_LIST`, `SYNC_LOG_LIST`… |
 
@@ -237,6 +339,57 @@ Cột "Lệnh socket" là dòng hiện trên console của máy A khi bấm nút
 | 3 | A | `thukho` | **Phê duyệt** → chọn hồ sơ kiểm kê → *Duyệt* | Hồ sơ đã duyệt | `APPROVAL_APPROVE` |
 | 4 | A | `thukho` | **Kiểm kê** → chọn phiếu → *Đóng phiếu* | Tồn `LOC-A02-04` điều chỉnh 40 → 37, vị trí mở khóa | `CC_CLOSE` |
 
+#### Phần 5: Trường hợp xấu, hệ thống ghi nhật ký (3 phút)
+
+Ngoài luồng chính: người dùng gõ sai mật khẩu đến khi bị khóa, gõ đúng khi đã khóa, kẻ lạ thử một tên không có. Server từ chối từng lần và **ghi mỗi lần vào nhật ký** (bảng `audit_logs`); admin xem lại rồi mở khóa. Ngưỡng khóa là `MAX_FAILED_LOGIN_ATTEMPTS` trong `.env` của server (mặc định 5).
+
+| # | Máy | Tài khoản | Màn → thao tác | Thấy gì | Lệnh socket |
+|---|---|---|---|---|---|
+| 1 | B | (màn đăng nhập) | Gõ `nv_kiemke`, mật khẩu sai → *Đăng nhập* | "Tài khoản hoặc mật khẩu không chính xác. Còn 4 lần thử trước khi tài khoản bị khóa" | `LOGIN` → 401 |
+| 2 | B | (màn đăng nhập) | Gõ sai tiếp | Lần thứ 5: "Sai mật khẩu 5 lần liên tiếp: tài khoản đã bị khóa…" | `LOGIN` → 401 ×3, 403 |
+| 3 | B | (màn đăng nhập) | Gõ đúng `Demo@123456` | Vẫn bị chặn: "Tài khoản đã bị khóa. Liên hệ quản trị viên để mở khóa" | `LOGIN` → 403 |
+| 4 | B | (màn đăng nhập) | Gõ tên không có `khach_la` | Giống hệt sai mật khẩu ("Còn 4 lần thử"), không lộ tài khoản có hay không | `LOGIN` → 401 |
+| 5 | A | `admin` | **Dữ liệu nguồn**, tab *Nhật ký hệ thống* → lọc *Lỗi đăng nhập & khóa tài khoản* | Mỗi lần thất bại một dòng: giờ, tài khoản, IP, "lần sai thứ 1/5…5/5"; dòng *Khóa tài khoản* tô đỏ, người thao tác *Hệ thống*; một dòng `khach_la` | `AUDIT_LIST` |
+| 6 | A | `admin` | Tab *Người dùng* → chọn `nv_kiemke` (đỏ, *Đã khóa*, sai mật khẩu 5) → *Mở khóa tài khoản* | *Đang hoạt động*, sai mật khẩu về 0; nhật ký thêm dòng *Sửa người dùng / mở khóa* | `USER_UPDATE` |
+| 7 | A | `admin` | **Tổng quan** → *Làm mới* | Cùng số liệu như ban giám đốc; admin chỉ xem, các màn nghiệp vụ khác vẫn bị chặn | `DASH_TASKS`, `DASH_INVENTORY`, `DASH_ORDERS` |
+| 8 | B | `nv_kiemke` | Đăng nhập bằng mật khẩu đúng | Vào được hệ thống | `LOGIN` |
+
+Các lần đăng nhập thất bại được ghi bằng một giao dịch riêng nên vẫn còn dù gói trả lỗi; console máy A cũng ghi từng gói `LOGIN` kèm mã 401/403. Bước 1 báo tài khoản đã khóa: lần diễn tập trước khóa mà chưa mở, làm bước 6 trước rồi chạy lại.
+
+#### Phần 6: Sự cố giao thức, mạng và CSDL (4 phút)
+
+Cố tình gây sự cố thật để thấy server không sập, client nhận thông báo rõ ràng và mọi sự cố được ghi lại. Trên máy A, mở tab **Sự cố & CSDL** của màn hình theo dõi (`-Gui`) để chỉ cho người xem.
+
+| # | Máy | Tài khoản | Thao tác | Thấy gì | Server ghi |
+|---|---|---|---|---|---|
+| 1 | A | `thukho` | Gửi 3 gói sai: `AUDIT_LIST` (chỉ admin), `XOA_TOAN_BO_KHO` (không có), `GRN_GET` thiếu `grn_id` | 403 `FORBIDDEN`, 404 `UNKNOWN_COMMAND`, 422 `VALIDATION_ERROR`; kết nối vẫn mở | 3 dòng màu cam ở tab *Kết nối & yêu cầu* |
+| 2 | B | (chương trình lạ) | Mở kết nối mới tới cổng 9000, gửi 19 byte không phải JSON | `PROTOCOL_ERROR`, server đóng riêng kết nối đó; client đang dùng vẫn `PING` được | *Gói tin sai khuôn dạng* ở tab *Sự cố & CSDL* |
+| 3 | B | | Cắt kết nối của client kiểu rút dây mạng (gửi RST) | Client báo *Mất kết nối*, về màn **Kết nối**, không văng | *Client ngắt kết nối đột ngột* (`ConnectionResetError`) |
+| 4 | B | `nv_soan` | Bấm **Kết nối**, đăng nhập | Kết nối mới (cổng client mới), làm việc tiếp | Kết nối mới ở danh sách *Ai đang kết nối* |
+| 5 | A | `thukho` | Máy A: `docker stop abest-wms-postgres`; client: **Tổng quan** → *Làm mới* | 503 `DB_UNAVAILABLE`, chữ đỏ "Máy chủ CSDL không phản hồi… dữ liệu không thay đổi"; server vẫn trả lời | Lỗi CSDL (`OperationalError`) kèm "chuyện gì xảy ra / nên làm gì" |
+| 6 | A | `thukho` | Máy A: `docker start abest-wms-postgres`; client: *Làm mới* | Chạy bình thường, không cần khởi động lại server hay client | Hết lỗi; yêu cầu mới trả 200 |
+
+- **Tắt/bật CSDL khi máy B chạy mọi bước:** máy B không điều khiển được Docker của máy A. Đến bước 5 và 6, bảng trình diễn hiện lệnh cần gõ; người trình bày gõ lệnh đó vào PowerShell máy A rồi bấm **Bước tiếp**. Chạy trình diễn trên máy A (`-TrinhDien`, một máy) thì bảng tự chạy lệnh.
+- **Dữ liệu không mất:** CSDL nằm trong volume Docker `pgdata`; dừng rồi bật container chỉ làm gián đoạn vài giây.
+- **Lỡ dừng giữa chừng mà CSDL còn tắt:** chạy `docker start abest-wms-postgres` trên máy A.
+
+#### Phần 7: Ngoại lệ client-server và tệp ERP (4 phút)
+
+Những ngoại lệ chỉ có ở ứng dụng client-server. Ở bước 4 và 5, "máy khác" là một kết nối socket thứ hai bảng trình diễn tự mở, đăng nhập cùng tài khoản (dữ liệu demo mỗi vai trò chỉ có một tài khoản).
+
+| # | Máy | Tài khoản | Thao tác | Thấy gì | Server ghi |
+|---|---|---|---|---|---|
+| 1 | B | (đăng xuất) | Đăng xuất, rồi gửi `TASK_LIST`, `INV_BALANCES` trên kết nối cũ | 401 `AUTH_REQUIRED`: phiên gắn với kết nối đã hết, kết nối TCP vẫn mở | 2 dòng `[chưa đăng nhập]` → 401 |
+| 2 | B | | **Ngắt kết nối**, gõ `127.0.0.1` và một cổng không có server, bấm **Kết nối** | "Không kết nối được …: máy đích từ chối kết nối, server chưa chạy hoặc sai cổng"; vẫn ở màn **Kết nối** | (không có gì: gói không tới server) |
+| 3 | B | `nv_soan` | Gõ lại địa chỉ đúng (lấy từ lần kết nối thành công gần nhất), **Kết nối**, đăng nhập | Kết nối lại bình thường | Kết nối mới |
+| 4 | A | `thukho` | Tạo nhiệm vụ thử; máy khác đổi ưu tiên thành Khẩn trước; máy này đổi thành Cao với phiên bản cũ | 409 `VERSION_CONFLICT`; tải lại (`TASK_GET`) rồi đổi thì được; nhiệm vụ thử bị hủy | `TASK_PRIORITY` → 409, rồi 200 |
+| 5 | A | `quanly` | Thủ kho (máy khác) đề xuất giảm 1 đơn vị tồn; quanly mở hồ sơ ở màn **Phê duyệt**; máy khác từ chối trước; máy này bấm **Duyệt** | Hộp thoại báo 409 `VERSION_CONFLICT`; *Làm mới* thì hồ sơ rời hàng chờ; tồn không đổi | `APPROVAL_REJECT` 200 (máy khác), `APPROVAL_APPROVE` 409 |
+| 6 | A | `admin` | **Tích hợp ERP**: gửi lại `po-demo-001.json` | `INBOUND_PO_DUPLICATE: Số PO PO-DEMO-001 đã tồn tại` | `ERP_PUSH_PO` + file → 422 |
+| 7 | A | `admin` | **Tích hợp ERP**: gửi `docs/demo/socket/po-loi-du-lieu.json` | 422 `VALIDATION_ERROR` kèm 4 dòng: thiếu `warehouse_code`, `qty_ordered` phải lớn hơn 0, dòng 2 thiếu đơn vị tính và số lượng | `ERP_PUSH_PO` + file → 422 |
+
+- **Dữ liệu demo sau phần 7:** một nhiệm vụ thử ở trạng thái đã hủy và một đề xuất điều chỉnh tồn bị từ chối; tồn kho không đổi.
+- **Bước 5 báo không tạo được đề xuất:** thủ kho đang có một đề xuất chờ duyệt cho mọi dòng tồn (mỗi vị trí, SKU, lô chỉ được một đề xuất chờ). Xử lý hồ sơ đó ở màn **Phê duyệt** rồi chạy lại bước.
+
 Luồng này trùng với test `server/tests/e2e/test_demo_flow_socket.py` và `server/tests/integration/test_desktop_main_flow.py`: hai test xanh thì luồng chạy được. Trước buổi trình bày, phần nhập kho và kiểm kê còn được chạy thử lại qua socket ngày 12/12/2026.
 
 ---
@@ -253,3 +406,9 @@ Luồng này trùng với test `server/tests/e2e/test_demo_flow_socket.py` và `
 | `python -m desktop` báo thiếu `tkinter` | Lúc cài Python bỏ chọn tcl/tk | Cài lại Python từ python.org, giữ tùy chọn tcl/tk |
 | Bảng trình diễn báo "Chờ quá 30 giây" | Mạng chậm (cách B) hoặc server dừng | Xem console máy A; thêm `--cho 60` khi chạy trình diễn |
 | Thao tác chậm vài giây | Cách B đang chuyển tiếp qua máy trung gian (`relay`) | Chấp nhận khi diễn tập; khi trình bày dùng cách A |
+| `tailscale : The term 'tailscale' is not recognized` | Cửa sổ PowerShell mở trước khi cài Tailscale | Gọi bằng đường dẫn đầy đủ `& "C:\Program Files\Tailscale\tailscale.exe" …`, hoặc mở cửa sổ mới |
+| `failed to connect to local tailscaled … 503 … no backend` | Dịch vụ Tailscale vừa cài, chưa khởi động xong | `Restart-Service Tailscale`, đợi 10 giây; vẫn lỗi thì khởi động lại máy |
+| `tailscale status` ra `Logged out` | Chưa đăng nhập, hoặc máy bị **Remove** trên trang Machines | Đăng nhập lại (cách B, bước B2); nếu đã chia sẻ cho máy B thì chia sẻ lại |
+| Máy B không thấy máy A trong `tailscale status` | Chưa Accept link chia sẻ, hoặc Accept bằng tài khoản khác | Mở lại link bằng đúng tài khoản Tailscale của máy B |
+| Dấu nhắc PowerShell đổi thành `>>` | Lệnh dán bị thiếu hoặc bị ngắt dòng | Bấm Ctrl+C, dán lại đúng một lệnh |
+| `cd : Cannot find path …` hoặc `No module named desktop` | Không đứng ở thư mục gốc của code | `cd` vào thư mục chứa `desktop`, `netproto`, `server`; kiểm tra bằng `Test-Path desktop\trinh_dien.py` |

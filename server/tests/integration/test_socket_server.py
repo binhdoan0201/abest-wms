@@ -9,12 +9,14 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.routing import APIRoute
+from sqlalchemy import text
 
 from netproto import recv_packet
 from netproto.client import SocketClient
+from server.app.core.database import SessionLocal
 from server.app.modules.master_data.resources import MASTER_DATA_RESOURCES
 from server.socket_app.commands import COMMANDS
-from server.tests.socket_support import running_socket_server
+from server.tests.socket_support import db_outage, running_socket_server
 
 PASSWORD = "Demo@123456"
 
@@ -41,6 +43,7 @@ WEB_TO_SOCKET = {
     "GET /auth/me": "ME",
     "POST /auth/refresh": "REFRESH_TOKEN",
     "POST /auth/change-password": "CHANGE_PASSWORD",
+    "GET /auth/audit-logs": "AUDIT_LIST",
     "GET /purchase-orders": "PO_LIST",
     "GET /purchase-orders/{po_id}": "PO_GET",
     "GET /asns": "ASN_LIST",
@@ -203,10 +206,35 @@ def test_login_binds_session_to_connection_and_logout_clears_it(addr: tuple[str,
         assert other.request("ME")["error"]["code"] == "AUTH_REQUIRED"
 
 
+def _failed_login_state(username: str) -> tuple[int, int]:
+    """(failed_login_attempts, số dòng audit LOGIN_FAILED) của tài khoản, đọc từ CSDL."""
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                SELECT u.failed_login_attempts,
+                       (SELECT COUNT(*) FROM audit_logs a
+                         WHERE a.action_code = 'LOGIN_FAILED' AND a.actor_user_id = u.user_id)
+                FROM users u WHERE u.username = :username
+                """
+            ),
+            {"username": username},
+        ).one()
+    return int(row[0]), int(row[1])
+
+
 def test_wrong_password_is_rejected(addr: tuple[str, int]) -> None:
+    attempts_before, audits_before = _failed_login_state("thukho")
     with _client(addr) as c:
         res = c.login("thukho", "sai-mat-khau")
     assert not res["ok"] and res["status"] == 401
+    assert res["error"]["code"] == "AUTH_INVALID_CREDENTIALS"
+    # Gói tin bị rollback vì lỗi 401, nhưng lần sai vẫn được ghi nhận
+    assert _failed_login_state("thukho") == (attempts_before + 1, audits_before + 1)
+
+    with _client(addr, "thukho"):  # đăng nhập đúng: đếm lần sai về 0
+        pass
+    assert _failed_login_state("thukho") == (0, audits_before + 1)
 
 
 def test_permissions_and_admin_block_are_enforced(addr: tuple[str, int]) -> None:
@@ -216,6 +244,9 @@ def test_permissions_and_admin_block_are_enforced(addr: tuple[str, int]) -> None
     with _client(addr, "admin") as admin:
         assert admin.request("PO_LIST")["error"]["code"] == "FORBIDDEN"
         assert admin.request("MD_LIST", {"resource": "warehouses"})["ok"]
+        # admin xem được Tổng quan (QL-8.1, chỉ đọc), nhưng không xem được tồn kho chi tiết
+        assert admin.request("DASH_INVENTORY")["ok"]
+        assert admin.request("INV_BALANCES")["error"]["code"] == "FORBIDDEN"
 
 
 def test_validation_unknown_command_and_bad_resource(addr: tuple[str, int]) -> None:
@@ -271,3 +302,28 @@ def test_many_clients_are_served_concurrently_without_mixing_sessions(
     for t in threads:
         t.join(timeout=60)
     assert seen == {u: [u] * 5 for u in users}
+
+
+def test_database_down_gives_503_then_recovers(addr: tuple[str, int]) -> None:
+    """CSDL tắt giữa chừng: client nhận 503 DB_UNAVAILABLE, server không sập; bật lại thì chạy."""
+    with _client(addr, "thukho") as c, db_outage() as outage:
+        assert c.request("DASH_TASKS")["ok"]
+        outage.stop()
+        res = c.request("DASH_TASKS")
+        assert (res["status"], res["error"]["code"]) == (503, "DB_UNAVAILABLE")
+        assert c.request("PING")["ok"], "lệnh không cần CSDL vẫn chạy, kết nối còn nguyên"
+        outage.start()
+        assert c.request("DASH_TASKS")["ok"]
+
+
+def test_non_connection_operational_error_stays_500() -> None:
+    """Deadlock (có SQLSTATE) không bị nhầm là mất CSDL."""
+    from sqlalchemy.exc import OperationalError
+
+    from server.socket_app.dispatcher import db_unavailable
+
+    class Deadlock(Exception):
+        sqlstate = "40P01"
+
+    assert not db_unavailable(OperationalError("UPDATE ...", {}, Deadlock()))
+    assert db_unavailable(OperationalError("SELECT 1", {}, Exception("connection refused")))

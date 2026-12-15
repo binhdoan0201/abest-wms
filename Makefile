@@ -22,7 +22,7 @@ else
     BASH = bash
 endif
 
-.PHONY: help install db-reset db-test lint typecheck test ci run-server run-client run-socket run-socket-client run-desktop
+.PHONY: help install db-reset db-test lint typecheck test ci run-server run-client run-socket run-socket-gui run-socket-client run-desktop
 
 help:
 	@echo "Danh sach cac lenh ho tro:"
@@ -36,6 +36,7 @@ help:
 	@echo "  make run-server   - Khoi chay FastAPI server backend"
 	@echo "  make run-client   - Khoi chay FastAPI client web"
 	@echo "  make run-socket   - Khoi chay socket server TCP (cong 9000)"
+	@echo "  make run-socket-gui - Socket server kem man hinh theo doi 3 tab nhat ky"
 	@echo "  make run-socket-client - Client dong lenh ket noi socket server"
 	@echo "  make run-desktop     - Client desktop (Tkinter) ket noi socket server"
 
@@ -71,6 +72,9 @@ run-client:
 
 run-socket:
 	$(PYTHON) -m server.socket_app
+
+run-socket-gui:
+	$(PYTHON) -m server.socket_app --gui
 
 run-socket-client:
 	$(PYTHON) -m scripts.socket_client

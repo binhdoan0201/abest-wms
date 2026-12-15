@@ -156,6 +156,10 @@ Success: no issues found in 48 source files
 1. **Khóa tài khoản khi sai mật khẩu:**
    - Trong bảng `users` có cột `failed_login_attempts` ghi nhận số lần sai (được tăng khi sai và reset về 0 khi đăng nhập thành công).
    - Tuy nhiên, trong CSDL không có cột cấu hình ngưỡng khóa (ví dụ: `max_failed_logins` trong `warehouse_configs`). Do đó, theo đúng chỉ dẫn của đặc tả: *"Nếu schema có cột đếm lần sai và ngưỡng khóa thì khóa tài khoản theo đó; nếu không có thì bỏ qua và ghi vào báo cáo."*, hệ thống ghi nhận số lần sai vào CSDL và không tự tiện sinh thêm cột ngoài schema đóng băng.
+   - *Cập nhật 12/2026:* đã bật luật khóa mà vẫn không đổi schema: ngưỡng nằm trong cấu hình server
+     `MAX_FAILED_LOGIN_ATTEMPTS` (mặc định 5), sai liên tiếp đủ ngưỡng thì `users.status = LOCKED`; mỗi lần
+     đăng nhập thất bại ghi `LOGIN_FAILED`, lần làm khóa ghi thêm `ACCOUNT_LOCKED` (commit riêng, không mất khi
+     request trả lỗi). Admin mở khóa bằng `PATCH /users/{id}` `status = ACTIVE`. Chi tiết: `docs/api/auth.md`.
 2. **Quyền hạn của Quản trị viên (`admin`):**
    - Tài khoản `admin` có quyền hệ thống `AD-1`. Toàn bộ các quyền nghiệp vụ kho (`NH-1`, `TK-3.2`, `SO-1`, v.v.) bị `require_permission` chặn cứng bằng HTTP 403 `FORBIDDEN` nhằm bảo đảm nguyên tắc phân tách trách nhiệm và bảo mật dữ liệu nghiệp vụ.
 

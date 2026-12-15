@@ -3,7 +3,8 @@
 Quy định kiểm thử bắt buộc theo Mục 8 Quy trình dựng khung:
 (a) 9 tài khoản seed đều đăng nhập được; /auth/me trả đúng role và danh sách quyền khác nhau.
 (b) Test tham số hóa theo từng cặp (vai trò, quyền) trong role_permissions:
-    endpoint thử trả 200 nếu có quyền và 403 FORBIDDEN nếu không; riêng admin bị chặn mọi quyền.
+    endpoint thử trả 200 nếu có quyền và 403 FORBIDDEN nếu không; riêng admin chỉ được AD-1 và
+    xem Tổng quan (QL-8.1), mọi quyền nghiệp vụ khác bị chặn.
 (c) Sai mật khẩu, token hỏng, token hết hạn đều trả đúng mã lỗi.
 (d) Phạm vi kho: tạo kho thứ hai trong test, tài khoản của kho này không thấy dữ liệu của kho kia.
 (e) audit_logs có dòng mới sau một hành động ghi.
@@ -143,7 +144,7 @@ def test_all_9_seed_accounts_login_and_me() -> None:
         role_permissions_seen[expected_role] = perms
 
     # 3. Khẳng định các vai trò khác nhau có danh sách quyền khác nhau
-    assert role_permissions_seen["admin"] == {"AD-1"}
+    assert role_permissions_seen["admin"] == {"AD-1", "QL-8.1"}
     assert role_permissions_seen["nv-nhan"] != role_permissions_seen["nv-cat"]
     assert role_permissions_seen["nv-kiemke"] != role_permissions_seen["quanly"]
     assert len(role_permissions_seen["quanly"]) >= 10
@@ -152,7 +153,7 @@ def test_all_9_seed_accounts_login_and_me() -> None:
 def test_parameterized_role_permissions_matrix(db_session: Session) -> None:
     """(b) Test tham số hóa theo từng cặp (vai trò, quyền): 200 nếu có quyền, 403 nếu không.
 
-    Riêng admin bị chặn mọi quyền nghiệp vụ kho (chỉ được phép AD-1).
+    Riêng admin bị chặn mọi quyền nghiệp vụ kho; chỉ được AD-1 và xem Tổng quan (QL-8.1).
     """
     # 1. Đọc ma trận phân quyền thực tế từ CSDL
     rows = db_session.execute(
@@ -187,8 +188,8 @@ def test_parameterized_role_permissions_matrix(db_session: Session) -> None:
             res = client.get(endpoint, headers=headers)
 
             if role_code == "admin":
-                # Admin chỉ có quyền AD-1, bị chặn mọi quyền nghiệp vụ kho khác
-                if perm == "AD-1":
+                # Admin chỉ có AD-1 và xem Tổng quan, bị chặn mọi quyền nghiệp vụ kho khác
+                if perm in ("AD-1", "QL-8.1"):
                     assert res.status_code == 200, f"Admin phải truy cập được {perm}"
                 else:
                     assert res.status_code == 403, f"Admin phải bị chặn quyền nghiệp vụ {perm}"
@@ -256,6 +257,48 @@ def test_invalid_credentials_and_token_errors() -> None:
     )
     assert expired_res.status_code == 401
     assert expired_res.json()["error"]["code"] == "AUTH_TOKEN_EXPIRED"
+
+
+def _failed_login_state(db: Session, username: str) -> tuple[int, int]:
+    """(failed_login_attempts, số dòng audit LOGIN_FAILED) của tài khoản, đọc snapshot mới."""
+    db.rollback()  # snapshot mới: thấy dữ liệu do request khác vừa commit
+    row = db.execute(
+        text(
+            """
+            SELECT u.failed_login_attempts,
+                   (SELECT COUNT(*) FROM audit_logs a
+                     WHERE a.action_code = 'LOGIN_FAILED' AND a.actor_user_id = u.user_id)
+            FROM users u WHERE u.username = :username;
+            """
+        ),
+        {"username": username},
+    ).one()
+    return int(row[0]), int(row[1])
+
+
+def test_wrong_password_persists_failed_login_counter_and_audit(db_session: Session) -> None:
+    """Sai mật khẩu: vẫn trả 401, nhưng đếm lần sai và audit LOGIN_FAILED được lưu (không rollback);
+    đăng nhập đúng sau đó đưa đếm về 0."""
+    attempts_before, audits_before = _failed_login_state(db_session, "nv_soan")
+
+    for _ in range(2):
+        res = client.post(
+            "/api/v1/auth/login",
+            json={"username": "nv_soan", "password": "WrongPassword123"},
+        )
+        assert res.status_code == 401
+        assert res.json()["error"]["code"] == "AUTH_INVALID_CREDENTIALS"
+
+    attempts_after, audits_after = _failed_login_state(db_session, "nv_soan")
+    assert attempts_after == attempts_before + 2
+    assert audits_after == audits_before + 2
+
+    ok = client.post(
+        "/api/v1/auth/login",
+        json={"username": "nv_soan", "password": "Demo@123456"},
+    )
+    assert ok.status_code == 200
+    assert _failed_login_state(db_session, "nv_soan") == (0, audits_after)
 
 
 def test_warehouse_scope_isolation(db_session: Session) -> None:

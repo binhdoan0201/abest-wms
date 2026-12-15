@@ -9,6 +9,21 @@ nhập đúng vai trò, bấm đúng nút trên màn hình và điền hộp tho
 socket server thật nên console server ghi từng gói tin. Người trình bày bấm **Bước tiếp** (hoặc F8)
 để chạy từng bước, hoặc bật **Tự chạy**.
 
+Phần 5 chạy các trường hợp xấu ngoài luồng chính: gõ sai mật khẩu đến khi tài khoản bị khóa, gõ đúng
+khi đã khóa, đăng nhập bằng tài khoản không tồn tại. Sau đó admin mở **Nhật ký hệ thống** cho người
+xem thấy mỗi lần thất bại đều được ghi (giờ, tài khoản, IP, lần sai thứ mấy), rồi mở khóa tài khoản
+và xem Tổng quan (admin chỉ được xem, không có quyền nghiệp vụ).
+
+Phần 6 gây sự cố thật ở tầng giao thức, mạng và CSDL: gọi lệnh không đủ quyền, lệnh lạ, thiếu tham
+số; một chương trình lạ gửi gói tin rác; client bị đứt mạng đột ngột rồi kết nối lại; tắt CSDL
+(``docker stop``) cho client nhận lỗi 503 rồi bật lại. Server không sập; màn hình theo dõi server
+(``--gui``) ghi từng sự cố vào tab "Sự cố & CSDL". Bước tắt CSDL chạy trên máy A (máy có Docker).
+
+Phần 7 chạy các ngoại lệ còn lại giữa client và server: gửi lệnh khi đã đăng xuất (phiên gắn
+với kết nối); kết nối tới địa chỉ không có server; hai máy cùng sửa một nhiệm vụ và cùng xử lý một
+hồ sơ duyệt (máy chậm hơn nhận 409 ``VERSION_CONFLICT``); gửi lại tệp PO đã gửi; gửi tệp PO sai dữ
+liệu. "Máy khác" là một kết nối socket thứ hai mở ngay trong bước, đăng nhập cùng tài khoản.
+
 Chạy hai máy: mỗi máy chỉ làm bước của mình; bước của máy kia hiện "Máy A làm" hoặc "Máy B làm",
 bấm Bước tiếp khi máy kia đã xong. Kịch bản cần dữ liệu demo mới nạp (``scripts/chuan_bi_demo.ps1``
 hoặc ``reset_db.sh`` + ``load_demo``): mỗi số chứng từ ERP chỉ gửi được một lần.
@@ -18,8 +33,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
+import struct
+import subprocess
 import time
 import tkinter as tk
+import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,11 +46,14 @@ from tkinter import ttk
 from typing import Any
 
 from desktop import theme
+from netproto.client import SocketClient
 
 Row = dict[str, Any]
 SAMPLE_DIR = Path(__file__).resolve().parents[1] / "docs" / "demo" / "socket"
 PO_FILE = SAMPLE_DIR / "po-demo-001.json"
 SO_FILE = SAMPLE_DIR / "so-demo-001.json"
+BAD_PO_FILE = SAMPLE_DIR / "po-loi-du-lieu.json"  # tệp PO sai dữ liệu cho phần 7
+PASSWORD = "Demo@123456"  # mật khẩu chung của tài khoản demo (dữ liệu thử, không phải bí mật)
 COUNT_LOCATION = "LOC-A02-04"
 
 
@@ -245,10 +267,33 @@ class Player:
         app.user_entry.delete(0, "end")
         self.type_into(app.user_entry, who)
         app.pass_entry.delete(0, "end")
-        self.type_into(app.pass_entry, "Demo@123456")
+        self.type_into(app.pass_entry, PASSWORD)
         self.press(app.login_btn)
         self.wait(lambda: app.user is not None, f"đăng nhập {who}")
         self.pump(0.8)
+
+    def attempt_login(self, who: str, password: str) -> str:
+        """Gõ tài khoản, mật khẩu ở màn đăng nhập; trả về thông báo lỗi server hiện dưới nút."""
+        app = self.app
+        if app.user is not None:
+            self.click("Đăng xuất", app)
+            self.wait(lambda: app.user is None and hasattr(app, "user_entry"), "về màn đăng nhập")
+        self.pump(0.4)
+        app.login_msg.configure(text="")
+        app.user_entry.delete(0, "end")
+        self.type_into(app.user_entry, who)
+        app.pass_entry.delete(0, "end")
+        self.type_into(app.pass_entry, password)
+        self.press(app.login_btn)
+        self.wait(
+            lambda: app.user is not None or bool(app.login_msg.cget("text")),
+            f"server trả lời đăng nhập {who}",
+        )
+        if app.user is not None:
+            raise StepFailed(f"Server cho {who} đăng nhập, không chặn như mong đợi")
+        message = str(app.login_msg.cget("text"))
+        self.pump(1.2)
+        return message
 
     def screen(self, screen_id: str, tab: str | None = None) -> Any:
         app = self.app
@@ -398,17 +443,21 @@ def _dashboard(p: Player) -> None:
     p.wait(what="tải tổng quan")
 
 
+def _push_file(p: Player, path: Path) -> str:
+    """Chọn tệp ở màn Tích hợp ERP, bấm Gửi; trả về dòng kết quả server hiện dưới nút."""
+    s = p.screen("erp")
+    s.set_file(path)
+    p.pump(1.0)
+    p.click("Gửi file sang server", s)
+    p.wait(lambda: "Đang gửi" not in s.push_result.cget("text"), "server nhận file")
+    return str(s.push_result.cget("text"))
+
+
 def _erp_push(kind: str) -> Callable[[Player], None]:
     def run(p: Player) -> None:
-        s = p.screen("erp")
-        s.set_file(sample(kind))
-        p.pump(1.0)
-        p.click("Gửi file sang server", s)
-        p.wait(lambda: "Đang gửi" not in s.push_result.cget("text"), "server nhận file")
-        if "Server nhận" not in s.push_result.cget("text"):
-            raise StepFailed(
-                f"{s.push_result.cget('text')}. Chạy lại bước chuẩn bị dữ liệu demo rồi thử lại."
-            )
+        result = _push_file(p, sample(kind))
+        if "Server nhận" not in result:
+            raise StepFailed(f"{result}. Chạy lại bước chuẩn bị dữ liệu demo rồi thử lại.")
         p.pump(1.0)
 
     return run
@@ -644,6 +693,601 @@ def _cc_close(p: Player) -> None:
     p.pump(1.0)
 
 
+# ---------------------------------------------------------------------- phần 5: trường hợp xấu
+LOCK_USER = "nv_kiemke"  # tài khoản bị khóa thử (đã xong việc ở phần 4)
+UNKNOWN_USER = "khach_la"  # tên không có trong hệ thống
+WRONG_PASSWORD = "nham-mat-khau"
+LOCKED_TEXT = "đã bị khóa"
+
+
+def _wrong_password_once(p: Player) -> None:
+    message = p.attempt_login(LOCK_USER, WRONG_PASSWORD)
+    if LOCKED_TEXT in message:
+        raise StepFailed(
+            f"{LOCK_USER} đang bị khóa từ lần chạy trước: admin mở khóa ở Dữ liệu nguồn → "
+            "Người dùng rồi chạy lại bước này"
+        )
+    if "Còn" not in message:
+        raise StepFailed(f"Server không báo số lần thử còn lại: {message}")
+    p.note = f"Server từ chối (401): {message}\nConsole server ghi gói LOGIN trả 401."
+
+
+def _wrong_password_until_locked(p: Player) -> None:
+    tries: list[str] = []
+    for _ in range(10):
+        message = p.attempt_login(LOCK_USER, WRONG_PASSWORD)
+        tries.append(message)
+        p.panel.detail.configure(text=f"Lần gõ sai tiếp theo: {message}")
+        if LOCKED_TEXT in message:
+            break
+    else:
+        raise StepFailed("Gõ sai 10 lần mà tài khoản chưa bị khóa")
+    p.note = f"Gõ sai thêm {len(tries)} lần. Lần cuối (403): {tries[-1]}"
+
+
+def _correct_password_while_locked(p: Player) -> None:
+    message = p.attempt_login(LOCK_USER, PASSWORD)
+    if LOCKED_TEXT not in message:
+        raise StepFailed(f"Server không báo tài khoản bị khóa: {message}")
+    p.note = f"Mật khẩu đúng vẫn bị chặn (403): {message}"
+
+
+def _unknown_user(p: Player) -> None:
+    message = p.attempt_login(UNKNOWN_USER, WRONG_PASSWORD)
+    p.note = (
+        f"Server từ chối (401): {message}\n"
+        "Giống hệt sai mật khẩu với tài khoản thật, nên không đoán được tên nào có thật;\n"
+        "server vẫn ghi lại tên đã gõ và IP."
+    )
+
+
+def _audit_tab(p: Player) -> tuple[Any, int]:
+    from desktop.screens.lists import AUDIT_TAB
+
+    s = p.screen("master_data", AUDIT_TAB)
+    return s, [t.title for t in s.visible].index(AUDIT_TAB)
+
+
+def _audit_view(p: Player) -> None:
+    s, i = _audit_tab(p)
+    box = s.filters[i]
+    box.focus_set()
+    box.current(1)  # Lỗi đăng nhập & khóa tài khoản
+    box.event_generate("<<ComboboxSelected>>")
+    p.pump(0.3)
+    p.wait(what="tải nhật ký")
+    rows: list[Row] = list(s.tables[i].rows)
+
+    def about(r: Row, name: str) -> bool:
+        values = r.get("new_values")
+        typed = values.get("username") if isinstance(values, dict) else None
+        return name in (r.get("target_username"), typed)
+
+    # chỉ đếm lượt chạy này: lần khóa mới nhất, các lần sai 1..N trước nó và mọi dòng sau nó
+    mine = [r for r in rows if about(r, LOCK_USER)]  # mới nhất trước
+    lock_at = next(
+        (n for n, r in enumerate(mine) if r.get("action_code") == "ACCOUNT_LOCKED"), None
+    )
+    if lock_at is None:
+        raise StepFailed(f"Nhật ký chưa có dòng khóa tài khoản của {LOCK_USER}")
+    run = mine[: lock_at + 1]
+    for r in mine[lock_at + 1 :]:
+        if r.get("action_code") != "LOGIN_FAILED":
+            break  # lần khóa của lượt chạy trước
+        run.append(r)
+        values = r.get("new_values")
+        if isinstance(values, dict) and values.get("failed_login_attempts") == 1:
+            break
+    locked = [mine[lock_at]]
+    failed = [r for r in run if r.get("action_code") == "LOGIN_FAILED"]
+    since = int(locked[0].get("audit_id") or 0)
+    unknown = [r for r in rows if about(r, UNKNOWN_USER) and int(r.get("audit_id") or 0) > since]
+    idx = rows.index(locked[0])
+    s.tables[i].tree.selection_set(str(idx))
+    s.tables[i].tree.see(str(idx))
+    p.pump(1.5)
+    ips = sorted({str(r.get("ip_address")) for r in failed if r.get("ip_address")})
+    p.note = (
+        f"Nhật ký (bảng audit_logs, lệnh AUDIT_LIST):\n"
+        f"  • {len(failed)} dòng Đăng nhập thất bại của {LOCK_USER}"
+        " (sai mật khẩu, gõ khi đã khóa)\n"
+        f"  • {len(locked)} dòng Khóa tài khoản, người thao tác: Hệ thống (tô đỏ)\n"
+        f"  • {len(unknown)} dòng tên không tồn tại «{UNKNOWN_USER}»\n"
+        f"Mỗi dòng có giờ, IP máy gửi ({', '.join(ips) or 'không rõ'}), lần sai thứ mấy."
+    )
+
+
+def _unlock(p: Player) -> None:
+    from desktop.screens.lists import USERS_TAB
+
+    s = p.screen("master_data", USERS_TAB)
+    table = s.users_table
+    p.wait(what="tải người dùng")
+    rows: list[Row] = list(table.rows)
+    idx = next((n for n, r in enumerate(rows) if r.get("username") == LOCK_USER), None)
+    if idx is None:
+        raise StepFailed(f"Không thấy {LOCK_USER} trong danh sách người dùng")
+    if rows[idx].get("status") == "ACTIVE":
+        raise StepFailed(f"{LOCK_USER} không ở trạng thái khóa")
+    table.tree.selection_set(str(idx))
+    table.tree.see(str(idx))
+    p.pump(0.8)
+    p.press(s.unlock_btn)
+
+    def unlocked() -> bool:
+        return any(
+            r.get("username") == LOCK_USER
+            and r.get("status") == "ACTIVE"
+            and not r.get("failed_login_attempts")
+            for r in table.rows
+        )
+
+    p.wait(unlocked, "mở khóa")
+    p.note = (
+        f"{LOCK_USER}: Đang hoạt động, sai mật khẩu về 0; nhật ký ghi thêm dòng Sửa người dùng."
+    )
+    p.pump(1.0)
+
+
+def _login_again(p: Player) -> None:
+    p.note = f"{LOCK_USER} đăng nhập lại được sau khi admin mở khóa."
+    p.pump(1.0)
+
+
+def _dashboard_admin(p: Player) -> None:
+    s = p.screen("dashboard")
+    p.click("Làm mới", s)
+    p.wait(what="tải tổng quan")
+    p.note = (
+        "Admin thấy cùng số liệu như ban giám đốc (quyền QL-8.1, chỉ xem). "
+        "Các màn nghiệp vụ khác vẫn bị chặn: admin không xem tồn kho chi tiết, không duyệt, "
+        "không xuất nhập."
+    )
+    p.pump(1.0)
+
+
+# ---------------------------------------------------------------------- phần 6: sự cố
+DB_CONTAINER = "abest-wms-postgres"
+
+
+def _docker(*args: str) -> str:
+    try:
+        done = subprocess.run(
+            ["docker", *args], capture_output=True, text=True, timeout=60, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise StepFailed(
+            f"Không chạy được docker ({exc}). Bước này chạy trên máy A, máy có CSDL Docker."
+        ) from exc
+    if done.returncode != 0:
+        raise StepFailed(f"docker {' '.join(args)}: {done.stderr.strip() or done.stdout.strip()}")
+    return done.stdout.strip()
+
+
+def db_stop() -> None:
+    """Tắt CSDL thật (container PostgreSQL); dữ liệu nằm trong volume nên không mất."""
+    _docker("stop", "-t", "5", DB_CONTAINER)
+
+
+def db_start() -> None:
+    _docker("start", DB_CONTAINER)
+    end = time.monotonic() + 60
+    while time.monotonic() < end:
+        if _docker("inspect", "-f", "{{.State.Health.Status}}", DB_CONTAINER) == "healthy":
+            return
+        time.sleep(1)
+    raise StepFailed("CSDL chưa sẵn sàng sau 60 giây: xem docker ps trên máy A")
+
+
+# test thay bằng hàm giả lập CSDL tắt/bật trong tiến trình
+DB_STOP: Callable[[], None] = db_stop
+DB_START: Callable[[], None] = db_start
+
+
+def _calls(p: Player, calls: list[tuple[str, dict[str, Any]]]) -> list[Row]:
+    """Gửi lần lượt các lệnh qua kết nối của client; trả về phản hồi (lỗi hoặc thành công)."""
+    got: list[Row] = []
+    for cmd, data in calls:
+        p.app.net.call(
+            cmd,
+            data,
+            on_ok=lambda _d, r, cmd=cmd: got.append({"cmd": cmd, "status": r.get("status")}),
+            on_err=lambda e, cmd=cmd: got.append({"cmd": cmd, **e}),
+        )
+    p.wait(lambda: len(got) == len(calls), "server trả lời")
+    return got
+
+
+def _bad_requests(p: Player) -> None:
+    got = _calls(
+        p,
+        [
+            ("AUDIT_LIST", {}),  # chỉ admin (AD-1)
+            ("XOA_TOAN_BO_KHO", {}),  # lệnh không tồn tại
+            ("GRN_GET", {}),  # thiếu grn_id
+        ],
+    )
+    codes = [str(r.get("code")) for r in got]
+    if codes != ["FORBIDDEN", "UNKNOWN_COMMAND", "VALIDATION_ERROR"]:
+        raise StepFailed(f"Server trả mã khác mong đợi: {codes}")
+    lines = [f"  • {r['cmd']}: {r['code']}: {r.get('message', '')}" for r in got]
+    p.note = (
+        "Server từ chối cả ba, kết nối vẫn mở:\n"
+        + "\n".join(lines)
+        + "\nKhung Nhật ký gói tin ở client có đủ ba lượt hỏi đáp."
+    )
+    p.pump(1.5)
+
+
+def _garbage_packet(p: Player) -> None:
+    host, port = p.app.server
+    with socket.create_connection((str(host), int(port)), timeout=10) as raw:
+        body = b"day khong phai JSON"
+        raw.sendall(struct.pack("!I", len(body)) + body)
+        head = raw.recv(4)
+        size = struct.unpack("!I", head)[0] if len(head) == 4 else 0
+        data = b""
+        while len(data) < size:
+            chunk = raw.recv(size - len(data))
+            if not chunk:
+                break
+            data += chunk
+        closed = raw.recv(1) == b""
+    reply = json.loads(data.decode("utf-8")) if data else {}
+    code = (reply.get("error") or {}).get("code")
+    if code != "PROTOCOL_ERROR" or not closed:
+        raise StepFailed(f"Server không trả PROTOCOL_ERROR rồi đóng kết nối: {reply}")
+    ok = _calls(p, [("PING", {})])
+    if ok[0].get("status") != 200:
+        raise StepFailed(f"Client đang dùng bị ảnh hưởng: {ok[0]}")
+    p.note = (
+        f"Chương trình lạ gửi {len(body)} byte không phải JSON. Server trả {code} "
+        f"({reply['error'].get('message', '')}) rồi đóng riêng kết nối đó.\n"
+        "Client đang dùng vẫn chạy bình thường (PING trả 200)."
+    )
+    p.pump(1.5)
+
+
+def _network_drop(p: Player) -> None:
+    app = p.app
+    client = app.net.client
+    sock = getattr(client, "_sock", None)
+    if sock is None:
+        raise StepFailed("Client chưa kết nối")
+    lost: list[str] = []
+
+    def on_disconnect(message: str) -> None:  # thay hộp thoại "Mất kết nối" bằng dòng trên bảng
+        lost.append(message)
+        app.user = None
+        app.local = None
+        app.show_connect()
+
+    saved = app.net.on_disconnect
+    app.net.on_disconnect = on_disconnect
+    try:
+        # đóng kiểu "rút dây mạng": gửi RST thay vì chào tạm biệt, server thấy kết nối bị cắt
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        sock.close()
+        app.net.call("PING")
+        p.wait(lambda: bool(lost), "client phát hiện mất kết nối")
+    finally:
+        app.net.on_disconnect = saved
+    p.note = (
+        f"Client báo: {lost[0]}. Cửa sổ quay về màn Kết nối, không văng.\n"
+        "Server ghi: client ngắt kết nối đột ngột (ConnectionResetError); "
+        "các client khác chạy tiếp."
+    )
+    p.pump(1.5)
+
+
+def _reconnect(p: Player) -> None:
+    app = p.app
+    if app.net.connected:
+        raise StepFailed("Client vẫn đang kết nối, không cần kết nối lại")
+    p.press(app.connect_btn)
+    p.wait(lambda: app.local is not None and hasattr(app, "user_entry"), "kết nối lại")
+    p.pump(0.6)
+    p.login(RECONNECT_USER)
+    p.note = f"Kết nối mới (cổng client {app.local[1]}), {RECONNECT_USER} đăng nhập và làm tiếp."
+    p.pump(1.0)
+
+
+def _refresh_errors(p: Player) -> list[str]:
+    """Bấm Làm mới Tổng quan; trả về lỗi server (màn hiện dòng chữ đỏ phía trên cảnh báo)."""
+    s = p.screen("dashboard")
+    p.click("Làm mới", s)
+    p.wait(what="server trả lời")
+    p.pump(0.5)
+    return list(s.errors.values())
+
+
+DB_DOWN_TEXT = "Máy chủ CSDL không phản hồi"
+
+
+def server_is_local(host: str) -> bool:
+    """Server chạy trên chính máy này (được điều khiển Docker của CSDL)?"""
+    try:
+        ip = socket.gethostbyname(host)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect((ip, 9))  # UDP connect không gửi gói nào, chỉ chọn đường đi
+            return bool(ip.startswith("127.") or probe.getsockname()[0] == ip)
+    except OSError:
+        return False
+
+
+def _db_control(p: Player, action: Callable[[], None], command: str) -> None:
+    """Tắt/bật CSDL: tự làm nếu server ở máy này, không thì nhờ người trình bày gõ trên máy A."""
+    if server_is_local(str(p.app.server[0])):
+        p.panel.detail.configure(text=f"Đang chạy: {command} …")
+        p.pump(0.2)
+        action()
+        return
+    p.panel.show(
+        f"Trên máy A (máy server), gõ: {command}",
+        "Trình diễn đang chạy ở máy khác máy server nên không tự điều khiển được Docker của CSDL. "
+        "Gõ lệnh trên vào PowerShell máy A, đợi lệnh chạy xong (bật lại thì chờ thêm khoảng 5 "
+        "giây cho CSDL sẵn sàng) rồi bấm Bước tiếp.",
+    )
+    p.wait_go()
+
+
+def _db_down(p: Player) -> None:
+    _db_control(p, DB_STOP, f"docker stop {DB_CONTAINER}")
+    errors = _refresh_errors(p)
+    if not errors or not all(DB_DOWN_TEXT in e for e in errors):
+        raise StepFailed(f"Mong đợi lỗi DB_UNAVAILABLE, server trả: {errors or 'thành công'}")
+    p.note = (
+        f"CSDL đã tắt. Client nhận 503 DB_UNAVAILABLE, hiện chữ đỏ trên Tổng quan: {errors[0]}\n"
+        "Server vẫn chạy, không văng; tab Sự cố & CSDL trên màn hình server ghi lỗi kèm cách xử lý."
+    )
+    p.pump(1.5)
+
+
+def _db_up(p: Player) -> None:
+    _db_control(p, DB_START, f"docker start {DB_CONTAINER}")
+    errors = _refresh_errors(p)
+    if errors:
+        raise StepFailed(f"CSDL bật lại nhưng server vẫn báo lỗi: {errors[0]}")
+    p.note = "CSDL chạy lại; Làm mới thành công, không cần khởi động lại server hay client."
+    p.pump(1.0)
+
+
+RECONNECT_USER = "nv_soan"
+
+
+# ---------------------------------------------------------------- phần 7: ngoại lệ client-server
+def _ask(p: Player, cmd: str, data: Row | None = None) -> Row:
+    """Gửi một lệnh qua kết nối của client; trả về ``{"ok", "data"}`` hoặc lỗi server."""
+    got: list[Row] = []
+    p.app.net.call(
+        cmd,
+        data or {},
+        on_ok=lambda d, _r: got.append({"ok": True, "data": d}),
+        on_err=lambda e: got.append({"ok": False, **e}),
+    )
+    p.wait(lambda: bool(got), f"server trả lời {cmd}")
+    return got[0]
+
+
+def _other_client(p: Player, who: str) -> SocketClient:
+    """Kết nối socket thứ hai tới cùng server: đóng vai một máy khác dùng cùng tài khoản."""
+    host, port = p.app.server
+    other = SocketClient(str(host), int(port), timeout=30)
+    other.connect()
+    reply = other.login(who, PASSWORD)
+    if not reply.get("ok"):
+        other.close()
+        raise StepFailed(f"Máy khác không đăng nhập được {who}: {reply.get('error')}")
+    return other
+
+
+def _logout(p: Player) -> None:
+    app = p.app
+    if app.user is not None:
+        p.click("Đăng xuất", app)
+        p.wait(lambda: app.user is None and hasattr(app, "user_entry"), "về màn đăng nhập")
+        p.pump(0.6)
+
+
+def _not_logged_in(p: Player) -> None:
+    _logout(p)
+    got = _calls(p, [("TASK_LIST", {}), ("INV_BALANCES", {})])
+    codes = [str(r.get("code")) for r in got]
+    if codes != ["AUTH_REQUIRED", "AUTH_REQUIRED"]:
+        raise StepFailed(f"Server không chặn lệnh khi chưa đăng nhập: {codes}")
+    port = p.app.local[1] if p.app.local else "?"
+    p.note = (
+        f"Kết nối vẫn mở (cổng client {port}) nhưng phiên đăng nhập gắn với kết nối đã bị xóa khi "
+        f"đăng xuất. Cả hai lệnh nhận 401 AUTH_REQUIRED: {got[0].get('message', '')}.\n"
+        "Không cần token: server biết ai đang dùng nhờ kết nối, đăng xuất là hết quyền ngay."
+    )
+    p.pump(1.5)
+
+
+def _free_port() -> int:
+    """Một cổng trên máy này không có chương trình nào nghe."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def _set_entry(p: Player, entry: Any, value: str) -> None:
+    entry.delete(0, "end")
+    p.type_into(entry, value)
+
+
+def _no_server(p: Player) -> None:
+    app = p.app
+    _logout(p)
+    p.click("Ngắt kết nối", app)
+    p.wait(lambda: app.local is None and app.connect_btn.winfo_exists(), "về màn Kết nối")
+    p.pump(0.6)
+    port = _free_port()
+    _set_entry(p, app.host_entry, "127.0.0.1")
+    _set_entry(p, app.port_entry, str(port))
+    p.press(app.connect_btn)
+    p.wait(lambda: bool(app.connect_msg.cget("text")), "client báo lỗi kết nối")
+    if app.local is not None:
+        raise StepFailed(f"Có chương trình đang nghe ở 127.0.0.1:{port}")
+    p.note = (
+        f"Không có server nào ở 127.0.0.1:{port}. Client báo: {app.connect_msg.cget('text')}\n"
+        "Cửa sổ vẫn ở màn Kết nối, không treo, không văng; sửa địa chỉ là kết nối lại được."
+    )
+    p.pump(1.5)
+
+
+def _connect_back(p: Player) -> None:
+    from desktop.app import load_settings
+
+    app = p.app
+    saved = load_settings()  # địa chỉ của lần kết nối thành công gần nhất
+    if not saved.get("host") or not saved.get("port"):
+        raise StepFailed("Không biết địa chỉ server: gõ lại IP, cổng rồi bấm Bước tiếp")
+    _set_entry(p, app.host_entry, str(saved["host"]))
+    _set_entry(p, app.port_entry, str(saved["port"]))
+    _reconnect(p)
+
+
+def _task_conflict(p: Player) -> None:
+    created = _ask(
+        p,
+        "TASK_CREATE",
+        {
+            "body": {
+                "task_type": "INTERNAL_MOVE",
+                "stage": "CAT_HANG",
+                "ref_doc_type": "DEMO",
+                "ref_doc_id": str(uuid.uuid4()),
+            }
+        },
+    )
+    if not created["ok"]:
+        raise StepFailed(f"Không tạo được nhiệm vụ thử: {created.get('message')}")
+    task_id, version = created["data"]["task_id"], created["data"]["version_no"]
+    with _other_client(p, str(p.app.user["username"])) as other:
+        first = other.request(
+            "TASK_PRIORITY",
+            {"task_id": task_id, "body": {"priority": "URGENT", "version_no": version}},
+        )
+    if not first.get("ok"):
+        raise StepFailed(f"Máy khác không đổi được ưu tiên: {first.get('error')}")
+    late = _ask(
+        p,
+        "TASK_PRIORITY",
+        {"task_id": task_id, "body": {"priority": "HIGH", "version_no": version}},
+    )
+    if late.get("code") != "VERSION_CONFLICT":
+        raise StepFailed(f"Mong đợi VERSION_CONFLICT, server trả: {late}")
+    fresh = _ask(p, "TASK_GET", {"task_id": task_id})["data"]
+    retry = _ask(
+        p,
+        "TASK_PRIORITY",
+        {"task_id": task_id, "body": {"priority": "HIGH", "version_no": fresh["version_no"]}},
+    )
+    if not retry["ok"]:
+        raise StepFailed(f"Tải lại rồi sửa vẫn lỗi: {retry.get('message')}")
+    _ask(  # dọn nhiệm vụ thử
+        p,
+        "TASK_CANCEL",
+        {
+            "task_id": task_id,
+            "body": {
+                "cancel_reason": "Nhiệm vụ thử của phần trình diễn",
+                "version_no": retry["data"]["version_no"],
+            },
+        },
+    )
+    current = (late.get("details") or {}).get("current_version_no")
+    p.note = (
+        f"Hai máy cùng mở nhiệm vụ ở phiên bản {version}. Máy kia lưu trước (Khẩn, phiên bản "
+        f"{current}); máy này lưu sau nhận 409 VERSION_CONFLICT: {late.get('message')}.\n"
+        f"Tải lại thấy phiên bản {fresh['version_no']} rồi sửa thì được; không ai ghi đè ai. "
+        "Nhiệm vụ thử đã được hủy."
+    )
+    p.pump(1.5)
+
+
+def _propose_adjustment(p: Player) -> str:
+    """Thủ kho (máy khác) đề xuất giảm 1 đơn vị tồn: tạo hồ sơ chờ quản lý duyệt."""
+    with _other_client(p, "thukho") as tk_client:
+        rows = tk_client.request("INV_BALANCES", {"limit": 50}).get("data") or []
+        for row in rows:
+            if float(row.get("qty_available") or 0) < 1:
+                continue
+            reply = tk_client.request(
+                "STOCK_ADJ_PROPOSE",
+                {
+                    "body": {
+                        "adjustment_type": "ADJUSTMENT",
+                        "location_id": row["location_id"],
+                        "sku_id": row["sku_id"],
+                        "lot_id": row.get("lot_id"),
+                        "qty_adjustment": "-1",
+                        "reason_code": "DISCREPANCY_SHORT",
+                    }
+                },
+            )
+            if reply.get("ok"):
+                return str(reply["data"]["approval_id"])
+    raise StepFailed("Không tạo được đề xuất điều chỉnh tồn để duyệt thử")
+
+
+def _approval_conflict(p: Player) -> None:
+    approval_id = _propose_adjustment(p)
+    s = p.screen("approvals")
+    p.click("Làm mới", s)
+    p.pick(s.panel, lambda r: str(r.get("approval_id")) == approval_id, "hồ sơ vừa đề xuất")
+    p.wait(lambda: s.detail is not None and str(s.btn_approve["state"]) == "normal", "khóa hồ sơ")
+    version = s.detail["version_no"]
+    with _other_client(p, str(p.app.user["username"])) as other:
+        first = other.request(
+            "APPROVAL_REJECT",
+            {
+                "approval_id": approval_id,
+                "body": {"rejection_reason": "Máy khác trả hồ sơ về", "version_no": version},
+            },
+        )
+    if not first.get("ok"):
+        raise StepFailed(f"Máy khác không xử lý được hồ sơ: {first.get('error')}")
+    p.click("Duyệt", s)
+    d = p.dialog()
+    p.fill(d, note="Đồng ý điều chỉnh")
+    message = p.submit(d, expect_error=True)
+    p.panel.show(p.panel.caption.cget("text"), f"Server chặn: {message}")
+    d.grab_release()
+    p.pump(3.0)
+    d.destroy()
+    p.click("Làm mới", s)  # hồ sơ đã từ chối rời hàng chờ
+    p.wait(what="tải lại hàng chờ")
+    if any(str(r.get("approval_id")) == approval_id for r in s.panel.table.rows):
+        if str((s.detail or {}).get("status", "")).startswith("PENDING"):
+            raise StepFailed("Hồ sơ vẫn ở trạng thái chờ duyệt sau khi máy kia đã từ chối")
+    p.note = (
+        f"Máy kia đã từ chối hồ sơ trước. Bấm Duyệt trên máy này, server trả 409: {message}\n"
+        "Hồ sơ không bị xử lý hai lần, tồn kho không bị điều chỉnh; Làm mới thì hồ sơ rời hàng chờ."
+    )
+    p.pump(1.0)
+
+
+def _po_again(p: Player) -> None:
+    result = _push_file(p, sample("po"))
+    if "INBOUND_PO_DUPLICATE" not in result:
+        raise StepFailed(f"Mong đợi INBOUND_PO_DUPLICATE, server trả: {result}")
+    p.note = (
+        f"Server từ chối: {result}\nKhông tạo phiếu thứ hai; dòng nhật ký đồng bộ vẫn ghi lần "
+        "nhận lỗi để đối soát với ERP."
+    )
+    p.pump(1.5)
+
+
+def _po_bad(p: Player) -> None:
+    result = _push_file(p, BAD_PO_FILE)
+    if "VALIDATION_ERROR" not in result and "không hợp lệ" not in result:
+        raise StepFailed(f"Mong đợi lỗi dữ liệu, server trả: {result}")
+    p.note = f"Server kiểm tra tệp trước khi ghi, trả 422 kèm từng trường sai:\n{result}"
+    p.pump(1.5)
+
+
 # ---------------------------------------------------------------------- phần 0: giới thiệu
 def _help(p: Player) -> None:
     """Gói HELP: server tự liệt kê lệnh, nhóm theo phân hệ (không cần đăng nhập)."""
@@ -687,7 +1331,8 @@ SUBSYSTEMS: list[tuple[str, str, str | None, str, str]] = [
         "Xác thực",
         "thukho",
         None,
-        "đăng nhập, phiên theo kết nối, đổi mật khẩu, thông tin người dùng",
+        "đăng nhập, phiên theo kết nối, đổi mật khẩu, khóa tài khoản khi sai mật khẩu, "
+        "nhật ký kiểm toán",
         f"MOD-10 · {H}auth.py · desktop/app.py",
     ),
     (
@@ -756,11 +1401,14 @@ SUBSYSTEMS: list[tuple[str, str, str | None, str, str]] = [
 ]
 
 P0 = "Phần 0 · Phân hệ → chức năng → mô đun"
-P1, P2, P3, P4 = (
+P1, P2, P3, P4, P5, P6, P7 = (
     "Phần 1 · Ban giám đốc mở đầu",
     "Phần 2 · Nhập kho có lệch",
     "Phần 3 · Xuất kho",
     "Phần 4 · Kiểm kê",
+    "Phần 5 · Trường hợp xấu: hệ thống ghi nhật ký",
+    "Phần 6 · Sự cố giao thức, mạng và CSDL",
+    "Phần 7 · Ngoại lệ client-server và tệp ERP",
 )
 
 STEPS: list[Step] = [
@@ -769,7 +1417,7 @@ STEPS: list[Step] = [
         "A",
         "",
         "Gửi HELP: server liệt kê lệnh theo phân hệ",
-        "Danh sách 92 lệnh, nhóm theo 10 phân hệ và lệnh hệ thống",
+        "Danh sách 93 lệnh, nhóm theo 10 phân hệ và lệnh hệ thống",
         _help,
     ),
     *(
@@ -895,6 +1543,174 @@ STEPS: list[Step] = [
     Step(P4, "A", "thukho", "Phê duyệt hồ sơ kiểm kê", "Hồ sơ đã duyệt", _cc_approve),
     Step(
         P4, "A", "thukho", "Đóng phiếu kiểm kê", "Tồn điều chỉnh 40 → 37, vị trí mở khóa", _cc_close
+    ),
+    Step(
+        P5,
+        "B",
+        "",
+        f"{LOCK_USER} gõ sai mật khẩu",
+        "Server từ chối, báo còn 4 lần thử trước khi khóa",
+        _wrong_password_once,
+    ),
+    Step(
+        P5,
+        "B",
+        "",
+        "Gõ sai tiếp đến khi bị khóa",
+        "Lần sai thứ 5: tài khoản bị khóa",
+        _wrong_password_until_locked,
+    ),
+    Step(
+        P5,
+        "B",
+        "",
+        "Gõ đúng mật khẩu khi đã bị khóa",
+        "Vẫn bị chặn: tài khoản đã khóa, liên hệ quản trị viên",
+        _correct_password_while_locked,
+    ),
+    Step(
+        P5,
+        "B",
+        "",
+        f"Đăng nhập bằng tài khoản không tồn tại «{UNKNOWN_USER}»",
+        "Từ chối, không lộ tài khoản có tồn tại hay không",
+        _unknown_user,
+    ),
+    Step(
+        P5,
+        "A",
+        "admin",
+        "Dữ liệu nguồn → Nhật ký hệ thống: lọc lỗi đăng nhập",
+        "Mỗi lần thất bại một dòng: giờ, tài khoản, IP, lần sai; dòng khóa tô đỏ",
+        _audit_view,
+    ),
+    Step(
+        P5,
+        "A",
+        "admin",
+        f"Người dùng → chọn {LOCK_USER} → Mở khóa tài khoản",
+        "Trạng thái Đang hoạt động, đếm sai mật khẩu về 0",
+        _unlock,
+    ),
+    Step(
+        P5,
+        "A",
+        "admin",
+        "Tổng quan → Làm mới",
+        "Admin cũng xem được Tổng quan như ban giám đốc, quản lý (chỉ xem)",
+        _dashboard_admin,
+    ),
+    Step(
+        P5,
+        "B",
+        LOCK_USER,
+        "Đăng nhập lại bằng mật khẩu đúng",
+        "Vào được hệ thống",
+        _login_again,
+    ),
+    Step(
+        P6,
+        "A",
+        "thukho",
+        "Gọi lệnh không đủ quyền, lệnh không tồn tại, lệnh thiếu tham số",
+        "Server trả 403, 404, 422 kèm thông báo; kết nối vẫn mở",
+        _bad_requests,
+    ),
+    Step(
+        P6,
+        "B",
+        "",
+        "Một chương trình lạ gửi gói tin rác vào cổng server",
+        "Server trả PROTOCOL_ERROR, đóng riêng kết nối đó; client đang dùng không bị ảnh hưởng",
+        _garbage_packet,
+    ),
+    Step(
+        P6,
+        "B",
+        "",
+        "Mạng của client bị đứt đột ngột",
+        "Client báo mất kết nối, về màn Kết nối; server ghi client ngắt đột ngột",
+        _network_drop,
+    ),
+    Step(
+        P6,
+        "B",
+        "",
+        f"Bấm Kết nối lại, {RECONNECT_USER} đăng nhập",
+        "Kết nối mới, làm việc tiếp",
+        _reconnect,
+    ),
+    Step(
+        P6,
+        "A",
+        "thukho",
+        f"Tắt CSDL (docker stop {DB_CONTAINER}) → Tổng quan → Làm mới",
+        "Client nhận 503 DB_UNAVAILABLE; server không sập, ghi sự cố CSDL",
+        _db_down,
+    ),
+    Step(
+        P6,
+        "A",
+        "thukho",
+        "Bật lại CSDL (docker start) → Làm mới",
+        "Chạy bình thường, không cần khởi động lại server hay client",
+        _db_up,
+    ),
+    Step(
+        P7,
+        "B",
+        "",
+        "Đăng xuất rồi vẫn gửi lệnh trên kết nối cũ",
+        "Server trả 401 AUTH_REQUIRED: phiên gắn với kết nối đã hết",
+        _not_logged_in,
+    ),
+    Step(
+        P7,
+        "B",
+        "",
+        "Ngắt kết nối, kết nối tới địa chỉ không có server",
+        "Client báo không kết nối được, vẫn ở màn Kết nối",
+        _no_server,
+    ),
+    Step(
+        P7,
+        "B",
+        "",
+        f"Sửa lại địa chỉ server, kết nối, {RECONNECT_USER} đăng nhập",
+        "Kết nối lại bình thường",
+        _connect_back,
+    ),
+    Step(
+        P7,
+        "A",
+        "thukho",
+        "Hai máy cùng đổi ưu tiên một nhiệm vụ",
+        "Máy lưu sau nhận 409 VERSION_CONFLICT; tải lại rồi sửa thì được",
+        _task_conflict,
+    ),
+    Step(
+        P7,
+        "A",
+        "quanly",
+        "Hai máy cùng xử lý một hồ sơ duyệt: máy kia từ chối trước, máy này bấm Duyệt",
+        "Server chặn 409, hồ sơ không bị xử lý hai lần",
+        _approval_conflict,
+    ),
+    Step(
+        P7,
+        "A",
+        "admin",
+        "Tích hợp ERP: gửi lại tệp po-demo-001.json",
+        "Server trả INBOUND_PO_DUPLICATE, không tạo phiếu thứ hai",
+        _po_again,
+    ),
+    Step(
+        P7,
+        "A",
+        "admin",
+        "Tích hợp ERP: gửi tệp po-loi-du-lieu.json (số lượng âm, thiếu trường)",
+        "Server trả 422 VALIDATION_ERROR kèm từng trường sai",
+        _po_bad,
     ),
 ]
 

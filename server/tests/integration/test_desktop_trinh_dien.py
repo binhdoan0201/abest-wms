@@ -1,6 +1,7 @@
 """Chế độ trình diễn ``python -m desktop.trinh_dien`` chạy trọn kịch bản demo trên cửa sổ Tk thật.
 
-Phần 0 giới thiệu phân hệ, chức năng, mô đun; phần 1–4 là thao tác luồng chính.
+Phần 0 giới thiệu phân hệ, chức năng, mô đun; phần 1–4 là thao tác luồng chính; phần 5 chạy các
+trường hợp xấu (sai mật khẩu đến khi khóa, tên lạ) và xem nhật ký hệ thống.
 
 Cùng kịch bản người trình bày dùng trước giảng viên (docs/demo/huong-dan-demo-hai-may.md), chạy
 ở chế độ tự chạy, không chậm; số chứng từ ERP riêng cho mỗi lần chạy test. Bỏ qua khi máy không
@@ -13,6 +14,7 @@ import gc
 import json
 import uuid
 from collections.abc import Iterator
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -21,7 +23,7 @@ from scripts.load_demo import add_demo_stock, add_demo_users
 from server.app.core.database import SessionLocal
 from server.app.integrations.erp_mock import get_erp_gateway
 from server.app.integrations.tms_mock import get_tms_gateway
-from server.tests.socket_support import running_socket_server
+from server.tests.socket_support import db_outage, running_socket_server
 
 
 @pytest.fixture(scope="module")
@@ -60,6 +62,13 @@ def _samples(tmp: Path) -> tuple[Path, Path]:
 def test_presentation_runs_whole_demo_script(
     addr: tuple[str, int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    with ExitStack() as stack:
+        _run_whole_demo(stack, addr, tmp_path, monkeypatch)
+
+
+def _run_whole_demo(
+    stack: ExitStack, addr: tuple[str, int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tk = pytest.importorskip("tkinter")
     from desktop import app as app_module
     from desktop import trinh_dien
@@ -71,6 +80,10 @@ def test_presentation_runs_whole_demo_script(
     monkeypatch.setattr(trinh_dien, "PO_FILE", po_file)
     monkeypatch.setattr(trinh_dien, "SO_FILE", so_file)
     monkeypatch.setattr(app_module, "SETTINGS_FILE", tmp_path / "settings.json")
+    # Phần 6 tắt/bật CSDL: CI không có container Docker nên giả lập trong tiến trình server test
+    outage = stack.enter_context(db_outage())
+    monkeypatch.setattr(trinh_dien, "DB_STOP", outage.stop)
+    monkeypatch.setattr(trinh_dien, "DB_START", outage.start)
     try:
         app = app_module.DesktopApp(*addr)
     except tk.TclError as exc:  # máy CI không có màn hình

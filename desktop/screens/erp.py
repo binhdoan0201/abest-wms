@@ -141,6 +141,15 @@ class ErpScreen(Screen):
         self.send_btn.configure(state="normal")
         code, message = str(err.get("code", "")), str(err.get("message", ""))
         text = message if message.startswith(code) else f"{code}: {message}"
+        details = err.get("details") or {}
+        problems = [str(e) for e in details.get("errors") or []]
+        problems += [
+            f"{m.get('field')}: mã {m.get('code')} không có trong danh mục WMS"
+            for m in details.get("missing") or []
+            if isinstance(m, dict)
+        ]
+        if problems:
+            text += "\n" + "\n".join(f"  • {x}" for x in problems)
         self.push_result.configure(text=text, foreground=theme.DANGER)
 
     # ------------------------------------------------------------------ giả lập lỗi

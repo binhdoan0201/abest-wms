@@ -14,6 +14,7 @@ Một kết nối chỉ chở một lượt hỏi đáp tại một thời đi�
 from __future__ import annotations
 
 import queue
+import socket
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -167,5 +168,12 @@ class NetWorker:
 
 
 def _network_error(message: str, exc: BaseException | None) -> dict[str, Any]:
-    detail = f": {exc}" if exc else ""
+    if isinstance(exc, ConnectionRefusedError):
+        detail = ": máy đích từ chối kết nối, server chưa chạy hoặc sai cổng"
+    elif isinstance(exc, TimeoutError):
+        detail = ": hết thời gian chờ, kiểm tra IP, cùng mạng và tường lửa của máy server"
+    elif isinstance(exc, socket.gaierror):
+        detail = ": không tìm thấy máy chủ có tên này"
+    else:
+        detail = f": {exc}" if exc else ""
     return {"code": NETWORK_ERROR, "message": f"{message}{detail}", "details": {}}

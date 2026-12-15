@@ -78,7 +78,8 @@ python -m scripts.load_demo
 ```bash
 python -m server.socket_app                 # lắng nghe 0.0.0.0:9000
 python -m server.socket_app --port 9100     # đổi cổng (hoặc SOCKET_PORT trong .env)
-# hoặc: make run-socket
+python -m server.socket_app --gui           # kèm màn hình theo dõi 3 tab nhật ký
+# hoặc: make run-socket / make run-socket-gui
 ```
 
 Khi khởi động, server kiểm tra CSDL rồi in socket đang lắng nghe, **mọi địa chỉ IPv4 của máy** (client trong mạng LAN dùng một trong các địa chỉ này), CSDL đang dùng và số lệnh hỗ trợ. Sau đó mỗi kết nối, mỗi gói tin được ghi một dòng:
@@ -88,11 +89,21 @@ ABEST WMS - Socket Server (TCP, không dùng HTTP)
   Socket lắng nghe : 0.0.0.0:9000
   Địa chỉ kết nối  : 192.168.1.3:9000 (client trong mạng LAN)
   Địa chỉ kết nối  : 127.0.0.1:9000 (chỉ máy này)
-  Số lệnh hỗ trợ   : 92 (gửi HELP để xem)
+  Số lệnh hỗ trợ   : 93 (gửi HELP để xem)
 [+] Kết nối #1 từ 192.168.1.20:62302 (đang mở: 1)
     #1 ← LOGIN         94 B [admin] → 200 OK, 762 B, 320 ms
     #1 ← ERP_PUSH_SO  348 B + file so-demo-001.json (254 B) [admin] → 201 OK, 1.3 KB, 54 ms
 ```
+
+**Màn hình theo dõi** (`python -m server.socket_app --gui` hoặc `make run-socket-gui`): console vẫn in như trên, kèm một cửa sổ Tkinter có thanh trạng thái (địa chỉ cho client, CSDL, thời gian chạy), 4 ô số liệu, danh sách client đang kết nối và 3 tab nhật ký:
+
+| Tab | Loại log | Nội dung |
+|---|---|---|
+| Kết nối & yêu cầu | access log | client kết nối/ngắt, từng lệnh với người dùng, kết quả, thời gian; bấm một dòng xem gói gửi/nhận (mật khẩu, token đã che) |
+| Sự cố & CSDL | error log | lỗi 500, lỗi CSDL, lệnh chậm (>1 giây), gói sai khuôn dạng, client ngắt đột ngột; mỗi sự cố có "chuyện gì xảy ra", "nên làm gì" và traceback |
+| Hoạt động người dùng | audit log | các thao tác đã ghi vào `audit_logs` và đã commit: ai, làm gì, trên đối tượng nào, dữ liệu cũ → mới |
+
+Mỗi tab có ô tìm, nút lọc, nút "Dừng cuộn" để đọc khi log chạy nhanh; nút "Xuất log ra file" lưu cả 3 tab. Trên Linux cần gói `python3-tk`.
 
 ### 3.3. Client desktop (máy client)
 
@@ -146,7 +157,7 @@ Luồng chính trên client desktop (ERP gửi đơn mua → nhận hàng đếm
 
 | Tài liệu | Nội dung |
 | :--- | :--- |
-| [docs/socket/giao-thuc-socket.md](docs/socket/giao-thuc-socket.md) | Giao thức gói tin TCP (khuôn gói, gói chuỗi, gói tệp, gói kết quả), mã lỗi tầng socket, mô đun server, bảng 92 lệnh |
+| [docs/socket/giao-thuc-socket.md](docs/socket/giao-thuc-socket.md) | Giao thức gói tin TCP (khuôn gói, gói chuỗi, gói tệp, gói kết quả), mã lỗi tầng socket, mô đun server, bảng 93 lệnh |
 | [docs/socket/client-desktop.md](docs/socket/client-desktop.md) | Client desktop: màn hình, thao tác luồng chính, mô đun, kiểm thử, ảnh màn hình |
 | [docs/demo/huong-dan-demo-hai-may.md](docs/demo/huong-dan-demo-hai-may.md) | Chạy demo trên hai máy (cùng mạng hoặc khác mạng qua Tailscale) và luồng demo theo từng máy, từng tài khoản |
 | [docs/spec/dac-ta-du-an.md](docs/spec/dac-ta-du-an.md) | Đặc tả dự án: nghiệp vụ, phân quyền RBAC, kịch bản demo |

@@ -122,8 +122,9 @@ FROM (VALUES
     ('bgd', 'QL-8.1', 'V'),
     ('bgd', 'QL-9.10', 'V'),
 
-    -- admin (chỉ cấu hình quản trị hệ thống, không có quyền nghiệp vụ)
-    ('admin', 'AD-1', 'X')
+    -- admin (quản trị hệ thống, không có quyền nghiệp vụ; riêng Tổng quan được xem để theo dõi)
+    ('admin', 'AD-1', 'X'),
+    ('admin', 'QL-8.1', 'V')
 ) AS p(role_code, permission_code, access_type)
 JOIN roles r ON r.role_code = p.role_code
 ON CONFLICT (role_id, permission_code) DO UPDATE SET

@@ -63,7 +63,7 @@ Server khởi động bằng \code{python -m server.socket\_app} (đổi cổng 
 11:22:09   Địa chỉ kết nối  : 192.168.1.3:9000 (client trong mạng LAN)
 11:22:09   Địa chỉ kết nối  : 127.0.0.1:9000 (chỉ máy này)
 11:22:09   CSDL             : abest_wms@127.0.0.1:5432
-11:22:09   Số lệnh hỗ trợ   : 92 (gửi HELP để xem)
+11:22:09   Số lệnh hỗ trợ   : 93 (gửi HELP để xem)
 11:22:09   Dừng server      : Ctrl+C
 11:22:09 ================================================================
 11:22:12 [+] Kết nối #1 từ 127.0.0.1:62302 (đang mở: 1)
@@ -76,6 +76,8 @@ Server khởi động bằng \code{python -m server.socket\_app} (đổi cổng 
 11:22:12 [-] Đóng kết nối #1 127.0.0.1:62302 sau 6 gói tin, client đóng kết nối (đang mở: 0)
 \end{verbatim}
 \end{tcolorbox}
+
+Tham số \code{-{}-log-file} ghi thêm mọi dòng trên vào một tệp (UTF-8, kèm ngày giờ); lệnh chuẩn bị demo tự ghi vào \code{logs\textbackslash server-<ngày giờ>.log}, mỗi lần chạy một tệp. Tham số \code{-{}-gui} mở thêm \emph{màn hình theo dõi} viết bằng Tkinter, chạy song song với console: thanh trạng thái (địa chỉ cho client, CSDL, thời gian chạy), bốn ô số liệu, danh sách client đang kết nối, biểu đồ số yêu cầu mỗi phút và ba tab nhật ký. Tab \emph{Kết nối \& yêu cầu} (access log) ghi kết nối, ngắt kết nối và từng lệnh; chọn một dòng để xem gói gửi và nhận, đã che mật khẩu và token. Tab \emph{Sự cố \& CSDL} (error log) ghi lỗi 500/503, lỗi CSDL, lệnh chậm, gói sai khuôn dạng và client ngắt đột ngột, mỗi sự cố kèm giải thích chuyện gì xảy ra, nên làm gì và traceback. Tab \emph{Hoạt động người dùng} (audit log) ghi các dòng \code{audit\_logs} ngay sau khi giao dịch chứa chúng được xác nhận. Luồng phục vụ client đẩy sự kiện vào hàng đợi, luồng giao diện đọc ra theo chu kỳ, nên giao diện không bao giờ chặn việc phục vụ client; không bật \code{-{}-gui} thì không có sự kiện nào được dựng.
 
 \begin{chuy}
 Máy chạy thử có thêm vài địa chỉ IPv4 của card mạng ảo; Mã nguồn~\ref{lst:server-console} chỉ giữ địa chỉ LAN thật và địa chỉ nội bộ. Khi hai máy kết nối qua LAN, máy chủ cần mở cổng 9000 trên tường lửa Windows (\code{New-NetFirewallRule ... -Protocol TCP -LocalPort 9000 -Action Allow}).
@@ -143,8 +145,9 @@ Quy ước của giao thức:
 \code{PROTOCOL\_VERSION} & 400 & Trường \code{v} khác phiên bản server\\
 \code{UNKNOWN\_COMMAND} & 404 & Không có lệnh này (gửi \code{HELP} để xem danh sách)\\
 \code{AUTH\_REQUIRED} & 401 & Chưa đăng nhập trên kết nối này\\
-\code{FORBIDDEN} & 403 & Vai trò không có quyền của lệnh\\
-\code{VALIDATION\_ERROR} & 422 & Thiếu tham số, sai kiểu (UUID, số, ngày), thân lệnh sai schema\\
+\code{FORBIDDEN} & 403 & Vai trò không có quyền của lệnh; admin chỉ được quản trị và xem Tổng quan\\
+\code{VALIDATION\_ERROR} & 422 & Thiếu tham số, sai kiểu (UUID, số, ngày), thân lệnh sai schema; \code{details.errors} liệt kê từng trường sai bằng tiếng Việt\\
+\code{DB\_UNAVAILABLE} & 503 & Server mất kết nối tới PostgreSQL (CSDL tắt, mất mạng); thao tác chưa được ghi, kết nối của client vẫn mở\\
 \code{INTERNAL\_SERVER\_ERROR} & 500 & Lỗi ngoài dự kiến; server ghi chi tiết, luồng phục vụ không sập\\
 \end{tabularx}
 \end{table}
@@ -215,7 +218,7 @@ Gửi và nhận gói tin chạy ở một \textbf{luồng nền} riêng (\code{
 
 \section{Phân hệ, chức năng, mô đun và thao tác luồng chính}\label{sec:luongchinh}
 
-Server hỗ trợ 92 lệnh: 3 lệnh của tầng socket (\code{PING}, \code{HELP}, \code{LOGOUT}) và 89 lệnh nghiệp vụ. Bảng~\ref{tab:socket-phanhe} đi từ phân hệ đến chức năng, mô đun cài đặt và lệnh socket tương ứng. Cột ``Mã MOD'' nối với phân rã chức năng ở mục 4; cột ``Tệp xử lý'' là tệp trong \code{server/socket\_app/handlers/} và \code{desktop/screens/}.
+Server hỗ trợ 93 lệnh: 3 lệnh của tầng socket (\code{PING}, \code{HELP}, \code{LOGOUT}) và 90 lệnh nghiệp vụ. Bảng~\ref{tab:socket-phanhe} đi từ phân hệ đến chức năng, mô đun cài đặt và lệnh socket tương ứng. Cột ``Mã MOD'' nối với phân rã chức năng ở mục 4; cột ``Tệp xử lý'' là tệp trong \code{server/socket\_app/handlers/} và \code{desktop/screens/}.
 
 \begingroup\footnotesize
 \setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}\setlength{\tabcolsep}{4pt}
@@ -226,7 +229,7 @@ Server hỗ trợ 92 lệnh: 3 lệnh của tầng socket (\code{PING}, \code{HE
 \multicolumn{5}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
 \rowcolor{daunavy}{\color{white}\bfseries Phân hệ (số lệnh)} & {\color{white}\bfseries Mã MOD} & {\color{white}\bfseries Chức năng} & {\color{white}\bfseries Tệp xử lý (handlers / screens)} & {\color{white}\bfseries Lệnh socket chính}\\\endhead
 \hline\endfoot\hline\endlastfoot
-Xác thực (4) & MOD-10 & Đăng nhập, phiên theo kết nối, đổi mật khẩu, thông tin người dùng & \code{auth.py} / \code{app.py} & \code{LOGIN}, \code{ME}\\
+Xác thực (5) & MOD-10 & Đăng nhập, phiên theo kết nối, đổi mật khẩu, thông tin người dùng; khóa tài khoản khi sai mật khẩu nhiều lần, nhật ký kiểm toán & \code{auth.py} / \code{app.py}, \code{lists.py} & \code{LOGIN}, \code{ME}, \code{AUDIT\_LIST}\\
 Nhập kho (12) & MOD-01, MOD-02 & Mở phiếu nhận từ PO, đếm mù, chốt đếm, đếm lại, nhập tồn, gợi ý vị trí và cất pallet & \code{inbound.py} / \code{inbound.py} & \code{GRN\_CREATE}, \code{GRN\_ADD\_LINE}, \code{GRN\_SUBMIT}, \code{GRN\_RECOUNT}, \code{GRN\_COMPLETE}, \code{PUTAWAY\_SUGGEST}, \code{PUTAWAY\_CONFIRM}\\
 Xuất kho (11) & MOD-03 & Cấp phát FEFO, FIFO, tạo phiên soạn, xác nhận soạn, báo ngoại lệ, đóng gói, lập và xác nhận phiếu xuất & \code{outbound.py} / \code{outbound.py} & \code{SO\_ALLOCATE}, \code{PICK\_CREATE}, \code{PICK\_CONFIRM\_LINE}, \code{PICK\_EXCEPTION}, \code{PACKAGE\_CREATE}, \code{GI\_CREATE}, \code{GI\_CONFIRM}\\
 Kiểm kê (6) & MOD-05 & Tạo phiếu khóa vị trí, đếm mù, đếm lại, đóng phiếu và ghi điều chỉnh tồn & \code{cycle\_count.py} / \code{cycle\_count.py} & \code{CC\_CREATE}, \code{CC\_COUNT\_LINE}, \code{CC\_RECOUNT\_LINE}, \code{CC\_CLOSE}\\
@@ -314,9 +317,96 @@ Các hình từ~\ref{fig:luong-dem} đến~\ref{fig:luong-dong} là ảnh chụp
 \caption{Bước 15: phiếu kiểm kê đã đóng, chênh lệch đã duyệt được ghi vào tồn}\label{fig:luong-dong}
 \end{figure}
 
+\needspace{10\baselineskip}
+\subsection{Trường hợp ngoài luồng: khóa tài khoản và nhật ký kiểm toán}\label{sec:ngoailuong}
+
+Ngoài luồng chính, server phải chặn và ghi lại các lần truy cập không hợp lệ. Mỗi lần gõ sai mật khẩu tăng cột \code{failed\_login\_attempts} của bảng \code{users}; đăng nhập đúng đưa về 0. Sai liên tiếp đủ ngưỡng \code{MAX\_FAILED\_LOGIN\_ATTEMPTS} (cấu hình của server, mặc định 5) thì tài khoản chuyển \code{LOCKED} ngay trong cùng câu lệnh cập nhật, nên hai lần sai gửi đồng thời không làm mất lượt đếm. Bảng~\ref{tab:ngoailuong} là các trường hợp được chạy ở phần 5 của chế độ trình diễn (bước 32--39).
+
+\begingroup\footnotesize
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\caption{Trường hợp ngoài luồng của đăng nhập và nhật ký được ghi}\label{tab:ngoailuong}\\
+\rowcolor{daunavy}{\color{white}\bfseries Trường hợp} & {\color{white}\bfseries Server trả về} & {\color{white}\bfseries Ghi vào nhật ký (\texttt{audit\_logs})}\\\endfirsthead
+\multicolumn{3}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Trường hợp} & {\color{white}\bfseries Server trả về} & {\color{white}\bfseries Ghi vào nhật ký (\texttt{audit\_logs})}\\\endhead
+\hline\endfoot\hline\endlastfoot
+Sai mật khẩu, chưa đủ ngưỡng & 401 \code{AUTH\_INVALID\_CREDENTIALS}, thông báo ``Còn $N$ lần thử trước khi tài khoản bị khóa'' & \code{LOGIN\_FAILED}: tài khoản, IP, lý do \code{WRONG\_PASSWORD}, lần sai thứ mấy\\
+Sai lần thứ 5 & 403 \code{AUTH\_ACCOUNT\_LOCKED}: tài khoản đã bị khóa, liên hệ quản trị viên & \code{LOGIN\_FAILED} và \code{ACCOUNT\_LOCKED} (người thao tác: hệ thống)\\
+Gõ đúng mật khẩu khi đã khóa & 403 \code{AUTH\_ACCOUNT\_LOCKED}, không tăng đếm & \code{LOGIN\_FAILED}, lý do \code{ACCOUNT\_LOCKED}\\
+Tên tài khoản không tồn tại & Giống hệt sai mật khẩu: 401 ``Còn $N$ lần thử'' giảm dần, đến ngưỡng thì 403; không so phản hồi để đoán được tên nào có thật & \code{LOGIN\_FAILED}, lý do \code{UNKNOWN\_USER}, kèm tên đã gõ\\
+Admin mở khóa (Dữ liệu nguồn $\rightarrow$ Người dùng $\rightarrow$ \emph{Mở khóa tài khoản}) & 200, trạng thái \code{ACTIVE}, đếm lần sai về 0 & \code{USER\_UPDATE}: trạng thái cũ và mới, người thao tác là admin\\
+\end{longtable}
+\endgroup
+
+Gói trả lỗi làm giao dịch CSDL của gói đó bị hủy (rollback), nên nếu ghi nhật ký trong cùng giao dịch thì dòng nhật ký cũng mất. Server ghi các dòng đăng nhập thất bại và tăng bộ đếm bằng một giao dịch riêng, xác nhận (commit) trước khi trả lỗi; phần còn lại của gói vẫn bị hủy như mọi gói lỗi khác. Admin xem nhật ký ở tab \emph{Nhật ký hệ thống} của màn Dữ liệu nguồn, qua lệnh \code{AUDIT\_LIST} (quyền AD-1; vai trò khác nhận 403). Hình~\ref{fig:ngoai-khoa} và Hình~\ref{fig:ngoai-nhatky} chụp trong lần chạy phần 5.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-ngoai-luong-01-khoa-tai-khoan.png}
+\caption{Lần sai mật khẩu thứ 5: tài khoản bị khóa; nhật ký gói tin có các gói \code{LOGIN} trả 401 rồi 403}\label{fig:ngoai-khoa}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{desktop-ngoai-luong-02-nhat-ky.png}
+\caption{Admin xem nhật ký hệ thống, lọc lỗi đăng nhập và khóa tài khoản: mỗi lần thất bại một dòng có giờ, tài khoản, IP và lần sai thứ mấy}\label{fig:ngoai-nhatky}
+\end{figure}
+
+\subsection{Sự cố giao thức, mạng và CSDL}\label{sec:suco}
+
+Phần 6 của chế độ trình diễn (bước 40--45) cố tình gây sự cố thật ở ba tầng. Yêu cầu: server không sập, client nhận thông báo rõ ràng, sự cố được ghi lại. Bảng~\ref{tab:suco} tóm tắt kết quả; cột cuối là dòng hiện ở màn hình theo dõi server.
+
+\begingroup\footnotesize
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\caption{Sự cố được gây ra ở phần 6 và cách hệ thống xử lý}\label{tab:suco}\\
+\rowcolor{daunavy}{\color{white}\bfseries Sự cố} & {\color{white}\bfseries Client nhận} & {\color{white}\bfseries Server ghi}\\\endfirsthead
+\multicolumn{3}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Sự cố} & {\color{white}\bfseries Client nhận} & {\color{white}\bfseries Server ghi}\\\endhead
+\hline\endfoot\hline\endlastfoot
+Lệnh không đủ quyền, lệnh không tồn tại, lệnh thiếu tham số & 403 \code{FORBIDDEN}, 404 \code{UNKNOWN\_COMMAND}, 422 \code{VALIDATION\_ERROR}; kết nối vẫn mở & Ba dòng lỗi ở tab \emph{Kết nối \& yêu cầu}\\
+Chương trình lạ gửi gói không đúng giao thức & \code{PROTOCOL\_ERROR}, server đóng riêng kết nối đó; client khác vẫn \code{PING} được & \emph{Gói tin sai khuôn dạng} ở tab \emph{Sự cố \& CSDL}\\
+Client đứt mạng đột ngột (kết nối bị cắt, gửi RST) & Client báo mất kết nối, về màn \emph{Kết nối}, không văng; kết nối lại và làm tiếp & \emph{Client ngắt kết nối đột ngột} (\code{ConnectionResetError})\\
+CSDL tắt (\code{docker stop abest-wms-postgres}) & 503 \code{DB\_UNAVAILABLE}: CSDL không phản hồi, thao tác chưa được ghi & Lỗi CSDL (\code{OperationalError}) kèm cách xử lý; server vẫn trả lời các lệnh khác\\
+CSDL bật lại (\code{docker start}) & Thao tác chạy bình thường, không khởi động lại server hay client & Hết lỗi; bộ nhớ đệm kết nối tự kiểm tra và nối lại CSDL\\
+\end{longtable}
+\endgroup
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\linewidth]{server-theo-doi-su-co-csdl.png}
+\caption{Màn hình theo dõi server (\code{-{}-gui}), tab \emph{Sự cố \& CSDL} sau phần 6: gói sai khuôn dạng, client ngắt đột ngột, lỗi CSDL khi tắt PostgreSQL kèm giải thích và cách xử lý}\label{fig:server-suco}
+\end{figure}
+
+Server phân biệt mất kết nối CSDL với các lỗi CSDL khác: lỗi kết nối của trình điều khiển \code{psycopg} không có mã SQLSTATE, còn deadlock (\code{40P01}) hay hết thời gian câu lệnh (\code{57014}) có mã, nên vẫn là lỗi 500. Vai trò admin, ngoài quyền quản trị (AD-1), được xem Tổng quan (QL-8.1, chỉ đọc); mọi quyền nghiệp vụ kho khác của admin vẫn bị chặn ở server (bước 38).
+
+\subsection{Ngoại lệ client--server và tệp ERP}\label{sec:ngoaile-cs}
+
+Phần 7 của chế độ trình diễn (bước 46--52) chạy những ngoại lệ chỉ có ở ứng dụng client--server (Bảng~\ref{tab:ngoaile-cs}). Ở bước 49 và 50, \emph{máy khác} là một kết nối socket thứ hai do bảng trình diễn tự mở và đăng nhập cùng tài khoản, vì dữ liệu demo mỗi vai trò chỉ có một tài khoản; với server, đó là hai client độc lập.
+
+\begingroup\footnotesize
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{white}{gray100}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\caption{Ngoại lệ client--server và tệp ERP ở phần 7}\label{tab:ngoaile-cs}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tình huống} & {\color{white}\bfseries Hệ thống trả} & {\color{white}\bfseries Cơ chế}\\\endfirsthead
+\multicolumn{3}{l}{\small\itshape Bảng \thetable{} (tiếp theo)}\\
+\rowcolor{daunavy}{\color{white}\bfseries Tình huống} & {\color{white}\bfseries Hệ thống trả} & {\color{white}\bfseries Cơ chế}\\\endhead
+\hline\endfoot\hline\endlastfoot
+Đăng xuất rồi vẫn gửi lệnh trên kết nối cũ & 401 \code{AUTH\_REQUIRED}; kết nối TCP vẫn mở & Phiên gắn với kết nối, \code{LOGOUT} xóa phiên; không dùng token\\
+Kết nối tới địa chỉ không có server & Client báo máy đích từ chối kết nối, server chưa chạy hoặc sai cổng; vẫn ở màn Kết nối & Lỗi \code{ConnectionRefusedError} được dịch sang tiếng Việt ở client\\
+Hai máy cùng đổi ưu tiên một nhiệm vụ & Máy lưu sau nhận 409 \code{VERSION\_CONFLICT} kèm phiên bản hiện tại; tải lại rồi sửa thì được & Khóa lạc quan bằng cột \code{version\_no}\\
+Hai máy cùng xử lý một hồ sơ duyệt & Máy bấm Duyệt sau khi máy kia đã từ chối nhận 409; tồn kho không đổi & \code{version\_no} của hồ sơ duyệt, đọc với \code{FOR UPDATE}\\
+ERP gửi lại tệp PO đã gửi & \code{INBOUND\_PO\_DUPLICATE}, không tạo phiếu thứ hai & Số PO là duy nhất; nhật ký đồng bộ vẫn ghi lần nhận lỗi\\
+ERP gửi tệp PO sai dữ liệu & 422 \code{VALIDATION\_ERROR} kèm từng trường sai, ví dụ \code{lines.0.qty\_ordered: phải lớn hơn 0} & Kiểm tra theo schema trước khi ghi; không có gì được ghi\\
+\end{longtable}
+\endgroup
+
 \section{Kiểm thử}\label{sec:kiemthu-socket}
 
-Bộ kiểm thử tự động của dự án có 320 test, chạy trên CSDL riêng được dựng lại từ lược đồ và dữ liệu mẫu trước mỗi lần chạy, và chạy lại trên GitHub Actions cho mọi Pull Request. Các test liên quan đến phần client--server được liệt kê ở Bảng~\ref{tab:test-socket}.
+Bộ kiểm thử tự động của dự án có 338 test, chạy trên CSDL riêng được dựng lại từ lược đồ và dữ liệu mẫu trước mỗi lần chạy, và chạy lại trên GitHub Actions cho mọi Pull Request. Các test liên quan đến phần client--server được liệt kê ở Bảng~\ref{tab:test-socket}.
 
 \begin{table}[H]
 \centering\small
@@ -326,12 +416,15 @@ Bộ kiểm thử tự động của dự án có 320 test, chạy trên CSDL ri
 \rowcolor{daunavy}{\color{white}\bfseries Test} & {\color{white}\bfseries Kiểm tra}\\
 \code{test\_socket\_server\_does\_not\_load\_fastapi} & Nạp socket server trong một tiến trình riêng; trong bộ nhớ không được có \code{fastapi}, \code{starlette}, \code{uvicorn}\\
 \code{test\_socket\_protocol.py} & Gói chuỗi giữ đúng tiếng Việt, gói tệp, gói bị chia nhỏ khi truyền được ghép lại, hai gói liền nhau được tách đúng, gói sai khuôn dạng hoặc đứt giữa chừng bị từ chối\\
-\code{test\_socket\_server.py} & Lệnh cần đăng nhập, phiên gắn với kết nối và \code{LOGOUT}, sai mật khẩu, phân quyền, mã lỗi tầng socket, gói rác nhận \code{PROTOCOL\_ERROR} rồi bị đóng kết nối, nhiều client cùng lúc không lẫn phiên; mọi chức năng nghiệp vụ đều có lệnh socket\\
+\code{test\_socket\_server.py} & Lệnh cần đăng nhập, phiên gắn với kết nối và \code{LOGOUT}, sai mật khẩu, phân quyền, mã lỗi tầng socket, gói rác nhận \code{PROTOCOL\_ERROR} rồi bị đóng kết nối, CSDL tắt trả 503 rồi tự phục hồi, nhiều client cùng lúc không lẫn phiên; mọi chức năng nghiệp vụ đều có lệnh socket\\
 \code{test\_socket\_parity.py} & Với 9 vai trò, mọi lệnh đọc trả cùng mã trạng thái, mã lỗi, dữ liệu và phân trang như tầng nghiệp vụ dùng chung\\
 \code{test\_demo\_flow\_socket.py} & Kịch bản demo đầu cuối chỉ qua socket: mỗi vai trò là một client riêng như mỗi người một máy, ERP gửi PO, SO bằng gói tệp, đi hết nhập kho, đếm lại, cất hàng, xuất kho, gửi phiếu sang ERP\\
 \code{test\_desktop\_client.py} & Lớp mạng chạy nền giữ đúng thứ tự lệnh, báo mất kết nối; nhật ký gói tin che mật khẩu; mở mọi màn hình của 9 vai trò qua socket không lỗi\\
 \code{test\_desktop\_main\_flow.py} & Chạy trọn luồng chính ở Bảng~\ref{tab:luongchinh} trên cửa sổ Tkinter thật qua socket server thật: 7 vai trò, hơn 100 gói tin; mỗi bước bấm đúng nút, điền hộp thoại như người dùng\\
-\code{test\_desktop\_trinh\_dien.py} & Chạy trọn chế độ trình diễn (\code{python -m desktop.trinh\_dien}) dùng khi demo: 31 bước, từ \code{HELP} và 10 phân hệ đến hết luồng chính; mỗi phân hệ trên bảng trình diễn đều có lệnh trong kết quả \code{HELP}\\
+\code{test\_socket\_monitor.py} & Server phát sự kiện kết nối, yêu cầu, sự cố, audit cho màn hình theo dõi; audit chỉ báo sau khi giao dịch xác nhận; dựng cửa sổ thật, mỗi sự kiện vào đúng tab\\
+\code{test\_socket\_validation\_vi.py} & Lỗi 422 liệt kê từng trường sai bằng tiếng Việt (thiếu trường, phải lớn hơn 0, sai kiểu)\\
+\code{test\_login\_lockout.py} & Sai mật khẩu đến ngưỡng thì khóa tài khoản; nhật ký đăng nhập thất bại còn lại dù gói trả lỗi; chỉ admin dùng \code{AUDIT\_LIST}; mở khóa (mục~\ref{sec:ngoailuong})\\
+\code{test\_desktop\_trinh\_dien.py} & Chạy trọn chế độ trình diễn (\code{python -m desktop.trinh\_dien}) dùng khi demo: 52 bước, từ \code{HELP} và 10 phân hệ qua luồng chính đến trường hợp ngoài luồng, sự cố giao thức, mạng, CSDL và ngoại lệ client--server (CSDL tắt được giả lập trong test); mỗi phân hệ trên bảng đều có lệnh trong kết quả \code{HELP}\\
 \end{tabularx}
 \end{table}
 

@@ -1,6 +1,6 @@
 """ABEST WMS - Routers cho Phân hệ Tổng quan (Dashboard).
 
-Chuẩn API mục 4.10: ba endpoint chỉ đọc cho `thukho`, `quanly`, `bgd` (quyền QL-8.1).
+Chuẩn API mục 4.10: ba endpoint chỉ đọc cho `thukho`, `quanly`, `bgd`, `admin` (quyền QL-8.1).
 """
 
 import uuid

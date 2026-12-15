@@ -19,16 +19,16 @@ def _headers(username: str) -> dict[str, str]:
 
 
 def test_dashboard_rbac_protection() -> None:
-    """Chỉ thukho, quanly, bgd (QL-8.1) xem được; admin và nhân viên bị chặn."""
+    """Chỉ thukho, quanly, bgd, admin (QL-8.1) xem được; nhân viên bị chặn."""
     assert client.get("/api/v1/dashboard/tasks").status_code == 401
-    for username in ("nv_nhan", "admin"):
+    for username in ("nv_nhan",):
         headers = _headers(username)
         for ep in ENDPOINTS:
             resp = client.get(f"/api/v1/dashboard/{ep}", headers=headers)
             assert resp.status_code == 403, (username, ep)
 
 
-@pytest.mark.parametrize("username", ["thukho", "quanly", "bgd"])
+@pytest.mark.parametrize("username", ["thukho", "quanly", "bgd", "admin"])
 def test_dashboard_returns_envelope_and_alerts(username: str) -> None:
     headers = _headers(username)
     for ep in ENDPOINTS:

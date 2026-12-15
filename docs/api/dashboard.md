@@ -10,7 +10,8 @@
 ## Quy ước chung
 
 - Tiền tố `/api/v1`, phong bì theo `docs/spec/chuan-api-cong-nghe.md` mục 2.
-- Quyền `QL-8.1`: `thukho`, `quanly`, `bgd` xem được; nhân viên và `admin` nhận `403 FORBIDDEN`.
+- Quyền `QL-8.1`: `thukho`, `quanly`, `bgd`, `admin` xem được (admin chỉ được xem Tổng quan, mọi quyền
+  nghiệp vụ kho khác vẫn bị chặn); nhân viên nhận `403 FORBIDDEN`.
 - Module không có bảng riêng. Truy vấn tổng hợp đặt trong `repositories.py` (chuẩn API 7.2), chỉ đọc
   bảng của module khác, không ghi.
 - **Phạm vi kho:** người dùng gắn kho chỉ xem kho của mình; gửi `warehouse_id` của kho khác trả

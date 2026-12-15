@@ -5,14 +5,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 
 from server.app.core.database import DbSession, get_db
-from server.app.core.deps import get_current_user
+from server.app.core.deps import get_current_user, require_permission
 from server.app.core.rbac import UserContext
 from server.app.core.responses import success_response
 from server.app.modules.auth.schemas import (
     ChangePasswordRequest,
     LoginRequest,
 )
-from server.app.modules.auth.services import AuthService
+from server.app.modules.auth.services import AuthService, list_audit_logs
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -67,3 +67,17 @@ def change_password(
         client_ip=client_ip,
     )
     return success_response(data=result.model_dump())
+
+
+@router.get(
+    "/audit-logs",
+    summary="Nhật ký kiểm toán: đăng nhập sai, khóa tài khoản, thao tác nghiệp vụ (admin)",
+)
+def get_audit_logs(
+    request: Request,
+    _perm: str = Depends(require_permission("AD-1")),
+    db: DbSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Lọc theo `action_code` (nhiều mã cách nhau dấu phẩy) và `username`; mới nhất trước."""
+    items, total, page, page_size = list_audit_logs(db, dict(request.query_params))
+    return success_response(data=items, page=page, page_size=page_size, total=total)

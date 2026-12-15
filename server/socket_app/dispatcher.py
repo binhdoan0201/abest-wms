@@ -16,11 +16,13 @@ from __future__ import annotations
 import json
 import logging
 import time
+import traceback
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import ValidationError
+from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError
 
 from netproto import PROTOCOL_VERSION, Packet
 from server.app.core.database import SessionLocal
@@ -31,6 +33,12 @@ from server.socket_app.context import Ctx, Out, Page, to_jsonable
 from server.socket_app.registry import Command
 
 logger = logging.getLogger("socket_server.dispatcher")
+
+BUILTIN_COMMANDS: tuple[dict[str, str], ...] = (
+    {"cmd": "PING", "group": "Hệ thống", "summary": "Kiểm tra kết nối"},
+    {"cmd": "HELP", "group": "Hệ thống", "summary": "Danh sách lệnh server hỗ trợ"},
+    {"cmd": "LOGOUT", "group": "Hệ thống", "summary": "Đăng xuất khỏi kết nối"},
+)
 
 
 @dataclass
@@ -54,15 +62,68 @@ class Reply:
     extra: dict[str, Any] = field(default_factory=dict)
 
 
+def db_unavailable(exc: BaseException) -> bool:
+    """Lỗi do không nói chuyện được với PostgreSQL (CSDL tắt, mất mạng, bị ngắt giữa chừng).
+
+    Lỗi kết nối của psycopg không có mã SQLSTATE; lỗi khác cùng loại OperationalError như
+    deadlock (40P01) hay hết thời gian câu lệnh (57014) có mã, nên vẫn là 500 như cũ.
+    """
+    if isinstance(exc, DBAPIError) and exc.connection_invalidated:
+        return True
+    if isinstance(exc, (OperationalError, InterfaceError)):
+        return getattr(exc.orig, "sqlstate", None) is None
+    return False
+
+
 def _error(
     status: int, code: str, message: str, details: dict[str, Any] | None = None
 ) -> tuple[int, dict[str, Any]]:
     return status, error_response(code=code, message=message, details=details)
 
 
+_VI_MESSAGES: dict[str, str] = {
+    "missing": "thiếu trường bắt buộc",
+    "greater_than": "phải lớn hơn {gt}",
+    "greater_than_equal": "phải lớn hơn hoặc bằng {ge}",
+    "less_than": "phải nhỏ hơn {lt}",
+    "less_than_equal": "phải nhỏ hơn hoặc bằng {le}",
+    "string_too_short": "phải có ít nhất {min_length} ký tự",
+    "string_too_long": "tối đa {max_length} ký tự",
+    "too_short": "phải có ít nhất {min_length} phần tử",
+    "uuid_parsing": "không phải mã UUID hợp lệ",
+    "uuid_type": "không phải mã UUID hợp lệ",
+    "int_parsing": "phải là số nguyên",
+    "int_type": "phải là số nguyên",
+    "decimal_parsing": "phải là số",
+    "float_parsing": "phải là số",
+    "bool_parsing": "phải là true hoặc false",
+    "date_from_datetime_parsing": "không phải ngày hợp lệ",
+    "date_parsing": "không phải ngày hợp lệ",
+    "datetime_parsing": "không phải ngày giờ hợp lệ",
+    "literal_error": "chỉ nhận một trong các giá trị {expected}",
+    "enum": "chỉ nhận một trong các giá trị {expected}",
+    "extra_forbidden": "trường không được phép",
+    "string_type": "phải là chuỗi",
+    "list_type": "phải là danh sách",
+    "dict_type": "phải là đối tượng JSON",
+    "model_type": "phải là đối tượng JSON",
+}
+
+
+def _vi_message(e: Any) -> str:
+    """Thông báo tiếng Việt cho một lỗi pydantic; loại chưa dịch thì giữ thông báo gốc."""
+    template = _VI_MESSAGES.get(str(e.get("type")))
+    if template is None:
+        return str(e["msg"])
+    try:
+        return template.format(**(e.get("ctx") or {}))
+    except (KeyError, IndexError):
+        return str(e["msg"])
+
+
 def _validation_error(exc: ValidationError) -> tuple[int, dict[str, Any]]:
     errors = [
-        f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" if e["loc"] else e["msg"]
+        f"{'.'.join(str(p) for p in e['loc'])}: {_vi_message(e)}" if e["loc"] else _vi_message(e)
         for e in exc.errors()
     ]
     return _error(
@@ -114,13 +175,33 @@ class Dispatcher:
                 )
             else:
                 status, content = self._dispatch(name, header, packet, conn, extra)
-        except Exception:  # lỗi ngoài dự kiến: không làm sập luồng phục vụ client
-            logger.exception("Lỗi khi xử lý lệnh %s", name)
-            status, content = _error(
-                500,
-                "INTERNAL_SERVER_ERROR",
-                "Đã xảy ra lỗi nội bộ hệ thống, vui lòng thử lại sau",
-            )
+        except Exception as exc:  # lỗi ngoài dự kiến: không làm sập luồng phục vụ client
+            if db_unavailable(exc):
+                # một dòng là đủ trên console; traceback đầy đủ ở màn hình theo dõi (--gui)
+                first = str(getattr(exc, "orig", exc)).strip().splitlines()[:1]
+                logger.error("Mất kết nối CSDL khi xử lý lệnh %s: %s", name, "".join(first))
+            else:
+                logger.exception("Lỗi khi xử lý lệnh %s", name)
+            # Cho màn hình server (tab "Sự cố & CSDL"): loại lỗi, thông báo, traceback đầy đủ
+            extra["exception"] = {
+                "type": type(exc).__name__,
+                "module": type(exc).__module__,
+                "message": str(exc),
+                "traceback": traceback.format_exc(),
+            }
+            if db_unavailable(exc):
+                status, content = _error(
+                    503,
+                    "DB_UNAVAILABLE",
+                    "Máy chủ CSDL không phản hồi (mất kết nối tới PostgreSQL). Thao tác chưa được "
+                    "ghi, dữ liệu không thay đổi; thử lại khi CSDL hoạt động trở lại",
+                )
+            else:
+                status, content = _error(
+                    500,
+                    "INTERNAL_SERVER_ERROR",
+                    "Đã xảy ra lỗi nội bộ hệ thống, vui lòng thử lại sau",
+                )
         finally:
             request_id_ctx.reset(rid_token)
         reply_header = {
@@ -216,12 +297,15 @@ class Dispatcher:
             db.close()
 
     # ------------------------------------------------------------------ danh sách lệnh
+    def summary(self, name: str) -> str:
+        """Mô tả ngắn của lệnh (để hiện trên màn hình server); lệnh lạ trả về chuỗi rỗng."""
+        cmd = self.commands.get(name)
+        if cmd is not None:
+            return cmd.summary
+        return next((b["summary"] for b in BUILTIN_COMMANDS if b["cmd"] == name), "")
+
     def describe(self) -> list[dict[str, Any]]:
-        builtins = [
-            {"cmd": "PING", "group": "Hệ thống", "summary": "Kiểm tra kết nối"},
-            {"cmd": "HELP", "group": "Hệ thống", "summary": "Danh sách lệnh server hỗ trợ"},
-            {"cmd": "LOGOUT", "group": "Hệ thống", "summary": "Đăng xuất khỏi kết nối"},
-        ]
+        builtins = [dict(b) for b in BUILTIN_COMMANDS]
         return builtins + [
             {
                 "cmd": c.name,

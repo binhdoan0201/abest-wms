@@ -160,7 +160,7 @@ Danh sách người dùng, chỉ đọc. Dùng cho màn hình giao task (D-08) v
 
 | Vai trò (quyền) | Phạm vi | Trường trả về |
 |---|---|---|
-| `admin` (`AD-1`) | Mọi kho; lọc `warehouse_id` tùy chọn; mọi trạng thái | Đủ, gồm `email`, `phone`, `last_login_at` |
+| `admin` (`AD-1`) | Mọi kho; lọc `warehouse_id` tùy chọn; mọi trạng thái | Đủ, gồm `email`, `phone`, `last_login_at`, `failed_login_attempts` |
 | `thukho`, `quanly` (`TK-1.1`) | Chỉ kho của mình (bỏ qua `warehouse_id` gửi lên); mặc định `status=ACTIVE` | Không có `email`, `phone`, `last_login_at` |
 
 Nhân viên và `bgd` nhận `403 FORBIDDEN`.
@@ -208,7 +208,9 @@ Sửa một phần: `full_name`, `email`, `phone`, `role_code`, `primary_warehou
 
 - Đổi `role_code` thì `primary_stage` đổi theo vai trò mới.
 - `email`, `phone` gửi chuỗi rỗng hoặc `null` để xóa. `full_name`, `role_code`, `primary_warehouse_id`, `status` không nhận `null`.
-- `status = ACTIVE` để mở khóa tài khoản bị khóa; `LOCKED`, `INACTIVE` chặn đăng nhập (`AUTH_ACCOUNT_LOCKED` 403).
+- `status = ACTIVE` để mở khóa tài khoản bị khóa (kể cả bị khóa tự động do sai mật khẩu quá số lần, xem
+  `auth.md`); chuyển từ trạng thái khác sang `ACTIVE` thì `failed_login_attempts` về 0. `LOCKED`, `INACTIVE`
+  chặn đăng nhập (`AUTH_ACCOUNT_LOCKED` 403).
 - Admin không tự đổi vai trò, không tự khóa hay ngừng dùng chính mình: `MASTER_DATA_SELF_CHANGE_FORBIDDEN` 409.
 - **Lỗi:** như mục 10, thêm `MASTER_DATA_SELF_CHANGE_FORBIDDEN` 409; body rỗng trả `VALIDATION_ERROR` 422.
 
