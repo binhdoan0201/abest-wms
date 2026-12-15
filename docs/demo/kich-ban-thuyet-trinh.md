@@ -544,7 +544,7 @@ Dùng một hotspot điện thoại riêng của nhóm (cách A ở mục 2.1). 
 > Console ghi lại khoảng 250 gói tin của buổi demo vừa rồi, đồng thời lưu vào file nhật ký trong thư mục `logs`. Mỗi dòng có tên lệnh, kích thước gói, tài khoản, kết quả và thời gian xử lý. Phần lớn các gói được xử lý dưới 50 mili giây; đăng nhập lâu hơn vì phải kiểm mật khẩu bcrypt.
 >
 > Về kiểm thử:
-> - Dự án có 338 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
+> - Dự án có 342 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
 > - Một test nạp socket server trong tiến trình riêng và kiểm tra rằng không có thư viện web nào được nạp: không FastAPI, không Starlette, không Uvicorn.
 > - Một test chạy trọn kịch bản 52 bước thầy vừa xem, trên cửa sổ client thật (CSDL tắt/bật được giả lập trong test).
 >
@@ -586,7 +586,7 @@ Dùng một hotspot điện thoại riêng của nhóm (cách A ở mục 2.1). 
 | CSDL hoặc mạng gặp sự cố thì sao? | Server không sập. CSDL tắt: client nhận 503 `DB_UNAVAILABLE`, thao tác chưa được ghi; bật lại CSDL là chạy tiếp, không cần khởi động lại. Gói tin sai khuôn dạng: `PROTOCOL_ERROR`, đóng riêng kết nối đó. Client đứt mạng: client về màn *Kết nối*, server ghi ngắt đột ngột. Mọi sự cố hiện ở tab *Sự cố & CSDL* của màn hình theo dõi server và trong file `logs\server-<ngày giờ>.log`. |
 | Admin xem được những gì? | Quản trị người dùng, danh mục, cấu hình, nhật ký hệ thống (`AD-1`) và xem Tổng quan (`QL-8.1`). Các quyền nghiệp vụ kho khác bị chặn ở server. |
 | FEFO là gì? | First Expired, First Out: lô hết hạn sớm nhất xuất trước. Lô đã hết hạn không được cấp phát. |
-| Kiểm thử thế nào? | 338 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
+| Kiểm thử thế nào? | 342 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
 | Dùng Tailscale (hoặc hotspot) có phải là dùng giao thức web không? | Không. Hotspot chỉ là mạng Wi-Fi chung. Tailscale là mạng riêng ảo ở tầng mạng: mỗi máy có thêm một card mạng với IP `100.x.y.z`. Ứng dụng vẫn mở socket TCP từ client tới cổng 9000 của server và gửi đúng khuôn gói tin của nhóm, không có HTTP hay API nào ở giữa. Đổi sang cùng Wi-Fi thì ứng dụng không phải sửa gì, chỉ đổi địa chỉ `--host`. |
 | Phân công trong nhóm? | Theo README và chương 7 của báo cáo: Bình (lõi, socket server, client desktop, tích hợp), Phước (nhập kho, kiểm kê), Cường (xuất kho), Hiếu (nhiệm vụ, phê duyệt). |
 

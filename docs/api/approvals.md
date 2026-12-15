@@ -45,7 +45,7 @@
 - **Vai trò:** `thukho` (quyền `TK-4.3`).
 - **Request body:** `adjustment_type`, `location_id`, `sku_id`, `lot_id`, `source_pallet_id`, `damaged_pallet_id`, `qty_adjustment`, `reason_code`, `proposal_photo_urls`.
 - **Phản hồi 201:** Hồ sơ phê duyệt được tạo ở tầng `D2_QUANLY`.
-- **Lỗi:** VALIDATION_ERROR 422, NOT_FOUND 404, FORBIDDEN 403.
+- **Lỗi:** VALIDATION_ERROR 422 (thiếu trường; `reason_code` không có trong danh mục hoặc đã ngừng dùng), NOT_FOUND 404 (SKU, vị trí, lô, pallet không tồn tại), INVALID_STATE 409 (đã có đề xuất đang chờ duyệt cho cùng vị trí, SKU, lô), FORBIDDEN 403.
 
 ### 5. POST /api/v1/approvals/{approval_id}/approve
 - **Mục đích:** Phê duyệt hồ sơ ở tầng được phân luồng và chốt `APPROVED`; gửi kèm `reauth_method` + `reauth_password` nếu giá trị vượt ngưỡng xác thực lại; tự động thực thi hậu kiểm (`apply_movement` + hàng đợi ERP mock cho `STOCK_ADJUSTMENT`) hoặc đặt `WAITING_EXECUTION` cho `GRN_DISCREPANCY` / `CYCLE_COUNT_DIFF`.
