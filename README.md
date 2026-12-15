@@ -78,7 +78,8 @@ python -m scripts.load_demo
 ```bash
 python -m server.socket_app                 # lắng nghe 0.0.0.0:9000
 python -m server.socket_app --port 9100     # đổi cổng (hoặc SOCKET_PORT trong .env)
-# hoặc: make run-socket
+python -m server.socket_app --gui           # kèm màn hình theo dõi 3 tab nhật ký
+# hoặc: make run-socket / make run-socket-gui
 ```
 
 Khi khởi động, server kiểm tra CSDL rồi in socket đang lắng nghe, **mọi địa chỉ IPv4 của máy** (client trong mạng LAN dùng một trong các địa chỉ này), CSDL đang dùng và số lệnh hỗ trợ. Sau đó mỗi kết nối, mỗi gói tin được ghi một dòng:
@@ -93,6 +94,16 @@ ABEST WMS - Socket Server (TCP, không dùng HTTP)
     #1 ← LOGIN         94 B [admin] → 200 OK, 762 B, 320 ms
     #1 ← ERP_PUSH_SO  348 B + file so-demo-001.json (254 B) [admin] → 201 OK, 1.3 KB, 54 ms
 ```
+
+**Màn hình theo dõi** (`python -m server.socket_app --gui` hoặc `make run-socket-gui`): console vẫn in như trên, kèm một cửa sổ Tkinter có thanh trạng thái (địa chỉ cho client, CSDL, thời gian chạy), 4 ô số liệu, danh sách client đang kết nối và 3 tab nhật ký:
+
+| Tab | Loại log | Nội dung |
+|---|---|---|
+| Kết nối & yêu cầu | access log | client kết nối/ngắt, từng lệnh với người dùng, kết quả, thời gian; bấm một dòng xem gói gửi/nhận (mật khẩu, token đã che) |
+| Sự cố & CSDL | error log | lỗi 500, lỗi CSDL, lệnh chậm (>1 giây), gói sai khuôn dạng, client ngắt đột ngột; mỗi sự cố có "chuyện gì xảy ra", "nên làm gì" và traceback |
+| Hoạt động người dùng | audit log | các thao tác đã ghi vào `audit_logs` và đã commit: ai, làm gì, trên đối tượng nào, dữ liệu cũ → mới |
+
+Mỗi tab có ô tìm, nút lọc, nút "Dừng cuộn" để đọc khi log chạy nhanh; nút "Xuất log ra file" lưu cả 3 tab. Trên Linux cần gói `python3-tk`.
 
 ### 3.3. Client desktop (máy client)
 
