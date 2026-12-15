@@ -230,7 +230,7 @@ Có thể thêm các tùy chọn sau:
 docker compose up -d
 & "C:\Program Files\Git\bin\bash.exe" scripts/reset_db.sh
 .\.venv\Scripts\python.exe -m scripts.load_demo
-.\.venv\Scripts\python.exe -m server.socket_app --log-file logs\server.log
+.\.venv\Scripts\python.exe -m server.socket_app --gui --log-file logs\server.log
 ```
 
 - `reset_db.sh` xóa và tạo lại CSDL, nạp cấu trúc bảng và dữ liệu gốc. Lệnh gọi `bash` của Git for Windows theo đường dẫn đầy đủ, để không nhầm sang `bash` của WSL. PowerShell hiện nhiều dòng `NOTICE: ... does not exist, skipping` màu đỏ: đó là thông báo bình thường của PostgreSQL. Dòng cuối `[THÀNH CÔNG] Đã reset và seed dữ liệu` là xong.
