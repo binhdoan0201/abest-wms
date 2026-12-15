@@ -199,7 +199,7 @@ Kết quả `TcpTestSucceeded : True` là máy B kết nối được. Nếu ra 
 **Cách nhanh: một lệnh.** Mở Docker Desktop trước, rồi chạy trong thư mục `abest-wms`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1
+powershell -ExecutionPolicy Bypass -File scripts\chuan_bi_demo.ps1 -Gui
 ```
 
 Lệnh này bật CSDL, đặt lại dữ liệu, nạp dữ liệu demo rồi bật socket server ngay trong cửa sổ đó.
@@ -245,22 +245,24 @@ Thứ tự trình bày theo yêu cầu của giảng viên: **phân hệ → ch�
 
 - **Phần 0** giới thiệu 10 phân hệ, khớp bảng 8.6 (mục 8.5) của báo cáo.
 - **Phần 1–4** là thao tác luồng chính.
+- **Phần 5** là trường hợp xấu của người dùng: sai mật khẩu đến khi khóa, tên lạ, admin xem nhật ký, mở khóa và xem Tổng quan.
+- **Phần 6** là sự cố giao thức, mạng và CSDL: gói sai quyền/lệnh lạ/thiếu tham số, gói rác, client đứt mạng rồi kết nối lại, tắt rồi bật CSDL.
 
 ### 4.1. Trình diễn tự chạy
 
-Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê Phần 0 và bốn phần bên dưới. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
+Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê Phần 0 đến Phần 6. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
 
 | Cách chạy | Máy A | Máy B |
 |---|---|---|
-| **Máy A chỉ chạy server, máy B làm mọi vai trò** (khuyên dùng khi thuyết trình) | `scripts\chuan_bi_demo.ps1` rồi để yên cho xem console | `python -m desktop.trinh_dien --host <IP máy A> --cham 2` (cách B thêm `--cho 60`) |
-| Mỗi máy một nhóm vai trò (cần hai người bấm) | `scripts\chuan_bi_demo.ps1 -TrinhDien` (trình diễn `--may A`) | `python -m desktop.trinh_dien --host <IP máy A> --may B --cham 2` |
-| Chỉ có một máy | `scripts\chuan_bi_demo.ps1 -TrinhDien -MotMay` | Không dùng |
+| **Máy A chỉ chạy server, máy B làm mọi vai trò** (khuyên dùng khi thuyết trình) | `scripts\chuan_bi_demo.ps1 -Gui` rồi để yên cho xem màn hình theo dõi | `python -m desktop.trinh_dien --host <IP máy A> --cham 2` (cách B thêm `--cho 60`) |
+| Mỗi máy một nhóm vai trò (cần hai người bấm) | `scripts\chuan_bi_demo.ps1 -Gui -TrinhDien` (trình diễn `--may A`) | `python -m desktop.trinh_dien --host <IP máy A> --may B --cham 2` |
+| Chỉ có một máy | `scripts\chuan_bi_demo.ps1 -Gui -TrinhDien -MotMay` | Không dùng |
 
 Cách điều khiển bảng:
 
 - **Bước tiếp ▶** (hoặc phím F8) chạy bước đang tô vàng. Bước đã xong được đánh dấu ✓.
-- **Tự chạy:** tự sang bước sau, nghỉ 1,5 giây giữa hai bước. Cả 38 bước chạy hết trong khoảng 5 phút ở tốc độ mặc định.
-- **Tốc độ (`--cham`):** hệ số nhân mọi khoảng nghỉ, mặc định `1`. Ở mức `1`: gõ 0,035 giây mỗi ký tự, nút lõm 0,35 giây trước khi bấm, nghỉ 0,3–1 giây giữa các thao tác trong một bước. **Khi thuyết trình dùng `--cham 2`** (chậm gấp đôi, cả luồng tự chạy khoảng 7 phút, ước tính), để người xem kịp thấy chữ được gõ và nút được bấm.
+- **Tự chạy:** tự sang bước sau, nghỉ 1,5 giây giữa hai bước. Cả 45 bước chạy hết trong khoảng 6 phút ở tốc độ mặc định.
+- **Tốc độ (`--cham`):** hệ số nhân mọi khoảng nghỉ, mặc định `1`. Ở mức `1`: gõ 0,035 giây mỗi ký tự, nút lõm 0,35 giây trước khi bấm, nghỉ 0,3–1 giây giữa các thao tác trong một bước. **Khi thuyết trình dùng `--cham 2`** (chậm gấp đôi, cả luồng tự chạy khoảng 9 phút, ước tính), để người xem kịp thấy chữ được gõ và nút được bấm.
 - **Hai máy:** mỗi máy chỉ làm bước của mình. Đến bước của máy kia, bảng hiện "Máy B làm…" (hoặc "Máy A làm…"); khi máy kia làm xong thì bấm Bước tiếp.
 - **Khi có lỗi** (ví dụ mạng chậm, quên đặt lại dữ liệu): bảng hiện lỗi màu đỏ và dừng tự chạy. Bấm **Bước tiếp** để chạy lại bước đó, hoặc **Bỏ qua bước** để đi tiếp.
 - **Sau bước cuối:** cửa sổ client vẫn dùng được để thao tác tay, trả lời câu hỏi của giảng viên.
@@ -339,9 +341,27 @@ Ngoài luồng chính: người dùng gõ sai mật khẩu đến khi bị khóa
 | 4 | B | (màn đăng nhập) | Gõ tên không có `khach_la` | Giống hệt sai mật khẩu ("Còn 4 lần thử"), không lộ tài khoản có hay không | `LOGIN` → 401 |
 | 5 | A | `admin` | **Dữ liệu nguồn**, tab *Nhật ký hệ thống* → lọc *Lỗi đăng nhập & khóa tài khoản* | Mỗi lần thất bại một dòng: giờ, tài khoản, IP, "lần sai thứ 1/5…5/5"; dòng *Khóa tài khoản* tô đỏ, người thao tác *Hệ thống*; một dòng `khach_la` | `AUDIT_LIST` |
 | 6 | A | `admin` | Tab *Người dùng* → chọn `nv_kiemke` (đỏ, *Đã khóa*, sai mật khẩu 5) → *Mở khóa tài khoản* | *Đang hoạt động*, sai mật khẩu về 0; nhật ký thêm dòng *Sửa người dùng / mở khóa* | `USER_UPDATE` |
-| 7 | B | `nv_kiemke` | Đăng nhập bằng mật khẩu đúng | Vào được hệ thống | `LOGIN` |
+| 7 | A | `admin` | **Tổng quan** → *Làm mới* | Cùng số liệu như ban giám đốc; admin chỉ xem, các màn nghiệp vụ khác vẫn bị chặn | `DASH_TASKS`, `DASH_INVENTORY`, `DASH_ORDERS` |
+| 8 | B | `nv_kiemke` | Đăng nhập bằng mật khẩu đúng | Vào được hệ thống | `LOGIN` |
 
 Các lần đăng nhập thất bại được ghi bằng một giao dịch riêng nên vẫn còn dù gói trả lỗi; console máy A cũng ghi từng gói `LOGIN` kèm mã 401/403. Bước 1 báo tài khoản đã khóa: lần diễn tập trước khóa mà chưa mở, làm bước 6 trước rồi chạy lại.
+
+#### Phần 6: Sự cố giao thức, mạng và CSDL (4 phút)
+
+Cố tình gây sự cố thật để thấy server không sập, client nhận thông báo rõ ràng và mọi sự cố được ghi lại. Trên máy A, mở tab **Sự cố & CSDL** của màn hình theo dõi (`-Gui`) để chỉ cho người xem.
+
+| # | Máy | Tài khoản | Thao tác | Thấy gì | Server ghi |
+|---|---|---|---|---|---|
+| 1 | A | `thukho` | Gửi 3 gói sai: `AUDIT_LIST` (chỉ admin), `XOA_TOAN_BO_KHO` (không có), `GRN_GET` thiếu `grn_id` | 403 `FORBIDDEN`, 404 `UNKNOWN_COMMAND`, 422 `VALIDATION_ERROR`; kết nối vẫn mở | 3 dòng màu cam ở tab *Kết nối & yêu cầu* |
+| 2 | B | (chương trình lạ) | Mở kết nối mới tới cổng 9000, gửi 19 byte không phải JSON | `PROTOCOL_ERROR`, server đóng riêng kết nối đó; client đang dùng vẫn `PING` được | *Gói tin sai khuôn dạng* ở tab *Sự cố & CSDL* |
+| 3 | B | | Cắt kết nối của client kiểu rút dây mạng (gửi RST) | Client báo *Mất kết nối*, về màn **Kết nối**, không văng | *Client ngắt kết nối đột ngột* (`ConnectionResetError`) |
+| 4 | B | `nv_soan` | Bấm **Kết nối**, đăng nhập | Kết nối mới (cổng client mới), làm việc tiếp | Kết nối mới ở danh sách *Ai đang kết nối* |
+| 5 | A | `thukho` | Máy A: `docker stop abest-wms-postgres`; client: **Tổng quan** → *Làm mới* | 503 `DB_UNAVAILABLE`, chữ đỏ "Máy chủ CSDL không phản hồi… dữ liệu không thay đổi"; server vẫn trả lời | Lỗi CSDL (`OperationalError`) kèm "chuyện gì xảy ra / nên làm gì" |
+| 6 | A | `thukho` | Máy A: `docker start abest-wms-postgres`; client: *Làm mới* | Chạy bình thường, không cần khởi động lại server hay client | Hết lỗi; yêu cầu mới trả 200 |
+
+- **Tắt/bật CSDL khi máy B chạy mọi bước:** máy B không điều khiển được Docker của máy A. Đến bước 5 và 6, bảng trình diễn hiện lệnh cần gõ; người trình bày gõ lệnh đó vào PowerShell máy A rồi bấm **Bước tiếp**. Chạy trình diễn trên máy A (`-TrinhDien`, một máy) thì bảng tự chạy lệnh.
+- **Dữ liệu không mất:** CSDL nằm trong volume Docker `pgdata`; dừng rồi bật container chỉ làm gián đoạn vài giây.
+- **Lỡ dừng giữa chừng mà CSDL còn tắt:** chạy `docker start abest-wms-postgres` trên máy A.
 
 Luồng này trùng với test `server/tests/e2e/test_demo_flow_socket.py` và `server/tests/integration/test_desktop_main_flow.py`: hai test xanh thì luồng chạy được. Trước buổi trình bày, phần nhập kho và kiểm kê còn được chạy thử lại qua socket ngày 12/12/2026.
 

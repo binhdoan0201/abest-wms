@@ -11,7 +11,13 @@ socket server thật nên console server ghi từng gói tin. Người trình b�
 
 Phần 5 chạy các trường hợp xấu ngoài luồng chính: gõ sai mật khẩu đến khi tài khoản bị khóa, gõ đúng
 khi đã khóa, đăng nhập bằng tài khoản không tồn tại. Sau đó admin mở **Nhật ký hệ thống** cho người
-xem thấy mỗi lần thất bại đều được ghi (giờ, tài khoản, IP, lần sai thứ mấy), rồi mở khóa tài khoản.
+xem thấy mỗi lần thất bại đều được ghi (giờ, tài khoản, IP, lần sai thứ mấy), rồi mở khóa tài khoản
+và xem Tổng quan (admin chỉ được xem, không có quyền nghiệp vụ).
+
+Phần 6 gây sự cố thật ở tầng giao thức, mạng và CSDL: gọi lệnh không đủ quyền, lệnh lạ, thiếu tham
+số; một chương trình lạ gửi gói tin rác; client bị đứt mạng đột ngột rồi kết nối lại; tắt CSDL
+(``docker stop``) cho client nhận lỗi 503 rồi bật lại. Server không sập; màn hình theo dõi server
+(``--gui``) ghi từng sự cố vào tab "Sự cố & CSDL". Bước tắt CSDL chạy trên máy A (máy có Docker).
 
 Chạy hai máy: mỗi máy chỉ làm bước của mình; bước của máy kia hiện "Máy A làm" hoặc "Máy B làm",
 bấm Bước tiếp khi máy kia đã xong. Kịch bản cần dữ liệu demo mới nạp (``scripts/chuan_bi_demo.ps1``
@@ -22,6 +28,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
+import struct
+import subprocess
 import time
 import tkinter as tk
 from collections.abc import Callable, Iterator
@@ -812,6 +821,227 @@ def _login_again(p: Player) -> None:
     p.pump(1.0)
 
 
+def _dashboard_admin(p: Player) -> None:
+    s = p.screen("dashboard")
+    p.click("Làm mới", s)
+    p.wait(what="tải tổng quan")
+    p.note = (
+        "Admin thấy cùng số liệu như ban giám đốc (quyền QL-8.1, chỉ xem). "
+        "Các màn nghiệp vụ khác vẫn bị chặn: admin không xem tồn kho chi tiết, không duyệt, "
+        "không xuất nhập."
+    )
+    p.pump(1.0)
+
+
+# ---------------------------------------------------------------------- phần 6: sự cố
+DB_CONTAINER = "abest-wms-postgres"
+
+
+def _docker(*args: str) -> str:
+    try:
+        done = subprocess.run(
+            ["docker", *args], capture_output=True, text=True, timeout=60, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise StepFailed(
+            f"Không chạy được docker ({exc}). Bước này chạy trên máy A, máy có CSDL Docker."
+        ) from exc
+    if done.returncode != 0:
+        raise StepFailed(f"docker {' '.join(args)}: {done.stderr.strip() or done.stdout.strip()}")
+    return done.stdout.strip()
+
+
+def db_stop() -> None:
+    """Tắt CSDL thật (container PostgreSQL); dữ liệu nằm trong volume nên không mất."""
+    _docker("stop", "-t", "5", DB_CONTAINER)
+
+
+def db_start() -> None:
+    _docker("start", DB_CONTAINER)
+    end = time.monotonic() + 60
+    while time.monotonic() < end:
+        if _docker("inspect", "-f", "{{.State.Health.Status}}", DB_CONTAINER) == "healthy":
+            return
+        time.sleep(1)
+    raise StepFailed("CSDL chưa sẵn sàng sau 60 giây: xem docker ps trên máy A")
+
+
+# test thay bằng hàm giả lập CSDL tắt/bật trong tiến trình
+DB_STOP: Callable[[], None] = db_stop
+DB_START: Callable[[], None] = db_start
+
+
+def _calls(p: Player, calls: list[tuple[str, dict[str, Any]]]) -> list[Row]:
+    """Gửi lần lượt các lệnh qua kết nối của client; trả về phản hồi (lỗi hoặc thành công)."""
+    got: list[Row] = []
+    for cmd, data in calls:
+        p.app.net.call(
+            cmd,
+            data,
+            on_ok=lambda _d, r, cmd=cmd: got.append({"cmd": cmd, "status": r.get("status")}),
+            on_err=lambda e, cmd=cmd: got.append({"cmd": cmd, **e}),
+        )
+    p.wait(lambda: len(got) == len(calls), "server trả lời")
+    return got
+
+
+def _bad_requests(p: Player) -> None:
+    got = _calls(
+        p,
+        [
+            ("AUDIT_LIST", {}),  # chỉ admin (AD-1)
+            ("XOA_TOAN_BO_KHO", {}),  # lệnh không tồn tại
+            ("GRN_GET", {}),  # thiếu grn_id
+        ],
+    )
+    codes = [str(r.get("code")) for r in got]
+    if codes != ["FORBIDDEN", "UNKNOWN_COMMAND", "VALIDATION_ERROR"]:
+        raise StepFailed(f"Server trả mã khác mong đợi: {codes}")
+    lines = [f"  • {r['cmd']}: {r['code']}: {r.get('message', '')}" for r in got]
+    p.note = (
+        "Server từ chối cả ba, kết nối vẫn mở:\n"
+        + "\n".join(lines)
+        + "\nKhung Nhật ký gói tin ở client có đủ ba lượt hỏi đáp."
+    )
+    p.pump(1.5)
+
+
+def _garbage_packet(p: Player) -> None:
+    host, port = p.app.server
+    with socket.create_connection((str(host), int(port)), timeout=10) as raw:
+        body = b"day khong phai JSON"
+        raw.sendall(struct.pack("!I", len(body)) + body)
+        head = raw.recv(4)
+        size = struct.unpack("!I", head)[0] if len(head) == 4 else 0
+        data = b""
+        while len(data) < size:
+            chunk = raw.recv(size - len(data))
+            if not chunk:
+                break
+            data += chunk
+        closed = raw.recv(1) == b""
+    reply = json.loads(data.decode("utf-8")) if data else {}
+    code = (reply.get("error") or {}).get("code")
+    if code != "PROTOCOL_ERROR" or not closed:
+        raise StepFailed(f"Server không trả PROTOCOL_ERROR rồi đóng kết nối: {reply}")
+    ok = _calls(p, [("PING", {})])
+    if ok[0].get("status") != 200:
+        raise StepFailed(f"Client đang dùng bị ảnh hưởng: {ok[0]}")
+    p.note = (
+        f"Chương trình lạ gửi {len(body)} byte không phải JSON. Server trả {code} "
+        f"({reply['error'].get('message', '')}) rồi đóng riêng kết nối đó.\n"
+        "Client đang dùng vẫn chạy bình thường (PING trả 200)."
+    )
+    p.pump(1.5)
+
+
+def _network_drop(p: Player) -> None:
+    app = p.app
+    client = app.net.client
+    sock = getattr(client, "_sock", None)
+    if sock is None:
+        raise StepFailed("Client chưa kết nối")
+    lost: list[str] = []
+
+    def on_disconnect(message: str) -> None:  # thay hộp thoại "Mất kết nối" bằng dòng trên bảng
+        lost.append(message)
+        app.user = None
+        app.local = None
+        app.show_connect()
+
+    saved = app.net.on_disconnect
+    app.net.on_disconnect = on_disconnect
+    try:
+        # đóng kiểu "rút dây mạng": gửi RST thay vì chào tạm biệt, server thấy kết nối bị cắt
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        sock.close()
+        app.net.call("PING")
+        p.wait(lambda: bool(lost), "client phát hiện mất kết nối")
+    finally:
+        app.net.on_disconnect = saved
+    p.note = (
+        f"Client báo: {lost[0]}. Cửa sổ quay về màn Kết nối, không văng.\n"
+        "Server ghi: client ngắt kết nối đột ngột (ConnectionResetError); "
+        "các client khác chạy tiếp."
+    )
+    p.pump(1.5)
+
+
+def _reconnect(p: Player) -> None:
+    app = p.app
+    if app.net.connected:
+        raise StepFailed("Client vẫn đang kết nối, không cần kết nối lại")
+    p.press(app.connect_btn)
+    p.wait(lambda: app.local is not None and hasattr(app, "user_entry"), "kết nối lại")
+    p.pump(0.6)
+    p.login(RECONNECT_USER)
+    p.note = f"Kết nối mới (cổng client {app.local[1]}), {RECONNECT_USER} đăng nhập và làm tiếp."
+    p.pump(1.0)
+
+
+def _refresh_errors(p: Player) -> list[str]:
+    """Bấm Làm mới Tổng quan; trả về lỗi server (màn hiện dòng chữ đỏ phía trên cảnh báo)."""
+    s = p.screen("dashboard")
+    p.click("Làm mới", s)
+    p.wait(what="server trả lời")
+    p.pump(0.5)
+    return list(s.errors.values())
+
+
+DB_DOWN_TEXT = "Máy chủ CSDL không phản hồi"
+
+
+def server_is_local(host: str) -> bool:
+    """Server chạy trên chính máy này (được điều khiển Docker của CSDL)?"""
+    try:
+        ip = socket.gethostbyname(host)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect((ip, 9))  # UDP connect không gửi gói nào, chỉ chọn đường đi
+            return bool(ip.startswith("127.") or probe.getsockname()[0] == ip)
+    except OSError:
+        return False
+
+
+def _db_control(p: Player, action: Callable[[], None], command: str) -> None:
+    """Tắt/bật CSDL: tự làm nếu server ở máy này, không thì nhờ người trình bày gõ trên máy A."""
+    if server_is_local(str(p.app.server[0])):
+        p.panel.detail.configure(text=f"Đang chạy: {command} …")
+        p.pump(0.2)
+        action()
+        return
+    p.panel.show(
+        f"Trên máy A (máy server), gõ: {command}",
+        "Trình diễn đang chạy ở máy khác máy server nên không tự điều khiển được Docker của CSDL. "
+        "Gõ lệnh trên vào PowerShell máy A, đợi lệnh chạy xong (bật lại thì chờ thêm khoảng 5 "
+        "giây cho CSDL sẵn sàng) rồi bấm Bước tiếp.",
+    )
+    p.wait_go()
+
+
+def _db_down(p: Player) -> None:
+    _db_control(p, DB_STOP, f"docker stop {DB_CONTAINER}")
+    errors = _refresh_errors(p)
+    if not errors or not all(DB_DOWN_TEXT in e for e in errors):
+        raise StepFailed(f"Mong đợi lỗi DB_UNAVAILABLE, server trả: {errors or 'thành công'}")
+    p.note = (
+        f"CSDL đã tắt. Client nhận 503 DB_UNAVAILABLE, hiện chữ đỏ trên Tổng quan: {errors[0]}\n"
+        "Server vẫn chạy, không văng; tab Sự cố & CSDL trên màn hình server ghi lỗi kèm cách xử lý."
+    )
+    p.pump(1.5)
+
+
+def _db_up(p: Player) -> None:
+    _db_control(p, DB_START, f"docker start {DB_CONTAINER}")
+    errors = _refresh_errors(p)
+    if errors:
+        raise StepFailed(f"CSDL bật lại nhưng server vẫn báo lỗi: {errors[0]}")
+    p.note = "CSDL chạy lại; Làm mới thành công, không cần khởi động lại server hay client."
+    p.pump(1.0)
+
+
+RECONNECT_USER = "nv_soan"
+
+
 # ---------------------------------------------------------------------- phần 0: giới thiệu
 def _help(p: Player) -> None:
     """Gói HELP: server tự liệt kê lệnh, nhóm theo phân hệ (không cần đăng nhập)."""
@@ -925,12 +1155,13 @@ SUBSYSTEMS: list[tuple[str, str, str | None, str, str]] = [
 ]
 
 P0 = "Phần 0 · Phân hệ → chức năng → mô đun"
-P1, P2, P3, P4, P5 = (
+P1, P2, P3, P4, P5, P6 = (
     "Phần 1 · Ban giám đốc mở đầu",
     "Phần 2 · Nhập kho có lệch",
     "Phần 3 · Xuất kho",
     "Phần 4 · Kiểm kê",
     "Phần 5 · Trường hợp xấu: hệ thống ghi nhật ký",
+    "Phần 6 · Sự cố giao thức, mạng và CSDL",
 )
 
 STEPS: list[Step] = [
@@ -1116,11 +1347,67 @@ STEPS: list[Step] = [
     ),
     Step(
         P5,
+        "A",
+        "admin",
+        "Tổng quan → Làm mới",
+        "Admin cũng xem được Tổng quan như ban giám đốc, quản lý (chỉ xem)",
+        _dashboard_admin,
+    ),
+    Step(
+        P5,
         "B",
         LOCK_USER,
         "Đăng nhập lại bằng mật khẩu đúng",
         "Vào được hệ thống",
         _login_again,
+    ),
+    Step(
+        P6,
+        "A",
+        "thukho",
+        "Gọi lệnh không đủ quyền, lệnh không tồn tại, lệnh thiếu tham số",
+        "Server trả 403, 404, 422 kèm thông báo; kết nối vẫn mở",
+        _bad_requests,
+    ),
+    Step(
+        P6,
+        "B",
+        "",
+        "Một chương trình lạ gửi gói tin rác vào cổng server",
+        "Server trả PROTOCOL_ERROR, đóng riêng kết nối đó; client đang dùng không bị ảnh hưởng",
+        _garbage_packet,
+    ),
+    Step(
+        P6,
+        "B",
+        "",
+        "Mạng của client bị đứt đột ngột",
+        "Client báo mất kết nối, về màn Kết nối; server ghi client ngắt đột ngột",
+        _network_drop,
+    ),
+    Step(
+        P6,
+        "B",
+        "",
+        f"Bấm Kết nối lại, {RECONNECT_USER} đăng nhập",
+        "Kết nối mới, làm việc tiếp",
+        _reconnect,
+    ),
+    Step(
+        P6,
+        "A",
+        "thukho",
+        f"Tắt CSDL (docker stop {DB_CONTAINER}) → Tổng quan → Làm mới",
+        "Client nhận 503 DB_UNAVAILABLE; server không sập, ghi sự cố CSDL",
+        _db_down,
+    ),
+    Step(
+        P6,
+        "A",
+        "thukho",
+        "Bật lại CSDL (docker start) → Làm mới",
+        "Chạy bình thường, không cần khởi động lại server hay client",
+        _db_up,
     ),
 ]
 

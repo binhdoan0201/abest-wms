@@ -16,7 +16,7 @@ from netproto.client import SocketClient
 from server.app.core.database import SessionLocal
 from server.app.modules.master_data.resources import MASTER_DATA_RESOURCES
 from server.socket_app.commands import COMMANDS
-from server.tests.socket_support import running_socket_server
+from server.tests.socket_support import db_outage, running_socket_server
 
 PASSWORD = "Demo@123456"
 
@@ -244,6 +244,9 @@ def test_permissions_and_admin_block_are_enforced(addr: tuple[str, int]) -> None
     with _client(addr, "admin") as admin:
         assert admin.request("PO_LIST")["error"]["code"] == "FORBIDDEN"
         assert admin.request("MD_LIST", {"resource": "warehouses"})["ok"]
+        # admin xem được Tổng quan (QL-8.1, chỉ đọc), nhưng không xem được tồn kho chi tiết
+        assert admin.request("DASH_INVENTORY")["ok"]
+        assert admin.request("INV_BALANCES")["error"]["code"] == "FORBIDDEN"
 
 
 def test_validation_unknown_command_and_bad_resource(addr: tuple[str, int]) -> None:
@@ -299,3 +302,28 @@ def test_many_clients_are_served_concurrently_without_mixing_sessions(
     for t in threads:
         t.join(timeout=60)
     assert seen == {u: [u] * 5 for u in users}
+
+
+def test_database_down_gives_503_then_recovers(addr: tuple[str, int]) -> None:
+    """CSDL tắt giữa chừng: client nhận 503 DB_UNAVAILABLE, server không sập; bật lại thì chạy."""
+    with _client(addr, "thukho") as c, db_outage() as outage:
+        assert c.request("DASH_TASKS")["ok"]
+        outage.stop()
+        res = c.request("DASH_TASKS")
+        assert (res["status"], res["error"]["code"]) == (503, "DB_UNAVAILABLE")
+        assert c.request("PING")["ok"], "lệnh không cần CSDL vẫn chạy, kết nối còn nguyên"
+        outage.start()
+        assert c.request("DASH_TASKS")["ok"]
+
+
+def test_non_connection_operational_error_stays_500() -> None:
+    """Deadlock (có SQLSTATE) không bị nhầm là mất CSDL."""
+    from sqlalchemy.exc import OperationalError
+
+    from server.socket_app.dispatcher import db_unavailable
+
+    class Deadlock(Exception):
+        sqlstate = "40P01"
+
+    assert not db_unavailable(OperationalError("UPDATE ...", {}, Deadlock()))
+    assert db_unavailable(OperationalError("SELECT 1", {}, Exception("connection refused")))

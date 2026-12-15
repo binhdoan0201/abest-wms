@@ -173,7 +173,7 @@ def explain_exception(exc_type: str, module: str, message: str) -> tuple[str, st
         return (
             "CSDL",
             "Server không gửi được truy vấn tới PostgreSQL (mất kết nối hoặc CSDL đang tắt). "
-            "Client nhận mã 500, server vẫn chạy.",
+            "Client nhận mã 503 DB_UNAVAILABLE, thao tác chưa được ghi; server vẫn chạy.",
             "Kiểm tra dịch vụ PostgreSQL còn chạy (docker compose ps hoặc service postgresql "
             "status), đúng host/cổng trong .env, rồi để client thử lại.",
         )

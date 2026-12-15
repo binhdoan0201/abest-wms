@@ -102,16 +102,22 @@ def load_user_context(db: Session, token: str | None) -> UserContext:
     )
 
 
+# Admin chỉ được quản trị (AD-1) và xem Tổng quan (QL-8.1); mọi quyền nghiệp vụ khác bị chặn.
+ADMIN_ALLOWED = frozenset({"AD-1", "QL-8.1"})
+
+
 def check_permission(user: UserContext, *permission_codes: str) -> str:
     """Người dùng phải có ít nhất một quyền trong ``permission_codes``; trả về ``access_type``.
 
     Quy định bảo mật đặc thù ABEST WMS:
     - Trả về `access_type` (V, X, V_OWN, X_OWN...).
-    - Vai trò `admin` bị CHẶN tuyệt đối khỏi mọi quyền nghiệp vụ kho (chỉ được cấp AD-1...).
+    - Vai trò `admin` bị CHẶN khỏi mọi quyền nghiệp vụ kho; chỉ được AD-1 và xem Tổng quan
+      (QL-8.1).
     - Nếu không có quyền nào hợp lệ: lỗi 403 FORBIDDEN.
     """
-    # Kiểm tra nguyên tắc tách biệt dữ liệu: Admin không được đọc hoặc ghi dữ liệu nghiệp vụ kho
-    if user.role_code == "admin" and not any(p == "AD-1" for p in permission_codes):
+    # Kiểm tra nguyên tắc tách biệt dữ liệu: Admin không được đọc hoặc ghi dữ liệu nghiệp vụ kho.
+    # Ngoại lệ duy nhất: xem Tổng quan (QL-8.1, chỉ đọc số liệu tổng hợp) để theo dõi hệ thống.
+    if user.role_code == "admin" and not any(p in ADMIN_ALLOWED for p in permission_codes):
         codes_str = ", ".join(permission_codes)
         raise BusinessError(
             code="FORBIDDEN",
