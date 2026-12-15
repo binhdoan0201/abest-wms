@@ -1,6 +1,6 @@
 # Hướng dẫn chạy demo ABEST WMS trên hai máy
 
-Hướng dẫn dựng hai máy để chạy luồng demo: **máy A** chạy socket server, **máy B** chạy client desktop. Hai máy có thể dùng chung một mạng hoặc ở hai mạng khác nhau. Bản phát hành dùng để demo là tag `v0.1.4-demo`: có chế độ trình diễn tự chạy (mục 4.1) và lệnh chuẩn bị máy chủ (mục 3). Lời dẫn và thứ tự trình bày trước giảng viên: [kich-ban-thuyet-trinh.md](kich-ban-thuyet-trinh.md).
+Hướng dẫn dựng hai máy để chạy luồng demo: **máy A** chạy socket server, **máy B** chạy client desktop. Hai máy có thể dùng chung một mạng hoặc ở hai mạng khác nhau. Bản dùng để demo là nhánh `develop` mới nhất: có chế độ trình diễn tự chạy (mục 4.1) và lệnh chuẩn bị máy chủ (mục 3). Lời dẫn và thứ tự trình bày trước giảng viên: [kich-ban-thuyet-trinh.md](kich-ban-thuyet-trinh.md).
 
 | | Máy A: máy chủ | Máy B: máy client |
 |---|---|---|
@@ -23,7 +23,7 @@ Mở PowerShell trong thư mục muốn đặt mã nguồn:
 ```powershell
 git clone https://github.com/binhdoan0201/abest-wms.git
 cd abest-wms
-git checkout v0.1.4-demo
+git checkout develop
 copy .env.example .env
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r server/requirements.txt
@@ -50,18 +50,27 @@ Cài Python 3.12 từ python.org. Khi cài, giữ tùy chọn **tcl/tk and IDLE*
 ```powershell
 git clone https://github.com/binhdoan0201/abest-wms.git
 cd abest-wms
-git checkout v0.1.4-demo
+git checkout develop
 python -m tkinter
 ```
 
 Lệnh cuối mở một cửa sổ nhỏ nghĩa là Tkinter đã sẵn sàng; đóng cửa sổ đó lại. Client desktop chỉ dùng thư viện có sẵn của Python, nên máy B **không cần** `pip install`.
 
-Máy đã clone từ trước (đang ở bản cũ) thì chỉ cần lấy bản mới:
+Máy đã clone từ trước (đang ở bản cũ, kể cả tag `v0.1.4-demo`) thì chỉ cần lấy bản mới, trên **cả hai máy**:
 
 ```powershell
-git fetch --tags
-git checkout v0.1.4-demo
+git fetch origin
+git checkout develop
+git pull origin develop
 ```
+
+Kiểm tra máy đã đúng bản mới (52 bước, có Phần 7). Máy A dùng `.\.venv\Scripts\python.exe` thay cho `python`:
+
+```powershell
+python scripts\kiem_tra_ban_demo.py
+```
+
+Mọi dòng phải là `[ĐẠT]`. Bảng lệnh kiểm tra từng bước và ý nghĩa từng mục nằm ở mục 2.3 của [kich-ban-thuyet-trinh.md](kich-ban-thuyet-trinh.md). Máy A sau khi `git pull` phải chạy lại `chuan_bi_demo.ps1 -Gui` để nạp lại CSDL.
 
 ---
 

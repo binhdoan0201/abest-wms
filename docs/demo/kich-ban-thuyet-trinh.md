@@ -1,6 +1,6 @@
 # Kịch bản thuyết trình theo luồng demo ABEST WMS
 
-Tài liệu cho buổi trình bày trước giảng viên (TS. Đặng Hùng Vĩ). Đề tài: **Xây dựng hệ thống quản lý vật tư – thiết bị cho doanh nghiệp ABEST**. Bản dùng để demo: tag `v0.1.4-demo`.
+Tài liệu cho buổi trình bày trước giảng viên (TS. Đặng Hùng Vĩ). Đề tài: **Xây dựng hệ thống quản lý vật tư – thiết bị cho doanh nghiệp ABEST**. Bản dùng để demo: nhánh `develop` mới nhất (52 bước, có Phần 7); kiểm tra bằng mục 2.3.
 
 Buổi trình bày **không dùng slide**. Mọi nội dung được chỉ ngay trên ứng dụng đang chạy:
 
@@ -65,14 +65,221 @@ Hai tham số trong lệnh trình diễn:
 
 Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài khoản Tailscale, nằm ở mục 2 của [huong-dan-demo-hai-may.md](huong-dan-demo-hai-may.md).
 
-### 2.2. Hôm trước
+### 2.2. Cài đặt hoặc cập nhật mã nguồn (làm hôm trước)
 
-- [ ] Hai máy đã ở bản `v0.1.4-demo` (hoặc nhánh `develop` mới nhất): chạy `git fetch --tags; git checkout v0.1.4-demo`.
+Bản dùng để thuyết trình là nhánh **`develop`** mới nhất. Bản này có Phần 6, Phần 7, 52 bước và thông báo lỗi tiếng Việt. Tag `v0.1.4-demo` là bản **cũ** (38 bước), đừng dùng. Nhánh mặc định khi clone là `main`, nên sau khi clone phải chuyển sang `develop`.
+
+Mọi lệnh dưới đây gõ trong PowerShell, mỗi khung một lệnh.
+
+**Máy A (máy server: Docker, CSDL, socket server).**
+
+*Lần đầu*, cài Git, Python 3.12 và Docker Desktop, rồi mở PowerShell ở thư mục muốn đặt mã nguồn:
+
+```powershell
+git clone https://github.com/binhdoan0201/abest-wms.git
+```
+```powershell
+cd abest-wms
+```
+```powershell
+git checkout develop
+```
+```powershell
+copy .env.example .env
+```
+```powershell
+python -m venv .venv
+```
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r server/requirements.txt
+```
+
+Mở cổng 9000 trên tường lửa: xem mục 1.1 của [huong-dan-demo-hai-may.md](huong-dan-demo-hai-may.md). Lệnh này cần PowerShell quyền Administrator và chỉ làm một lần.
+
+*Đã clone từ trước*, vào thư mục mã nguồn rồi lấy bản mới:
+
+```powershell
+cd D:\abest-wms
+```
+```powershell
+git fetch origin
+```
+```powershell
+git checkout develop
+```
+```powershell
+git pull origin develop
+```
+
+- Nếu `git checkout develop` báo *Your local changes would be overwritten*, máy đang có tệp bị sửa tay. Chạy `git stash` rồi chạy lại hai lệnh cuối.
+- Nếu đang ở tag cũ (Git báo *HEAD detached at v0.1.4-demo*), hai lệnh cuối sẽ đưa máy về `develop`.
+- Sau khi lấy bản mới, máy A **phải** chạy lại `chuan_bi_demo.ps1 -Gui` (mục 2.6) để nạp lại CSDL. Bản mới thêm quyền xem Tổng quan cho admin; CSDL cũ chưa có quyền này.
+
+**Máy B (máy client: chỉ cần Git và Python 3.12, không cần Docker, không cần `pip install`).**
+
+*Lần đầu*, cài Python 3.12 từ python.org: giữ tùy chọn **tcl/tk and IDLE**, chọn **Add python.exe to PATH**. Sau đó:
+
+```powershell
+git clone https://github.com/binhdoan0201/abest-wms.git
+```
+```powershell
+cd abest-wms
+```
+```powershell
+git checkout develop
+```
+
+*Đã clone từ trước*:
+
+```powershell
+git fetch origin
+```
+```powershell
+git checkout develop
+```
+```powershell
+git pull origin develop
+```
+
+### 2.3. Kiểm tra hai máy đã đúng bản mới
+
+Làm trên **cả hai máy**, trong thư mục mã nguồn, sau khi `git pull`. Có hai cách: gõ từng lệnh và đối chiếu, hoặc chạy công cụ kiểm tra tự động. Nên làm cả hai vào hôm trước; sáng hôm thuyết trình chỉ cần chạy công cụ.
+
+**Cách 1: gõ từng lệnh**
+
+| # | Lệnh | Kết quả đúng | Nếu sai |
+|---|---|---|---|
+| 1 | `git fetch origin` | Không báo lỗi (có thể không in gì) | Kiểm tra mạng Internet |
+| 2 | `git status -sb` | Dòng đầu là `## develop...origin/develop`, **không** có chữ `[behind …]`; không có dòng ` M …` (tệp bị sửa) | `behind`: chạy `git pull origin develop`. Nhánh khác: `git checkout develop`. Có tệp bị sửa: `git stash` |
+| 3 | `git log -1 --format="%h %ad %s" --date=short` | Commit mới nhất của `develop`, khớp với trang GitHub của repo (tab *Commits*, nhánh `develop`) | Chạy lại bước 1 và `git pull origin develop` |
+| 4 | `git merge-base --is-ancestor 850ae6c HEAD; $?` | `True`: máy có bản Phần 7 (commit `850ae6c` nằm trong lịch sử) | `False`: máy đang ở bản cũ, `git pull origin develop` |
+| 5 | `python -c "from desktop.trinh_dien import STEPS; print(len(STEPS))"` | `52` | Số khác (38, 45): bản cũ. Máy A dùng `.\.venv\Scripts\python.exe` thay cho `python` |
+| 6 | `Test-Path docs\demo\socket\po-loi-du-lieu.json` | `True` | Bản cũ |
+| 7 | `python --version` | `Python 3.12.x` | Cài Python 3.12 |
+
+Hai máy phải ra **cùng một commit** ở lệnh 3. Khác commit thì máy nào cũ hơn chạy lại `git pull origin develop`.
+
+**Cách 2: công cụ kiểm tra tự động**
+
+Công cụ kiểm tra cả mã nguồn trên máy đang chạy lẫn server máy A, rồi in `[ĐẠT]` hoặc `[LỖI]` cho từng mục, kèm cách sửa (dòng `→`).
+
+- **Trên máy A**, sau khi đã bật server bằng `chuan_bi_demo.ps1 -Gui`, mở **một cửa sổ PowerShell khác**:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\kiem_tra_ban_demo.py --host 127.0.0.1
+  ```
+- **Trên máy B**, khi đã cùng mạng với máy A (mục 2.4):
+  ```powershell
+  python scripts\kiem_tra_ban_demo.py --host <IP Wi-Fi máy A>
+  ```
+- **Chưa nối mạng** thì bỏ `--host`; công cụ chỉ kiểm tra mã nguồn:
+  ```powershell
+  python scripts\kiem_tra_ban_demo.py
+  ```
+
+Kết quả đúng (cổng client và commit có thể khác):
+
+```text
+== Mã nguồn trên máy này ==
+       nhánh develop, commit 850ae6c 15/12/2026 09:30 Merge pull request #91 ...
+[ĐẠT] Có bản Phần 7 (commit 850ae6c nằm trong lịch sử)
+[ĐẠT] Không thiếu commit nào so với origin/develop (thiếu 0)
+[ĐẠT] Không có tệp mã nguồn bị sửa tay
+[ĐẠT] Python 3.12.8 (cần 3.12 trở lên)
+[ĐẠT] Có Tkinter (cửa sổ client)
+[ĐẠT] Kịch bản trình diễn có 52 bước (cần 52), Phần 0 đến Phần 7
+[ĐẠT] Có tệp mẫu docs/demo/socket/po-loi-du-lieu.json
+
+== Server 172.20.10.3:9000 ==
+[ĐẠT] Kết nối TCP được (cổng client 54955)
+[ĐẠT] PING trả 200
+[ĐẠT] Server có 93 lệnh (cần 93)
+[ĐẠT] Server chạy code mới: lỗi 422 bằng tiếng Việt (password: thiếu trường bắt buộc)
+[ĐẠT] CSDL demo đã nạp lại sau khi cập nhật (admin xem được Tổng quan)
+[ĐẠT] Dữ liệu demo còn mới (PO-DEMO-001 chưa được gửi)
+
+Kết quả: mọi mục đạt, sẵn sàng demo.
+```
+
+Ý nghĩa các mục phần server:
+
+| Mục báo `[LỖI]` | Nghĩa là | Cách sửa |
+|---|---|---|
+| Không kết nối được | Server chưa chạy, khác mạng, hoặc tường lửa máy A chặn cổng 9000 | Làm lại mục 2.4 từ bước 3 |
+| Server có số lệnh khác 93, hoặc lỗi 422 không phải tiếng Việt | Máy A đã `git pull` nhưng **server vẫn chạy code cũ** | Máy A: Ctrl+C cửa sổ server, chạy lại `chuan_bi_demo.ps1 -Gui` |
+| admin không xem được Tổng quan | **CSDL chưa nạp lại** sau khi cập nhật | Máy A: chạy lại `chuan_bi_demo.ps1 -Gui`, **không** thêm `-GiuDuLieu` |
+| PO-DEMO-001 đã được gửi | Đã có người chạy demo (hoặc diễn tập) trên dữ liệu này; bước 12 sẽ báo trùng PO | Máy A: chạy lại `chuan_bi_demo.ps1 -Gui` |
+
+Công cụ chỉ đọc dữ liệu: nó đăng nhập `admin`, xem Tổng quan và nhật ký đồng bộ, rồi đăng xuất. Chạy nhiều lần không làm thay đổi dữ liệu demo. Console server sẽ hiện các gói tin này; đó là bình thường.
+
+### 2.4. Hai máy cùng một mạng Wi-Fi: từng bước tại lớp
+
+Dùng một hotspot điện thoại riêng của nhóm (cách A ở mục 2.1). Wi-Fi của trường thường bật *cách ly thiết bị* (client isolation): hai máy cùng tên Wi-Fi vẫn không kết nối thẳng được với nhau.
+
+1. **Bật hotspot.** iPhone: *Cài đặt → Điểm truy cập cá nhân*, bật *Cho phép người khác kết nối* và *Tối đa hóa tương thích*. Android: *Điểm truy cập di động*, băng tần 2,4 GHz nếu có lựa chọn. Cắm sạc cho điện thoại.
+
+2. **Cho cả hai máy vào cùng hotspot**, rồi kiểm tra tên Wi-Fi trên từng máy:
+   ```powershell
+   netsh wlan show interfaces
+   ```
+   Dòng `SSID` của hai máy phải **giống nhau** và dòng `State` (Windows tiếng Việt có thể ghi *Trạng thái*) là `connected`. Tắt VPN (trừ Tailscale) trên cả hai máy.
+
+3. **Máy A: lấy IP Wi-Fi.** Bật server trước (mục 2.6) rồi đọc IP trên thanh trạng thái của màn hình theo dõi (*Địa chỉ cho client*) hoặc dòng **"Địa chỉ kết nối"** trên console. Kiểm tra chéo bằng:
+   ```powershell
+   ipconfig
+   ```
+   Lấy dòng `IPv4 Address` trong mục **Wireless LAN adapter Wi-Fi**:
+   - iPhone thường là `172.20.10.x`;
+   - Android thường là `192.168.43.x` hoặc `10.x.x.x`.
+
+   Bỏ qua các card ảo `vEthernet`, `VMware`, `VirtualBox` và `Tailscale`.
+
+   **Lưu ý:** đổi Wi-Fi, hoặc tắt rồi bật hotspot, thì IP có thể đổi. Phải bật lại server để console in IP mới.
+
+4. **Máy A: kiểm tra server đang nghe cổng 9000.**
+   ```powershell
+   Get-NetTCPConnection -LocalPort 9000 -State Listen
+   ```
+   Phải có một dòng `LocalAddress 0.0.0.0`. Kiểm tra thêm luật tường lửa:
+   ```powershell
+   Get-NetFirewallRule -DisplayName "ABEST WMS socket 9000" | Select-Object DisplayName, Enabled, Action, Profile
+   ```
+   Kết quả đúng: `Enabled True`, `Action Allow`. `Profile` là `Any` hoặc có `Public`. Mạng hotspot thường bị Windows xếp vào *Public*.
+
+5. **Máy B: kiểm tra kết nối tới máy A.**
+   ```powershell
+   Test-NetConnection <IP Wi-Fi máy A> -Port 9000
+   ```
+   Phải ra `TcpTestSucceeded : True`. Dòng `PingSucceeded : False` có thể xuất hiện mà không sao: Windows chặn ping theo mặc định, còn demo chỉ cần cổng 9000.
+
+6. **Máy B: kiểm tra đúng bản và server** (mục 2.3):
+   ```powershell
+   python scripts\kiem_tra_ban_demo.py --host <IP Wi-Fi máy A>
+   ```
+   Mọi dòng phải là `[ĐẠT]`.
+
+7. **Máy B: mở trình diễn**, chưa bấm gì:
+   ```powershell
+   python -m desktop.trinh_dien --host <IP Wi-Fi máy A> --cham 2
+   ```
+   Thanh trạng thái client hiện *Đã kết nối server <IP>:9000*. Bên máy A, danh sách *Ai đang kết nối* hiện IP của máy B.
+
+**Bước 5 ra `False`**, thử lần lượt:
+
+| Kiểm tra | Cách làm |
+|---|---|
+| Server có chạy không | Trên máy A: `Test-NetConnection 127.0.0.1 -Port 9000`. Ra `False` thì bật lại server |
+| Hai máy có cùng mạng không | So `SSID` ở bước 2 và IP ở bước 3: ba số đầu của IP hai máy thường giống nhau (ví dụ `172.20.10.3` và `172.20.10.5`) |
+| Tường lửa có chặn không | Làm lại bước 4. Có hộp thoại Windows hỏi quyền mạng cho Python thì chọn **Allow**. Lỡ chọn chặn thì xóa luật chặn: mục 1.1 của [huong-dan-demo-hai-may.md](huong-dan-demo-hai-may.md) |
+| Hotspot có cách ly thiết bị không | Đổi sang hotspot của điện thoại khác; hoặc dùng cách B (Tailscale) |
+
+### 2.5. Hôm trước
+
+- [ ] Hai máy đã ở nhánh `develop` mới nhất (mục 2.2), cùng một commit, và mọi mục phần mã nguồn của `scripts\kiem_tra_ban_demo.py` đều `[ĐẠT]` (mục 2.3).
 - [ ] Máy A đã mở cổng 9000 và gỡ luật tường lửa chặn `python.exe` (mục 1.1 của hướng dẫn).
 - [ ] **Nếu dùng cách B:** hai máy đã cài và đăng nhập Tailscale. Nếu khác tài khoản, máy A đã **Share** cho máy B và máy B đã **Accept**. Từ máy B, `Test-NetConnection 100.81.8.118 -Port 9000` ra `True`.
 - [ ] Diễn tập trọn kịch bản một lần, có bấm giờ, bằng đúng cách nối mạng sẽ dùng.
 
-### 2.3. Trước giờ trình bày 15 phút
+### 2.6. Trước giờ trình bày 15 phút
 
 **Bật server (máy A):**
 
@@ -87,14 +294,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 
 **Nối mạng, theo một trong hai cách:**
 
-- [ ] **Cách A, hotspot:**
-  - [ ] Bật hotspot trên một điện thoại (iPhone: Điểm truy cập cá nhân, bật *Tối đa hóa tương thích*; Android: Điểm truy cập di động). Cắm sạc điện thoại.
-  - [ ] Cho **cả hai máy** vào Wi-Fi của hotspot. Không dùng Wi-Fi của trường: mạng đó có thể chặn các máy kết nối thẳng với nhau.
-  - [ ] Bật lại server (Ctrl+C, rồi chạy lại lệnh trên) để console in IP mới. Đọc dòng **"Địa chỉ kết nối"** của card Wi-Fi:
-    - hotspot iPhone thường là `172.20.10.x`;
-    - hotspot Android thường là `192.168.43.x` hoặc `10.x.x.x`.
-
-    Bỏ qua các card ảo: `172.24.x.x` (vEthernet), `192.168.106.x`, `192.168.198.x`. Không chắc thì xem `ipconfig`, mục **Wireless LAN adapter Wi-Fi**.
+- [ ] **Cách A, cùng Wi-Fi (hotspot):** làm đủ 7 bước của mục 2.4. Nếu đổi Wi-Fi sau khi đã bật server, bật lại server (Ctrl+C, rồi chạy lại lệnh trên) để console in IP mới.
 - [ ] **Cách B, Tailscale:**
   - [ ] Biểu tượng Tailscale ở khay hệ thống trên hai máy đều đang **Connected**.
   - [ ] Trên máy A, `& "C:\Program Files\Tailscale\tailscale.exe" status` liệt kê máy A với IP `100.81.8.118`.
@@ -112,6 +312,10 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
   Test-NetConnection <IP máy A> -Port 9000
   ```
   Phải ra `TcpTestSucceeded : True`.
+- [ ] Chạy công cụ kiểm tra; mọi dòng phải `[ĐẠT]` (mục 2.3):
+  ```powershell
+  python scripts\kiem_tra_ban_demo.py --host <IP máy A>
+  ```
 - [ ] Mở sẵn trình diễn bằng lệnh ở bảng 2.1, chưa bấm gì. Ví dụ với cách A:
   ```powershell
   python -m desktop.trinh_dien --host <IP Wi-Fi máy A> --cham 2
