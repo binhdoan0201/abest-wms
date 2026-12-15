@@ -81,9 +81,49 @@ def _error(
     return status, error_response(code=code, message=message, details=details)
 
 
+_VI_MESSAGES: dict[str, str] = {
+    "missing": "thiếu trường bắt buộc",
+    "greater_than": "phải lớn hơn {gt}",
+    "greater_than_equal": "phải lớn hơn hoặc bằng {ge}",
+    "less_than": "phải nhỏ hơn {lt}",
+    "less_than_equal": "phải nhỏ hơn hoặc bằng {le}",
+    "string_too_short": "phải có ít nhất {min_length} ký tự",
+    "string_too_long": "tối đa {max_length} ký tự",
+    "too_short": "phải có ít nhất {min_length} phần tử",
+    "uuid_parsing": "không phải mã UUID hợp lệ",
+    "uuid_type": "không phải mã UUID hợp lệ",
+    "int_parsing": "phải là số nguyên",
+    "int_type": "phải là số nguyên",
+    "decimal_parsing": "phải là số",
+    "float_parsing": "phải là số",
+    "bool_parsing": "phải là true hoặc false",
+    "date_from_datetime_parsing": "không phải ngày hợp lệ",
+    "date_parsing": "không phải ngày hợp lệ",
+    "datetime_parsing": "không phải ngày giờ hợp lệ",
+    "literal_error": "chỉ nhận một trong các giá trị {expected}",
+    "enum": "chỉ nhận một trong các giá trị {expected}",
+    "extra_forbidden": "trường không được phép",
+    "string_type": "phải là chuỗi",
+    "list_type": "phải là danh sách",
+    "dict_type": "phải là đối tượng JSON",
+    "model_type": "phải là đối tượng JSON",
+}
+
+
+def _vi_message(e: Any) -> str:
+    """Thông báo tiếng Việt cho một lỗi pydantic; loại chưa dịch thì giữ thông báo gốc."""
+    template = _VI_MESSAGES.get(str(e.get("type")))
+    if template is None:
+        return str(e["msg"])
+    try:
+        return template.format(**(e.get("ctx") or {}))
+    except (KeyError, IndexError):
+        return str(e["msg"])
+
+
 def _validation_error(exc: ValidationError) -> tuple[int, dict[str, Any]]:
     errors = [
-        f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" if e["loc"] else e["msg"]
+        f"{'.'.join(str(p) for p in e['loc'])}: {_vi_message(e)}" if e["loc"] else _vi_message(e)
         for e in exc.errors()
     ]
     return _error(

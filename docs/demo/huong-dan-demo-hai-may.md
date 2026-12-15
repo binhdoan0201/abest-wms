@@ -247,10 +247,11 @@ Thứ tự trình bày theo yêu cầu của giảng viên: **phân hệ → ch�
 - **Phần 1–4** là thao tác luồng chính.
 - **Phần 5** là trường hợp xấu của người dùng: sai mật khẩu đến khi khóa, tên lạ, admin xem nhật ký, mở khóa và xem Tổng quan.
 - **Phần 6** là sự cố giao thức, mạng và CSDL: gói sai quyền/lệnh lạ/thiếu tham số, gói rác, client đứt mạng rồi kết nối lại, tắt rồi bật CSDL.
+- **Phần 7** là ngoại lệ client-server và tệp ERP: gửi lệnh sau khi đăng xuất, kết nối tới địa chỉ không có server, hai máy cùng sửa một nhiệm vụ, hai máy cùng xử lý một hồ sơ duyệt, gửi lại tệp PO trùng, gửi tệp PO sai dữ liệu.
 
 ### 4.1. Trình diễn tự chạy
 
-Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê Phần 0 đến Phần 6. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
+Chế độ trình diễn mở cửa sổ client desktop thật cùng một **bảng điều khiển** bên phải. Bảng liệt kê Phần 0 đến Phần 7. Mỗi bước, chương trình tự đăng nhập đúng tài khoản, bấm đúng nút và điền hộp thoại như người dùng, chậm vừa đủ để người xem theo kịp. Mọi thao tác vẫn đi qua socket server thật, nên console máy A ghi từng gói tin.
 
 | Cách chạy | Máy A | Máy B |
 |---|---|---|
@@ -261,8 +262,8 @@ Chế độ trình diễn mở cửa sổ client desktop thật cùng một **b�
 Cách điều khiển bảng:
 
 - **Bước tiếp ▶** (hoặc phím F8) chạy bước đang tô vàng. Bước đã xong được đánh dấu ✓.
-- **Tự chạy:** tự sang bước sau, nghỉ 1,5 giây giữa hai bước. Cả 45 bước chạy hết trong khoảng 6 phút ở tốc độ mặc định.
-- **Tốc độ (`--cham`):** hệ số nhân mọi khoảng nghỉ, mặc định `1`. Ở mức `1`: gõ 0,035 giây mỗi ký tự, nút lõm 0,35 giây trước khi bấm, nghỉ 0,3–1 giây giữa các thao tác trong một bước. **Khi thuyết trình dùng `--cham 2`** (chậm gấp đôi, cả luồng tự chạy khoảng 9 phút, ước tính), để người xem kịp thấy chữ được gõ và nút được bấm.
+- **Tự chạy:** tự sang bước sau, nghỉ 1,5 giây giữa hai bước. Cả 52 bước chạy hết trong khoảng 7 phút ở tốc độ mặc định.
+- **Tốc độ (`--cham`):** hệ số nhân mọi khoảng nghỉ, mặc định `1`. Ở mức `1`: gõ 0,035 giây mỗi ký tự, nút lõm 0,35 giây trước khi bấm, nghỉ 0,3–1 giây giữa các thao tác trong một bước. **Khi thuyết trình dùng `--cham 2`** (chậm gấp đôi, cả luồng tự chạy khoảng 11 phút, ước tính), để người xem kịp thấy chữ được gõ và nút được bấm.
 - **Hai máy:** mỗi máy chỉ làm bước của mình. Đến bước của máy kia, bảng hiện "Máy B làm…" (hoặc "Máy A làm…"); khi máy kia làm xong thì bấm Bước tiếp.
 - **Khi có lỗi** (ví dụ mạng chậm, quên đặt lại dữ liệu): bảng hiện lỗi màu đỏ và dừng tự chạy. Bấm **Bước tiếp** để chạy lại bước đó, hoặc **Bỏ qua bước** để đi tiếp.
 - **Sau bước cuối:** cửa sổ client vẫn dùng được để thao tác tay, trả lời câu hỏi của giảng viên.
@@ -362,6 +363,23 @@ Cố tình gây sự cố thật để thấy server không sập, client nhận
 - **Tắt/bật CSDL khi máy B chạy mọi bước:** máy B không điều khiển được Docker của máy A. Đến bước 5 và 6, bảng trình diễn hiện lệnh cần gõ; người trình bày gõ lệnh đó vào PowerShell máy A rồi bấm **Bước tiếp**. Chạy trình diễn trên máy A (`-TrinhDien`, một máy) thì bảng tự chạy lệnh.
 - **Dữ liệu không mất:** CSDL nằm trong volume Docker `pgdata`; dừng rồi bật container chỉ làm gián đoạn vài giây.
 - **Lỡ dừng giữa chừng mà CSDL còn tắt:** chạy `docker start abest-wms-postgres` trên máy A.
+
+#### Phần 7: Ngoại lệ client-server và tệp ERP (4 phút)
+
+Những ngoại lệ chỉ có ở ứng dụng client-server. Ở bước 4 và 5, "máy khác" là một kết nối socket thứ hai bảng trình diễn tự mở, đăng nhập cùng tài khoản (dữ liệu demo mỗi vai trò chỉ có một tài khoản).
+
+| # | Máy | Tài khoản | Thao tác | Thấy gì | Server ghi |
+|---|---|---|---|---|---|
+| 1 | B | (đăng xuất) | Đăng xuất, rồi gửi `TASK_LIST`, `INV_BALANCES` trên kết nối cũ | 401 `AUTH_REQUIRED`: phiên gắn với kết nối đã hết, kết nối TCP vẫn mở | 2 dòng `[chưa đăng nhập]` → 401 |
+| 2 | B | | **Ngắt kết nối**, gõ `127.0.0.1` và một cổng không có server, bấm **Kết nối** | "Không kết nối được …: máy đích từ chối kết nối, server chưa chạy hoặc sai cổng"; vẫn ở màn **Kết nối** | (không có gì: gói không tới server) |
+| 3 | B | `nv_soan` | Gõ lại địa chỉ đúng (lấy từ lần kết nối thành công gần nhất), **Kết nối**, đăng nhập | Kết nối lại bình thường | Kết nối mới |
+| 4 | A | `thukho` | Tạo nhiệm vụ thử; máy khác đổi ưu tiên thành Khẩn trước; máy này đổi thành Cao với phiên bản cũ | 409 `VERSION_CONFLICT`; tải lại (`TASK_GET`) rồi đổi thì được; nhiệm vụ thử bị hủy | `TASK_PRIORITY` → 409, rồi 200 |
+| 5 | A | `quanly` | Thủ kho (máy khác) đề xuất giảm 1 đơn vị tồn; quanly mở hồ sơ ở màn **Phê duyệt**; máy khác từ chối trước; máy này bấm **Duyệt** | Hộp thoại báo 409 `VERSION_CONFLICT`; *Làm mới* thì hồ sơ rời hàng chờ; tồn không đổi | `APPROVAL_REJECT` 200 (máy khác), `APPROVAL_APPROVE` 409 |
+| 6 | A | `admin` | **Tích hợp ERP**: gửi lại `po-demo-001.json` | `INBOUND_PO_DUPLICATE: Số PO PO-DEMO-001 đã tồn tại` | `ERP_PUSH_PO` + file → 422 |
+| 7 | A | `admin` | **Tích hợp ERP**: gửi `docs/demo/socket/po-loi-du-lieu.json` | 422 `VALIDATION_ERROR` kèm 4 dòng: thiếu `warehouse_code`, `qty_ordered` phải lớn hơn 0, dòng 2 thiếu đơn vị tính và số lượng | `ERP_PUSH_PO` + file → 422 |
+
+- **Dữ liệu demo sau phần 7:** một nhiệm vụ thử ở trạng thái đã hủy và một đề xuất điều chỉnh tồn bị từ chối; tồn kho không đổi.
+- **Bước 5 báo không tạo được đề xuất:** thủ kho đang có một đề xuất chờ duyệt cho mọi dòng tồn (mỗi vị trí, SKU, lô chỉ được một đề xuất chờ). Xử lý hồ sơ đó ở màn **Phê duyệt** rồi chạy lại bước.
 
 Luồng này trùng với test `server/tests/e2e/test_demo_flow_socket.py` và `server/tests/integration/test_desktop_main_flow.py`: hai test xanh thì luồng chạy được. Trước buổi trình bày, phần nhập kho và kiểm kê còn được chạy thử lại qua socket ngày 12/12/2026.
 
