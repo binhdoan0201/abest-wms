@@ -89,7 +89,7 @@ ABEST WMS - Socket Server (TCP, không dùng HTTP)
   Socket lắng nghe : 0.0.0.0:9000
   Địa chỉ kết nối  : 192.168.1.3:9000 (client trong mạng LAN)
   Địa chỉ kết nối  : 127.0.0.1:9000 (chỉ máy này)
-  Số lệnh hỗ trợ   : 92 (gửi HELP để xem)
+  Số lệnh hỗ trợ   : 93 (gửi HELP để xem)
 [+] Kết nối #1 từ 192.168.1.20:62302 (đang mở: 1)
     #1 ← LOGIN         94 B [admin] → 200 OK, 762 B, 320 ms
     #1 ← ERP_PUSH_SO  348 B + file so-demo-001.json (254 B) [admin] → 201 OK, 1.3 KB, 54 ms
@@ -157,7 +157,7 @@ Luồng chính trên client desktop (ERP gửi đơn mua → nhận hàng đếm
 
 | Tài liệu | Nội dung |
 | :--- | :--- |
-| [docs/socket/giao-thuc-socket.md](docs/socket/giao-thuc-socket.md) | Giao thức gói tin TCP (khuôn gói, gói chuỗi, gói tệp, gói kết quả), mã lỗi tầng socket, mô đun server, bảng 92 lệnh |
+| [docs/socket/giao-thuc-socket.md](docs/socket/giao-thuc-socket.md) | Giao thức gói tin TCP (khuôn gói, gói chuỗi, gói tệp, gói kết quả), mã lỗi tầng socket, mô đun server, bảng 93 lệnh |
 | [docs/socket/client-desktop.md](docs/socket/client-desktop.md) | Client desktop: màn hình, thao tác luồng chính, mô đun, kiểm thử, ảnh màn hình |
 | [docs/demo/huong-dan-demo-hai-may.md](docs/demo/huong-dan-demo-hai-may.md) | Chạy demo trên hai máy (cùng mạng hoặc khác mạng qua Tailscale) và luồng demo theo từng máy, từng tài khoản |
 | [docs/spec/dac-ta-du-an.md](docs/spec/dac-ta-du-an.md) | Đặc tả dự án: nghiệp vụ, phân quyền RBAC, kịch bản demo |

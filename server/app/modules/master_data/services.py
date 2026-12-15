@@ -744,7 +744,13 @@ USER_ROLE_CODES = (
 MAX_USER_PAGE_SIZE = 100
 USER_ADMIN_PERMISSION = "AD-1"
 # Trường chỉ admin thấy; thukho, quanly chỉ cần biết ai làm được việc gì để giao task.
-ADMIN_ONLY_USER_FIELDS = ("email", "phone", "last_login_at", "must_change_password")
+ADMIN_ONLY_USER_FIELDS = (
+    "email",
+    "phone",
+    "last_login_at",
+    "must_change_password",
+    "failed_login_attempts",
+)
 
 
 def _can_receive_tasks(row: dict[str, Any], now: datetime) -> bool:
@@ -943,6 +949,9 @@ class UserAdminService:
             UserAdminService._check_warehouse(db, data["primary_warehouse_id"])
 
         values = {k: v for k, v in data.items() if k != "role_code"}
+        if data.get("status") == "ACTIVE" and row["status"] != "ACTIVE":
+            # mở khóa: đếm lại từ đầu, không thì lần sai kế tiếp khóa ngay
+            values["failed_login_attempts"] = 0
         if "role_code" in data and data["role_code"] != row["role_code"]:
             role_id = MasterDataRepository.get_role_id(db, data["role_code"])
             if role_id is None:

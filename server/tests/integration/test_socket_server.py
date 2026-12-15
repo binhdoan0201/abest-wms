@@ -9,9 +9,11 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.routing import APIRoute
+from sqlalchemy import text
 
 from netproto import recv_packet
 from netproto.client import SocketClient
+from server.app.core.database import SessionLocal
 from server.app.modules.master_data.resources import MASTER_DATA_RESOURCES
 from server.socket_app.commands import COMMANDS
 from server.tests.socket_support import running_socket_server
@@ -41,6 +43,7 @@ WEB_TO_SOCKET = {
     "GET /auth/me": "ME",
     "POST /auth/refresh": "REFRESH_TOKEN",
     "POST /auth/change-password": "CHANGE_PASSWORD",
+    "GET /auth/audit-logs": "AUDIT_LIST",
     "GET /purchase-orders": "PO_LIST",
     "GET /purchase-orders/{po_id}": "PO_GET",
     "GET /asns": "ASN_LIST",
@@ -203,10 +206,35 @@ def test_login_binds_session_to_connection_and_logout_clears_it(addr: tuple[str,
         assert other.request("ME")["error"]["code"] == "AUTH_REQUIRED"
 
 
+def _failed_login_state(username: str) -> tuple[int, int]:
+    """(failed_login_attempts, số dòng audit LOGIN_FAILED) của tài khoản, đọc từ CSDL."""
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                SELECT u.failed_login_attempts,
+                       (SELECT COUNT(*) FROM audit_logs a
+                         WHERE a.action_code = 'LOGIN_FAILED' AND a.actor_user_id = u.user_id)
+                FROM users u WHERE u.username = :username
+                """
+            ),
+            {"username": username},
+        ).one()
+    return int(row[0]), int(row[1])
+
+
 def test_wrong_password_is_rejected(addr: tuple[str, int]) -> None:
+    attempts_before, audits_before = _failed_login_state("thukho")
     with _client(addr) as c:
         res = c.login("thukho", "sai-mat-khau")
     assert not res["ok"] and res["status"] == 401
+    assert res["error"]["code"] == "AUTH_INVALID_CREDENTIALS"
+    # Gói tin bị rollback vì lỗi 401, nhưng lần sai vẫn được ghi nhận
+    assert _failed_login_state("thukho") == (attempts_before + 1, audits_before + 1)
+
+    with _client(addr, "thukho"):  # đăng nhập đúng: đếm lần sai về 0
+        pass
+    assert _failed_login_state("thukho") == (0, audits_before + 1)
 
 
 def test_permissions_and_admin_block_are_enforced(addr: tuple[str, int]) -> None:

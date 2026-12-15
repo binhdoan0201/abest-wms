@@ -26,7 +26,8 @@ USER_COLUMNS = """
     u.user_id, u.username, u.full_name, u.email, u.phone,
     r.role_code, r.role_name, u.primary_stage::text AS primary_stage,
     u.primary_warehouse_id, u.status::text AS status, u.is_seasonal,
-    u.valid_until, u.is_safety_checked, u.last_login_at, u.must_change_password
+    u.valid_until, u.is_safety_checked, u.last_login_at, u.must_change_password,
+    u.failed_login_attempts
 """
 # Cột được phép ghi qua `update_user` (tên cột cố định, không lấy từ dữ liệu người dùng)
 USER_WRITABLE_COLUMNS = (
@@ -37,6 +38,7 @@ USER_WRITABLE_COLUMNS = (
     "primary_stage",
     "primary_warehouse_id",
     "status",
+    "failed_login_attempts",
 )
 
 

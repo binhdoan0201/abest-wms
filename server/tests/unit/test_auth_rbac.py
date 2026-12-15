@@ -258,6 +258,48 @@ def test_invalid_credentials_and_token_errors() -> None:
     assert expired_res.json()["error"]["code"] == "AUTH_TOKEN_EXPIRED"
 
 
+def _failed_login_state(db: Session, username: str) -> tuple[int, int]:
+    """(failed_login_attempts, số dòng audit LOGIN_FAILED) của tài khoản, đọc snapshot mới."""
+    db.rollback()  # snapshot mới: thấy dữ liệu do request khác vừa commit
+    row = db.execute(
+        text(
+            """
+            SELECT u.failed_login_attempts,
+                   (SELECT COUNT(*) FROM audit_logs a
+                     WHERE a.action_code = 'LOGIN_FAILED' AND a.actor_user_id = u.user_id)
+            FROM users u WHERE u.username = :username;
+            """
+        ),
+        {"username": username},
+    ).one()
+    return int(row[0]), int(row[1])
+
+
+def test_wrong_password_persists_failed_login_counter_and_audit(db_session: Session) -> None:
+    """Sai mật khẩu: vẫn trả 401, nhưng đếm lần sai và audit LOGIN_FAILED được lưu (không rollback);
+    đăng nhập đúng sau đó đưa đếm về 0."""
+    attempts_before, audits_before = _failed_login_state(db_session, "nv_soan")
+
+    for _ in range(2):
+        res = client.post(
+            "/api/v1/auth/login",
+            json={"username": "nv_soan", "password": "WrongPassword123"},
+        )
+        assert res.status_code == 401
+        assert res.json()["error"]["code"] == "AUTH_INVALID_CREDENTIALS"
+
+    attempts_after, audits_after = _failed_login_state(db_session, "nv_soan")
+    assert attempts_after == attempts_before + 2
+    assert audits_after == audits_before + 2
+
+    ok = client.post(
+        "/api/v1/auth/login",
+        json={"username": "nv_soan", "password": "Demo@123456"},
+    )
+    assert ok.status_code == 200
+    assert _failed_login_state(db_session, "nv_soan") == (0, audits_after)
+
+
 def test_warehouse_scope_isolation(db_session: Session) -> None:
     """(d) Phạm vi kho: tạo kho thứ hai trong test, tài khoản kho này không thấy dữ liệu kho kia."""
     # 1. Tạo kho thứ hai WH02 trong CSDL

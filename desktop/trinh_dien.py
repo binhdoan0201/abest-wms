@@ -9,6 +9,10 @@ nhập đúng vai trò, bấm đúng nút trên màn hình và điền hộp tho
 socket server thật nên console server ghi từng gói tin. Người trình bày bấm **Bước tiếp** (hoặc F8)
 để chạy từng bước, hoặc bật **Tự chạy**.
 
+Phần 5 chạy các trường hợp xấu ngoài luồng chính: gõ sai mật khẩu đến khi tài khoản bị khóa, gõ đúng
+khi đã khóa, đăng nhập bằng tài khoản không tồn tại. Sau đó admin mở **Nhật ký hệ thống** cho người
+xem thấy mỗi lần thất bại đều được ghi (giờ, tài khoản, IP, lần sai thứ mấy), rồi mở khóa tài khoản.
+
 Chạy hai máy: mỗi máy chỉ làm bước của mình; bước của máy kia hiện "Máy A làm" hoặc "Máy B làm",
 bấm Bước tiếp khi máy kia đã xong. Kịch bản cần dữ liệu demo mới nạp (``scripts/chuan_bi_demo.ps1``
 hoặc ``reset_db.sh`` + ``load_demo``): mỗi số chứng từ ERP chỉ gửi được một lần.
@@ -249,6 +253,29 @@ class Player:
         self.press(app.login_btn)
         self.wait(lambda: app.user is not None, f"đăng nhập {who}")
         self.pump(0.8)
+
+    def attempt_login(self, who: str, password: str) -> str:
+        """Gõ tài khoản, mật khẩu ở màn đăng nhập; trả về thông báo lỗi server hiện dưới nút."""
+        app = self.app
+        if app.user is not None:
+            self.click("Đăng xuất", app)
+            self.wait(lambda: app.user is None and hasattr(app, "user_entry"), "về màn đăng nhập")
+        self.pump(0.4)
+        app.login_msg.configure(text="")
+        app.user_entry.delete(0, "end")
+        self.type_into(app.user_entry, who)
+        app.pass_entry.delete(0, "end")
+        self.type_into(app.pass_entry, password)
+        self.press(app.login_btn)
+        self.wait(
+            lambda: app.user is not None or bool(app.login_msg.cget("text")),
+            f"server trả lời đăng nhập {who}",
+        )
+        if app.user is not None:
+            raise StepFailed(f"Server cho {who} đăng nhập, không chặn như mong đợi")
+        message = str(app.login_msg.cget("text"))
+        self.pump(1.2)
+        return message
 
     def screen(self, screen_id: str, tab: str | None = None) -> Any:
         app = self.app
@@ -644,6 +671,147 @@ def _cc_close(p: Player) -> None:
     p.pump(1.0)
 
 
+# ---------------------------------------------------------------------- phần 5: trường hợp xấu
+LOCK_USER = "nv_kiemke"  # tài khoản bị khóa thử (đã xong việc ở phần 4)
+UNKNOWN_USER = "khach_la"  # tên không có trong hệ thống
+WRONG_PASSWORD = "nham-mat-khau"
+LOCKED_TEXT = "đã bị khóa"
+
+
+def _wrong_password_once(p: Player) -> None:
+    message = p.attempt_login(LOCK_USER, WRONG_PASSWORD)
+    if LOCKED_TEXT in message:
+        raise StepFailed(
+            f"{LOCK_USER} đang bị khóa từ lần chạy trước: admin mở khóa ở Dữ liệu nguồn → "
+            "Người dùng rồi chạy lại bước này"
+        )
+    if "Còn" not in message:
+        raise StepFailed(f"Server không báo số lần thử còn lại: {message}")
+    p.note = f"Server từ chối (401): {message}\nConsole server ghi gói LOGIN trả 401."
+
+
+def _wrong_password_until_locked(p: Player) -> None:
+    tries: list[str] = []
+    for _ in range(10):
+        message = p.attempt_login(LOCK_USER, WRONG_PASSWORD)
+        tries.append(message)
+        p.panel.detail.configure(text=f"Lần gõ sai tiếp theo: {message}")
+        if LOCKED_TEXT in message:
+            break
+    else:
+        raise StepFailed("Gõ sai 10 lần mà tài khoản chưa bị khóa")
+    p.note = f"Gõ sai thêm {len(tries)} lần. Lần cuối (403): {tries[-1]}"
+
+
+def _correct_password_while_locked(p: Player) -> None:
+    message = p.attempt_login(LOCK_USER, "Demo@123456")
+    if LOCKED_TEXT not in message:
+        raise StepFailed(f"Server không báo tài khoản bị khóa: {message}")
+    p.note = f"Mật khẩu đúng vẫn bị chặn (403): {message}"
+
+
+def _unknown_user(p: Player) -> None:
+    message = p.attempt_login(UNKNOWN_USER, WRONG_PASSWORD)
+    p.note = (
+        f"Server từ chối (401): {message}\n"
+        "Giống hệt sai mật khẩu với tài khoản thật, nên không đoán được tên nào có thật;\n"
+        "server vẫn ghi lại tên đã gõ và IP."
+    )
+
+
+def _audit_tab(p: Player) -> tuple[Any, int]:
+    from desktop.screens.lists import AUDIT_TAB
+
+    s = p.screen("master_data", AUDIT_TAB)
+    return s, [t.title for t in s.visible].index(AUDIT_TAB)
+
+
+def _audit_view(p: Player) -> None:
+    s, i = _audit_tab(p)
+    box = s.filters[i]
+    box.focus_set()
+    box.current(1)  # Lỗi đăng nhập & khóa tài khoản
+    box.event_generate("<<ComboboxSelected>>")
+    p.pump(0.3)
+    p.wait(what="tải nhật ký")
+    rows: list[Row] = list(s.tables[i].rows)
+
+    def about(r: Row, name: str) -> bool:
+        values = r.get("new_values")
+        typed = values.get("username") if isinstance(values, dict) else None
+        return name in (r.get("target_username"), typed)
+
+    # chỉ đếm lượt chạy này: lần khóa mới nhất, các lần sai 1..N trước nó và mọi dòng sau nó
+    mine = [r for r in rows if about(r, LOCK_USER)]  # mới nhất trước
+    lock_at = next(
+        (n for n, r in enumerate(mine) if r.get("action_code") == "ACCOUNT_LOCKED"), None
+    )
+    if lock_at is None:
+        raise StepFailed(f"Nhật ký chưa có dòng khóa tài khoản của {LOCK_USER}")
+    run = mine[: lock_at + 1]
+    for r in mine[lock_at + 1 :]:
+        if r.get("action_code") != "LOGIN_FAILED":
+            break  # lần khóa của lượt chạy trước
+        run.append(r)
+        values = r.get("new_values")
+        if isinstance(values, dict) and values.get("failed_login_attempts") == 1:
+            break
+    locked = [mine[lock_at]]
+    failed = [r for r in run if r.get("action_code") == "LOGIN_FAILED"]
+    since = int(locked[0].get("audit_id") or 0)
+    unknown = [r for r in rows if about(r, UNKNOWN_USER) and int(r.get("audit_id") or 0) > since]
+    idx = rows.index(locked[0])
+    s.tables[i].tree.selection_set(str(idx))
+    s.tables[i].tree.see(str(idx))
+    p.pump(1.5)
+    ips = sorted({str(r.get("ip_address")) for r in failed if r.get("ip_address")})
+    p.note = (
+        f"Nhật ký (bảng audit_logs, lệnh AUDIT_LIST):\n"
+        f"  • {len(failed)} dòng Đăng nhập thất bại của {LOCK_USER}"
+        " (sai mật khẩu, gõ khi đã khóa)\n"
+        f"  • {len(locked)} dòng Khóa tài khoản, người thao tác: Hệ thống (tô đỏ)\n"
+        f"  • {len(unknown)} dòng tên không tồn tại «{UNKNOWN_USER}»\n"
+        f"Mỗi dòng có giờ, IP máy gửi ({', '.join(ips) or 'không rõ'}), lần sai thứ mấy."
+    )
+
+
+def _unlock(p: Player) -> None:
+    from desktop.screens.lists import USERS_TAB
+
+    s = p.screen("master_data", USERS_TAB)
+    table = s.users_table
+    p.wait(what="tải người dùng")
+    rows: list[Row] = list(table.rows)
+    idx = next((n for n, r in enumerate(rows) if r.get("username") == LOCK_USER), None)
+    if idx is None:
+        raise StepFailed(f"Không thấy {LOCK_USER} trong danh sách người dùng")
+    if rows[idx].get("status") == "ACTIVE":
+        raise StepFailed(f"{LOCK_USER} không ở trạng thái khóa")
+    table.tree.selection_set(str(idx))
+    table.tree.see(str(idx))
+    p.pump(0.8)
+    p.press(s.unlock_btn)
+
+    def unlocked() -> bool:
+        return any(
+            r.get("username") == LOCK_USER
+            and r.get("status") == "ACTIVE"
+            and not r.get("failed_login_attempts")
+            for r in table.rows
+        )
+
+    p.wait(unlocked, "mở khóa")
+    p.note = (
+        f"{LOCK_USER}: Đang hoạt động, sai mật khẩu về 0; nhật ký ghi thêm dòng Sửa người dùng."
+    )
+    p.pump(1.0)
+
+
+def _login_again(p: Player) -> None:
+    p.note = f"{LOCK_USER} đăng nhập lại được sau khi admin mở khóa."
+    p.pump(1.0)
+
+
 # ---------------------------------------------------------------------- phần 0: giới thiệu
 def _help(p: Player) -> None:
     """Gói HELP: server tự liệt kê lệnh, nhóm theo phân hệ (không cần đăng nhập)."""
@@ -687,7 +855,8 @@ SUBSYSTEMS: list[tuple[str, str, str | None, str, str]] = [
         "Xác thực",
         "thukho",
         None,
-        "đăng nhập, phiên theo kết nối, đổi mật khẩu, thông tin người dùng",
+        "đăng nhập, phiên theo kết nối, đổi mật khẩu, khóa tài khoản khi sai mật khẩu, "
+        "nhật ký kiểm toán",
         f"MOD-10 · {H}auth.py · desktop/app.py",
     ),
     (
@@ -756,11 +925,12 @@ SUBSYSTEMS: list[tuple[str, str, str | None, str, str]] = [
 ]
 
 P0 = "Phần 0 · Phân hệ → chức năng → mô đun"
-P1, P2, P3, P4 = (
+P1, P2, P3, P4, P5 = (
     "Phần 1 · Ban giám đốc mở đầu",
     "Phần 2 · Nhập kho có lệch",
     "Phần 3 · Xuất kho",
     "Phần 4 · Kiểm kê",
+    "Phần 5 · Trường hợp xấu: hệ thống ghi nhật ký",
 )
 
 STEPS: list[Step] = [
@@ -769,7 +939,7 @@ STEPS: list[Step] = [
         "A",
         "",
         "Gửi HELP: server liệt kê lệnh theo phân hệ",
-        "Danh sách 92 lệnh, nhóm theo 10 phân hệ và lệnh hệ thống",
+        "Danh sách 93 lệnh, nhóm theo 10 phân hệ và lệnh hệ thống",
         _help,
     ),
     *(
@@ -895,6 +1065,62 @@ STEPS: list[Step] = [
     Step(P4, "A", "thukho", "Phê duyệt hồ sơ kiểm kê", "Hồ sơ đã duyệt", _cc_approve),
     Step(
         P4, "A", "thukho", "Đóng phiếu kiểm kê", "Tồn điều chỉnh 40 → 37, vị trí mở khóa", _cc_close
+    ),
+    Step(
+        P5,
+        "B",
+        "",
+        f"{LOCK_USER} gõ sai mật khẩu",
+        "Server từ chối, báo còn 4 lần thử trước khi khóa",
+        _wrong_password_once,
+    ),
+    Step(
+        P5,
+        "B",
+        "",
+        "Gõ sai tiếp đến khi bị khóa",
+        "Lần sai thứ 5: tài khoản bị khóa",
+        _wrong_password_until_locked,
+    ),
+    Step(
+        P5,
+        "B",
+        "",
+        "Gõ đúng mật khẩu khi đã bị khóa",
+        "Vẫn bị chặn: tài khoản đã khóa, liên hệ quản trị viên",
+        _correct_password_while_locked,
+    ),
+    Step(
+        P5,
+        "B",
+        "",
+        f"Đăng nhập bằng tài khoản không tồn tại «{UNKNOWN_USER}»",
+        "Từ chối, không lộ tài khoản có tồn tại hay không",
+        _unknown_user,
+    ),
+    Step(
+        P5,
+        "A",
+        "admin",
+        "Dữ liệu nguồn → Nhật ký hệ thống: lọc lỗi đăng nhập",
+        "Mỗi lần thất bại một dòng: giờ, tài khoản, IP, lần sai; dòng khóa tô đỏ",
+        _audit_view,
+    ),
+    Step(
+        P5,
+        "A",
+        "admin",
+        f"Người dùng → chọn {LOCK_USER} → Mở khóa tài khoản",
+        "Trạng thái Đang hoạt động, đếm sai mật khẩu về 0",
+        _unlock,
+    ),
+    Step(
+        P5,
+        "B",
+        LOCK_USER,
+        "Đăng nhập lại bằng mật khẩu đúng",
+        "Vào được hệ thống",
+        _login_again,
     ),
 ]
 

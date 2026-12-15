@@ -216,6 +216,30 @@ VI_LABELS: dict[str, str] = {
     "LOC:PARTIAL": "Còn chỗ",
     "LOC:FULL": "Đầy",
     "LOC:LOCKED": "Đang khóa",
+    # Trạng thái tài khoản
+    "USER:ACTIVE": "Đang hoạt động",
+    "USER:LOCKED": "Đã khóa",
+    "USER:INACTIVE": "Ngừng dùng",
+    "USER:EXPIRED": "Hết hạn",
+    # Nhật ký kiểm toán (ngữ cảnh AUDIT, `action_code`)
+    "AUDIT:LOGIN": "Đăng nhập",
+    "AUDIT:LOGIN_FAILED,ACCOUNT_LOCKED": "Lỗi đăng nhập & khóa tài khoản",  # bộ lọc gộp
+    "AUDIT:LOGIN_FAILED": "Đăng nhập thất bại",
+    "AUDIT:ACCOUNT_LOCKED": "Khóa tài khoản (sai mật khẩu)",
+    "AUDIT:TOKEN_REFRESH": "Gia hạn phiên",
+    "AUDIT:CHANGE_PASSWORD": "Đổi mật khẩu",
+    "AUDIT:USER_CREATE": "Tạo người dùng",
+    "AUDIT:USER_UPDATE": "Sửa người dùng / mở khóa",
+    "AUDIT:USER_DEACTIVATE": "Ngừng dùng tài khoản",
+    "AUDIT:USER_RESET_PASSWORD": "Đặt lại mật khẩu",
+    # Lý do đăng nhập thất bại (ngữ cảnh LOGIN, `new_values.reason`)
+    "LOGIN:WRONG_PASSWORD": "Sai mật khẩu",
+    "LOGIN:UNKNOWN_USER": "Tài khoản không tồn tại",
+    "LOGIN:NO_PASSWORD": "Tài khoản không đăng nhập bằng mật khẩu",
+    "LOGIN:ACCOUNT_LOCKED": "Tài khoản đang bị khóa",
+    "LOGIN:ACCOUNT_INACTIVE": "Tài khoản ngừng dùng",
+    "LOGIN:ACCOUNT_EXPIRED": "Tài khoản hết hạn",
+    "LOGIN:TOO_MANY_FAILED_LOGINS": "Sai mật khẩu quá số lần cho phép",
 }
 
 
