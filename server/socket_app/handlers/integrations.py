@@ -1,8 +1,10 @@
 """Lệnh socket phân hệ Tích hợp ERP/TMS.
 
 ERP gửi chứng từ (PO, ASN, đơn xuất, yêu cầu đổi/hủy đơn) bằng gói tin kèm file JSON. Kết quả
-nhận có mã riêng: 201 đã tạo, 202 chờ xử lý, 409 trùng, 422 lỗi nghiệp vụ. Dòng nhật ký đồng bộ
-vẫn được lưu khi nhận lỗi (không rollback).
+nhận: 201 đã tạo, 202 chờ xử lý, 422 bị từ chối (trùng số chứng từ, lỗi nghiệp vụ, mã ERP không
+có trong danh mục; mã cụ thể như ``INBOUND_PO_DUPLICATE`` nằm ở ``error.code``), 503 lỗi tạm thời
+sẽ thử lại. Riêng yêu cầu đổi/hủy đơn trả 409 khi đơn đã có yêu cầu đang chờ. Dòng nhật ký đồng
+bộ vẫn được lưu khi nhận lỗi (không rollback).
 """
 
 from typing import Any

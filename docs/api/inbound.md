@@ -48,7 +48,7 @@ PO và ASN **không có endpoint tạo**: ERP mock đẩy sang `integrations` (A
 ### 2. GET /api/v1/purchase-orders/{po_id}
 ### 3. GET /api/v1/asns
 
-Lỗi: `INBOUND_PO_DUPLICATE` 409, `INBOUND_ASN_DUPLICATE` 409, `NOT_FOUND` 404 (NCC, SKU, cửa nhận, khu nhận không hợp lệ).
+Lỗi của bộ xử lý PO/ASN: `INBOUND_PO_DUPLICATE`, `INBOUND_ASN_DUPLICATE` (trùng số chứng từ), `NOT_FOUND` (NCC, SKU, cửa nhận, khu nhận không hợp lệ). Bộ xử lý ném `BusinessError` 409/404, nhưng ERP nhận **422** kèm đúng mã lỗi đó ở `error.code`: `integrations` trả mọi chứng từ bị từ chối là 422 và ghi `FAILED_BUSINESS` (xem `docs/api/integrations.md`).
 
 ASN do chuyển kho (cột `source_outbound_order_id`, patch v4.2.1) cũng đọc được qua `GET /asns`. Schema chưa có bảng dòng ASN, nên khi nhận chỉ theo ASN (không PO) mọi dòng đếm bị coi là ngoài dự kiến và luôn đi vào duyệt.
 

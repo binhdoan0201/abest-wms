@@ -91,6 +91,13 @@ def get_sku_unit_cost(db: Session, sku_id: uuid.UUID) -> Decimal | None:
     return Decimal(str(val)) if val is not None else None
 
 
+def get_reason_code_active(db: Session, reason_code: str) -> bool | None:
+    """Mã lý do còn dùng được không: ``None`` nếu không có trong danh mục ``reason_codes``."""
+    stmt = text("SELECT is_active FROM reason_codes WHERE reason_code = :code")
+    val = db.execute(stmt, {"code": reason_code}).scalar_one_or_none()
+    return None if val is None else bool(val)
+
+
 def get_user_password_hash(db: Session, user_id: uuid.UUID) -> str | None:
     """Lấy password_hash của người dùng đang hoạt động để xác thực lại (reauth)."""
     stmt = text("SELECT password_hash FROM users WHERE user_id = :user_id AND status = 'ACTIVE'")
