@@ -298,7 +298,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 > Console ghi lại khoảng 250 gói tin của buổi demo vừa rồi, đồng thời lưu vào file nhật ký trong thư mục `logs`. Mỗi dòng có tên lệnh, kích thước gói, tài khoản, kết quả và thời gian xử lý. Phần lớn các gói được xử lý dưới 50 mili giây; đăng nhập lâu hơn vì phải kiểm mật khẩu bcrypt.
 >
 > Về kiểm thử:
-> - Dự án có 326 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
+> - Dự án có 333 test, chạy tự động trên GitHub Actions mỗi khi gộp mã.
 > - Một test nạp socket server trong tiến trình riêng và kiểm tra rằng không có thư viện web nào được nạp: không FastAPI, không Starlette, không Uvicorn.
 > - Một test chạy trọn kịch bản 38 bước thầy vừa xem, trên cửa sổ client thật.
 >
@@ -338,7 +338,7 @@ Cách làm từng bước của hai cách, kể cả khi hai máy dùng hai tài
 | Hệ thống có ghi lại lỗi, truy cập trái phép không? | Có. Mỗi lần đăng nhập thất bại ghi `LOGIN_FAILED` vào bảng `audit_logs` (giờ, tài khoản hoặc tên đã gõ, IP, lý do, lần sai thứ mấy); lần làm khóa ghi thêm `ACCOUNT_LOCKED`. Các dòng này commit trong giao dịch riêng nên còn lại dù gói trả lỗi. Admin xem ở *Dữ liệu nguồn → Nhật ký hệ thống* (lệnh `AUDIT_LIST`). Thêm vào đó, console server ghi mọi gói tin kèm mã kết quả. Xem bước 36. |
 | Sai mật khẩu nhiều lần thì sao? | Sai liên tiếp 5 lần (cấu hình `MAX_FAILED_LOGIN_ATTEMPTS`) thì tài khoản bị khóa; gõ đúng cũng không vào được cho tới khi admin mở khóa. Đăng nhập đúng trước ngưỡng thì đếm về 0. Bước 32–38. |
 | FEFO là gì? | First Expired, First Out: lô hết hạn sớm nhất xuất trước. Lô đã hết hạn không được cấp phát. |
-| Kiểm thử thế nào? | 326 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
+| Kiểm thử thế nào? | 333 test (đơn vị, tích hợp, đầu cuối), chạy tự động trên GitHub Actions khi gộp mã. Trong đó có test giao thức, test đối chiếu kết quả của 9 vai trò, và test chạy kịch bản trên cửa sổ client thật. Danh sách ở Bảng 8.8 của báo cáo. |
 | Dùng Tailscale (hoặc hotspot) có phải là dùng giao thức web không? | Không. Hotspot chỉ là mạng Wi-Fi chung. Tailscale là mạng riêng ảo ở tầng mạng: mỗi máy có thêm một card mạng với IP `100.x.y.z`. Ứng dụng vẫn mở socket TCP từ client tới cổng 9000 của server và gửi đúng khuôn gói tin của nhóm, không có HTTP hay API nào ở giữa. Đổi sang cùng Wi-Fi thì ứng dụng không phải sửa gì, chỉ đổi địa chỉ `--host`. |
 | Phân công trong nhóm? | Theo README và chương 7 của báo cáo: Bình (lõi, socket server, client desktop, tích hợp), Phước (nhập kho, kiểm kê), Cường (xuất kho), Hiếu (nhiệm vụ, phê duyệt). |
 
