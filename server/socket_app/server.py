@@ -36,22 +36,28 @@ log = logging.getLogger("socket_server")
 
 
 def local_ipv4_addresses() -> list[str]:
-    """Các địa chỉ IPv4 của máy chủ để client trong mạng LAN kết nối tới."""
+    """Các địa chỉ IPv4 của máy chủ để client trong mạng LAN kết nối tới.
+
+    Đứng đầu là địa chỉ của card mạng hệ điều hành dùng để ra ngoài (thường là Wi-Fi), vì đó là
+    địa chỉ client cùng mạng cần nhập; các card ảo, VPN xếp sau, ``127.0.0.1`` ở cuối.
+    """
     ips: set[str] = set()
     try:
         ips.update(socket.gethostbyname_ex(socket.gethostname())[2])
     except OSError:
         pass
+    primary = ""
     try:
         # Chọn card mạng mà hệ điều hành dùng để ra ngoài; UDP connect không gửi gói nào.
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.connect(("10.255.255.255", 1))
-            ips.add(probe.getsockname()[0])
+            primary = probe.getsockname()[0]
+            ips.add(primary)
     except OSError:
         pass
     ips.discard("0.0.0.0")
     ips.add("127.0.0.1")
-    return sorted(ips, key=lambda ip: (ip.startswith("127."), ip))
+    return sorted(ips, key=lambda ip: (ip.startswith("127."), ip != primary, ip))
 
 
 def _fmt_size(n: int) -> str:

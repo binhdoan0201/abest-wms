@@ -211,6 +211,7 @@ Có thể thêm các tùy chọn sau:
 - `-TrinhDien`: mở thêm cửa sổ trình diễn tự chạy cho máy A (mục 4.1).
 - `-TrinhDien -MotMay`: một máy làm mọi vai trò.
 - `-GiuDuLieu`: bỏ qua bước đặt lại dữ liệu.
+- `-Gui`: mở thêm màn hình theo dõi server với 3 tab nhật ký: **Kết nối & yêu cầu** (access log), **Sự cố & CSDL** (error log), **Hoạt động người dùng** (audit log). Console và file log vẫn ghi như thường.
 
 `-ExecutionPolicy Bypass` chỉ áp dụng cho lần chạy này, không đổi cài đặt của máy.
 
